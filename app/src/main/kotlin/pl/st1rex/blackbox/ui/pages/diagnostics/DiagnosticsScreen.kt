@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.local.StorageCounts
-import pl.st1rex.blackbox.tracking.GpsReading
-import pl.st1rex.blackbox.tracking.GpsStatus
+import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel

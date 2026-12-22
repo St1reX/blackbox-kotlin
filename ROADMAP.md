@@ -6,7 +6,7 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 7/20 etapów ukończonych. Trwa faza v0.2.
+- **Postęp** — 8/20 etapów ukończonych. Trwa faza v0.2.
 - **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
   Sprawdzono wygenerowany schemat v1 i zapytania. Nie uruchamiano aplikacji, testów ani migracji.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
@@ -14,11 +14,11 @@ Wersja 1.0 nie wysyła danych do domu.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
-  Podgląd działa na pierwszym planie. Baza Room i liczniki w diagnostyce są gotowe.
-  Podgląd GPS i demo nie zapisują próbek. Rejestrator zostanie podłączony w etapach 08–09.
+  Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
+  Sam podgląd GPS i demo nie zapisują próbek. Liczniki bazy są w diagnostyce.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 08, przeniesienie odbioru i zapisu GPS do usługi pierwszoplanowej.
+- **Następny krok** — etap 09, czas i licznik próbek aktywnej sesji oraz odczyt zakończonych przejazdów.
 
 ### Urządzenie do testów
 
@@ -84,7 +84,9 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 
 | Pakiet | Odpowiedzialność |
 | --- | --- |
-| `tracking` | `RecorderConfig` określa dostawcę i interwał. `GpsStatusSource` obserwuje ustawienie GPS, a `GpsSource` odbiera pomiary. |
+| `tracking` | Wspólny `RecorderConfig` określa dostawcę i interwał. |
+| `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
+| `tracking/recording` | Sterowanie rejestracją, usługa pierwszoplanowa i powiadomienia. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
 | `domain` (etap 15) | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
 | `ui/pages/<nazwa>` | Każdy ekran ma własny katalog wraz z komponentami używanymi tylko na tej stronie. |
@@ -93,7 +95,7 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 
 `MainActivity` łączy źródło z ViewModelem i obserwuje `StateFlow` zgodnie z cyklem
 życia ekranu. Po zakończeniu obserwacji zwalniamy odbiornik zmian ustawienia GPS.
-Przyszła usługa ma zapisywać próbki niezależnie od obserwatorów UI.
+Usługa zapisuje próbki niezależnie od obserwatorów UI.
 Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania próbek do bazy.
 
 ### 03. Motyw i komponenty
@@ -140,13 +142,13 @@ wyłączenie GPS i powrót z ustawień baterii.
 - [x] Zbierać czas UTC i monotoniczny, współrzędne, wysokość, prędkość, kierunek
   oraz dostępne informacje o dokładności pomiarów.
 
-Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Pomiary są aktywne tylko
+Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Poza rejestracją pomiary są aktywne tylko
 na pulpicie poza demo oraz w diagnostyce, gdy aplikacja jest w stanie RESUMED.
 `RecorderConfig.SAMPLE_INTERVAL_MS` ustala żądany interwał (domyślnie 1 s).
 Po 5 s od ostatniej pozycji podgląd zgłasza utratę sygnału i ukrywa nieaktualne
 odczyty. Pierwszą pozycję poprzedza stan oczekiwania. Czas świeżości jest liczony
-zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a przyszły zapis
-surowych danych musi działać przed tym filtrem i niezależnie od stanu UI.
+zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a usługa przekazuje
+surowe dane do kolejki zapisu przed tym filtrem i niezależnie od stanu UI.
 Na A56 sprawdzić pierwszy odczyt offline, utratę i odzyskanie sygnału, odmowę
 uprawnień, przełączanie GPS, demo i powrót z tła.
 
@@ -169,12 +171,25 @@ odczyt po restarcie oraz próba dopisania nowych danych do zamkniętej sesji.
 
 ### 08. Rejestrowanie w tle
 
-- [ ] Przenieść obsługę GPS i zapisu do usługi z widocznym powiadomieniem.
-- [ ] Uniezależnić zapis od cyklu życia ekranu i obsłużyć błędy zapisu.
+- [x] Przenieść obsługę GPS i zapisu do usługi z widocznym powiadomieniem.
+- [x] Uniezależnić zapis od cyklu życia ekranu i obsłużyć błędy zapisu.
+
+`tracking/recording/RecordingService.kt` działa jako usługa typu location po ręcznym starcie
+z pulpitu. Nie wymaga dostępu do lokalizacji w tle przy starcie z widocznej aplikacji.
+Po odmowie powiadomień Android może ukryć przycisk zatrzymania w panelu powiadomień.
+Zatrzymanie z pulpitu lub powiadomienia kończy nasłuch i opróżnia kolejkę przed
+zamknięciem sesji. Tryb demo jest niedostępny w czasie rejestracji.
+
+Błąd zapisu lub przepełnienie kolejki (64 próbki) zatrzymuje usługę i zgłasza problem.
+Przy zabiciu procesu niezapisane próbki mogą przepaść. Usługa nie startuje automatycznie.
+Kolejny ręczny start zamyka przerwaną sesję na ostatnim zapisanym pomiarze lub czasie
+startu, dodając zdarzenie `recording_interrupted`. Pełne odzyskiwanie pozostaje w etapie 13.
+Do sprawdzenia na urządzeniu pozostają zmiana zakładek, wygaszenie ekranu, brak GPS,
+zatrzymanie z powiadomienia, awaria zapisu i ponowne wejście po przerwaniu procesu.
 
 ### 09. Ręczna sesja
 
-- [ ] Dodać start i stop, przypisywanie próbek do jednej sesji oraz jej bezpieczne zamknięcie.
+- [x] Dodać start i stop, przypisywanie próbek do jednej sesji oraz jej bezpieczne zamknięcie (podstawa w etapie 08).
 - [ ] Pokazać czas, liczbę próbek i oczekiwanie na GPS. Udostępnić zakończony przejazd do odczytu.
 
 ## v0.3 — Autonomiczna praca

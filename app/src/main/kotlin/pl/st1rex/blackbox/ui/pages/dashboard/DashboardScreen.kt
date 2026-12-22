@@ -23,8 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.tracking.GpsReading
-import pl.st1rex.blackbox.tracking.GpsStatus
+import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.gps.GpsStatus
+import pl.st1rex.blackbox.tracking.recording.RecordingState
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
@@ -37,7 +38,14 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Keeps synthetic readings separate from the current GPS fix. */
 @Composable
-fun DashboardScreen(status: GpsStatus, reading: GpsReading?, demo: Boolean, onToggleDemo: () -> Unit) {
+fun DashboardScreen(
+    status: GpsStatus,
+    reading: GpsReading?,
+    demo: Boolean,
+    onToggleDemo: () -> Unit,
+    recording: RecordingState,
+    onRecordingAction: () -> Unit,
+) {
     val gap = RikkaTheme.spacing
     val colors = RikkaTheme.colors
     Column(
@@ -48,6 +56,9 @@ fun DashboardScreen(status: GpsStatus, reading: GpsReading?, demo: Boolean, onTo
     ) {
         val panel = Modifier.widthIn(max = 520.dp).fillMaxWidth()
         DashboardHeader(status, panel)
+        if (!demo) {
+            RecordingControls(recording, status, reading, onRecordingAction, panel)
+        }
         if (demo) {
             BasicText(stringResource(R.string.demo), style = RikkaTheme.typography.muted.copy(color = colors.primary))
         } else {
@@ -76,11 +87,13 @@ fun DashboardScreen(status: GpsStatus, reading: GpsReading?, demo: Boolean, onTo
                 )
             }
         }
-        ActionButton(
-            label = stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
-            onClick = onToggleDemo,
-            modifier = panel,
-        )
+        if (!recording.active) {
+            ActionButton(
+                label = stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
+                onClick = onToggleDemo,
+                modifier = panel,
+            )
+        }
     }
 }
 

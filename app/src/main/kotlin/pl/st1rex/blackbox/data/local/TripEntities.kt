@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.util.UUID
-import pl.st1rex.blackbox.tracking.GpsSample
+import pl.st1rex.blackbox.tracking.gps.GpsSample
 
 @Entity(tableName = "trips", indices = [Index("startedAtUtcMs"), Index("endedAtUtcMs")])
 data class TripEntity(

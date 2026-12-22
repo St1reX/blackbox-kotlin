@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.tracking.GpsStatus
+import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.InfoCard

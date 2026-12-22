@@ -6,7 +6,7 @@ import pl.st1rex.blackbox.data.local.BlackboxDatabase
 import pl.st1rex.blackbox.data.local.EventEntity
 import pl.st1rex.blackbox.data.local.GpsSampleEntity
 import pl.st1rex.blackbox.data.local.TripEntity
-import pl.st1rex.blackbox.tracking.GpsSample
+import pl.st1rex.blackbox.tracking.gps.GpsSample
 
 data class TripSnapshot(
     val trip: TripEntity,
@@ -18,8 +18,14 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
     private val dao = database.trips()
     val counts = dao.observeCounts()
 
-    /** Returns the unfinished session so the recorder can decide how to recover it. */
-    suspend fun openTrip(): TripEntity? = dao.openTrip()
+    /** Seals an interrupted session at its last durable fix before a new explicit start. */
+    suspend fun closeInterruptedTrip() = database.withTransaction {
+        val trip = dao.openTrip() ?: return@withTransaction
+        val end = maxOf(dao.lastFixTime(trip.id) ?: trip.startedAtUtcMs, trip.startedAtUtcMs)
+        val interruption = EventEntity(UUID.randomUUID(), trip.id, end, "recording_interrupted")
+        check(dao.insertEvent(interruption) != -1L)
+        check(dao.closeTrip(trip.id, end) == 1)
+    }
 
     /** Starts a single session. Callers must reuse the same UUID and time on retry. */
     suspend fun start(id: UUID, startedAtUtcMs: Long) = database.withTransaction {

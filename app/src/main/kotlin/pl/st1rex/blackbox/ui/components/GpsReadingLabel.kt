@@ -4,7 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.tracking.GpsReading
+import pl.st1rex.blackbox.tracking.gps.GpsReading
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Distinguishes the availability of fresh data from the GPS switch itself. */

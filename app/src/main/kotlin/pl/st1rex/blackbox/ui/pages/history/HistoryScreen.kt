@@ -12,8 +12,12 @@ import pl.st1rex.blackbox.ui.demo.DemoTrip
 
 /** Offers a sample trip only after the user enables preview mode. */
 @Composable
-fun HistoryScreen(demo: Boolean, onToggleDemo: () -> Unit, onOpenTrip: () -> Unit) {
+fun HistoryScreen(demo: Boolean, onToggleDemo: (() -> Unit)?, onOpenTrip: () -> Unit) {
     ScreenContent(stringResource(R.string.history)) {
+        if (onToggleDemo == null) {
+            InfoCard(stringResource(R.string.recording), stringResource(R.string.recording_background))
+            return@ScreenContent
+        }
         if (demo) {
             InfoCard(
                 stringResource(R.string.demo_trip),

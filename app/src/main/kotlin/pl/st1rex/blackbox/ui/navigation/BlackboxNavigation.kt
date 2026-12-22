@@ -36,8 +36,9 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.StateFlow
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.tracking.GpsReading
-import pl.st1rex.blackbox.tracking.GpsStatus
+import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.gps.GpsStatus
+import pl.st1rex.blackbox.tracking.recording.RecordingState
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.pages.dashboard.DashboardScreen
@@ -65,13 +66,17 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: Tab.DASHBOARD.name
     var demo by rememberSaveable { mutableStateOf(false) }
-    val toggleDemo = { demo = !demo }
-    val openSetup = { controller.navigate(SETUP) { launchSingleTop = true } }
     val context = LocalContext.current
+    val app = context.applicationContext as BlackboxApplication
+    val recorder = app.recorder
+    val recording by recorder.state.collectAsStateWithLifecycle()
+    val toggleDemo = { if (!recorder.state.value.active) demo = !demo }
+    val openSetup = { controller.navigate(SETUP) { launchSingleTop = true } }
     val showLive = entry != null &&
         (current == Tab.DIAGNOSTICS.name || (current == Tab.DASHBOARD.name && !demo))
     val reading = if (showLive && status == GpsStatus.ENABLED) {
-        readings.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
+        val source = if (recording.active) recorder.reading else readings
+        source.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
     } else {
         null
     }
@@ -86,9 +91,17 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
 
     Column(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
         NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
-            composable(Tab.DASHBOARD.name) { DashboardScreen(status, reading, demo, toggleDemo) }
+            composable(Tab.DASHBOARD.name) {
+                DashboardScreen(status, reading, demo, toggleDemo, recording) {
+                    when {
+                        recording == RecordingState.RECORDING -> recorder.stop()
+                        status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup()
+                        else -> if (!demo) recorder.start()
+                    }
+                }
+            }
             composable(Tab.HISTORY.name) {
-                HistoryScreen(demo, toggleDemo) {
+                HistoryScreen(demo, if (recording.active) null else toggleDemo) {
                     controller.navigate(DEMO_DETAILS) { launchSingleTop = true }
                 }
             }
@@ -96,10 +109,11 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
                 TripDetailsScreen { controller.popBackStack(Tab.HISTORY.name, inclusive = false) }
             }
             composable(Tab.DIAGNOSTICS.name) {
-                val app = context.applicationContext as BlackboxApplication
                 DiagnosticsScreen(status, reading, app.trips.counts, openSetup)
             }
-            composable(Tab.SETTINGS.name) { SettingsScreen(demo, toggleDemo, openSetup) }
+            composable(Tab.SETTINGS.name) {
+                SettingsScreen(demo, if (recording.active) null else toggleDemo, openSetup)
+            }
             composable(SETUP) {
                 SetupScreen(status) { controller.navigateUp() }
             }

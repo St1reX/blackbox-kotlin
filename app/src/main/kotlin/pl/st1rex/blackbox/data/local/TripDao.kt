@@ -31,6 +31,10 @@ internal interface TripDao {
     @Insert
     suspend fun insertTrip(trip: TripEntity)
 
+    /** Finds the last durable fix without loading the interrupted trip into memory. */
+    @Query("SELECT timestampUtcMs FROM gps_samples WHERE tripId = :id ORDER BY elapsedRealtimeNs DESC LIMIT 1")
+    suspend fun lastFixTime(id: UUID): Long?
+
     /** Closes only the requested active session. */
     @Query("UPDATE trips SET endedAtUtcMs = :endUtcMs WHERE id = :id AND endedAtUtcMs IS NULL")
     suspend fun closeTrip(id: UUID, endUtcMs: Long): Int

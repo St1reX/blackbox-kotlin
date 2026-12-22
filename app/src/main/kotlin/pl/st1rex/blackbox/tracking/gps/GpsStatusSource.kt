@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.tracking
+package pl.st1rex.blackbox.tracking.gps
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import pl.st1rex.blackbox.tracking.RecorderConfig
 
 enum class GpsStatus { CHECKING, ENABLED, DISABLED }
 

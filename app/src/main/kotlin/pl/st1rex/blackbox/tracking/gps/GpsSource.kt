@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.tracking
+package pl.st1rex.blackbox.tracking.gps
 
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.content.Context
@@ -8,12 +8,15 @@ import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.location.LocationListenerCompat
+import java.io.Closeable
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.tracking.RecorderConfig
 
 sealed interface GpsReading {
     data object Waiting : GpsReading
@@ -24,41 +27,57 @@ sealed interface GpsReading {
 }
 
 class GpsSource(private val context: Context) {
-    /** Subscribes only while a live consumer exists and expires fixes by their monotonic age. */
+    /** Runs a screen-bound preview only when the recorder does not own GPS. */
     val readings: Flow<GpsReading> = callbackFlow {
-        /** Completes a failed subscription so the next collection can retry. */
-        fun finish(reason: GpsReading) {
-            trySend(reason)
-            close()
-        }
+        val subscription = subscribe(this, onReading = { trySend(it) })
+        if (subscription == null) close()
+        awaitClose { subscription?.close() }
+    }
 
+    /** Delivers raw samples before applying the age and ordering rules of the display. */
+    fun subscribe(
+        scope: CoroutineScope,
+        onReading: (GpsReading) -> Unit,
+        onSample: (GpsSample) -> Unit = {},
+    ): Closeable? {
         val manager = context.getSystemService(LocationManager::class.java)
         if (manager == null) {
-            finish(GpsReading.Unavailable)
-            return@callbackFlow
+            onReading(GpsReading.Unavailable)
+            return null
         }
         if (context.checkSelfPermission(ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            finish(GpsReading.PermissionRequired)
-            return@callbackFlow
+            onReading(GpsReading.PermissionRequired)
+            return null
         }
 
         var expiry: Job? = null
         var latestNs = -1L
+        var closed = false
         val listener = object : LocationListenerCompat {
-            /** Rejects delayed or out-of-order fixes before replacing the current reading. */
+            /** Keeps stale or out-of-order fixes out of the speedometer only. */
             override fun onLocationChanged(location: Location) {
-                val timestamp = location.elapsedRealtimeNanos
+                if (closed) return
+                val sample = location.toGpsSample()
+                onSample(sample)
+                val timestamp = sample.elapsedRealtimeNs
                 val ageNs = SystemClock.elapsedRealtimeNanos() - timestamp
                 val remainingMs = RecorderConfig.FIX_TIMEOUT_MS - ageNs / 1_000_000L
-                if (timestamp <= latestNs || ageNs < 0 || remainingMs <= 0) return
+                if (closed || timestamp <= latestNs || ageNs < 0 || remainingMs <= 0) return
 
                 latestNs = timestamp
                 expiry?.cancel()
-                trySend(GpsReading.Fix(location.toGpsSample()))
-                expiry = launch {
+                onReading(GpsReading.Fix(sample))
+                expiry = scope.launch {
                     delay(remainingMs)
-                    trySend(GpsReading.Lost)
+                    onReading(GpsReading.Lost)
                 }
+            }
+
+            /** Clears the last reading without ending a trip during a GPS outage. */
+            override fun onProviderDisabled(provider: String) {
+                if (closed) return
+                expiry?.cancel()
+                onReading(GpsReading.Lost)
             }
         }
 
@@ -71,15 +90,20 @@ class GpsSource(private val context: Context) {
                 Looper.getMainLooper(),
             )
         } catch (_: SecurityException) {
-            finish(GpsReading.PermissionRequired)
-            return@callbackFlow
+            onReading(GpsReading.PermissionRequired)
+            return null
         } catch (_: IllegalArgumentException) {
-            finish(GpsReading.Unavailable)
-            return@callbackFlow
+            onReading(GpsReading.Unavailable)
+            return null
         }
-        awaitClose {
+        return Closeable {
+            closed = true
             expiry?.cancel()
-            manager.removeUpdates(listener)
+            try {
+                manager.removeUpdates(listener)
+            } catch (_: SecurityException) {
+                // Revoked location access must not interrupt draining the storage queue.
+            }
         }
     }
 }

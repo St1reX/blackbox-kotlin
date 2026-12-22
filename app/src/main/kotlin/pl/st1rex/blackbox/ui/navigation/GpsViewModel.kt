@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import pl.st1rex.blackbox.tracking.GpsReading
-import pl.st1rex.blackbox.tracking.GpsStatus
+import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.gps.GpsStatus
 
 class GpsViewModel(gpsEnabled: Flow<Boolean>, readings: Flow<GpsReading>) : ViewModel() {
     val reading = readings.stateIn(

@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.tracking.GpsSample
+import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.ui.components.InstrumentCard
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 

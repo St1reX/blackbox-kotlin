@@ -11,8 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import pl.st1rex.blackbox.tracking.GpsSource
-import pl.st1rex.blackbox.tracking.GpsStatusSource
+import pl.st1rex.blackbox.tracking.gps.GpsSource
+import pl.st1rex.blackbox.tracking.gps.GpsStatusSource
 import pl.st1rex.blackbox.ui.navigation.BlackboxNavigation
 import pl.st1rex.blackbox.ui.navigation.GpsViewModel
 import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro

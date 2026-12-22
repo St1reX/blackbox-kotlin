@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.tracking
+package pl.st1rex.blackbox.tracking.gps
 
 import android.location.Location
 
