@@ -6,14 +6,15 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 1/20 etapów ukończonych.
+- **Postęp** — 2/20 etapów ukończonych.
 - **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
   Nie uruchamiano testów ani aplikacji na telefonie.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
-  RikkaUI ZincDark. Ekran startowy wyświetla nazwę aplikacji. Brak rejestracji GPS i nawigacji.
+  RikkaUI ZincDark. Pulpit pokazuje ustawienie GPS w systemie (wstępnie po polsku).
+  Nie sprawdza odbioru sygnału ani nie pobiera pozycji. Brak nawigacji i zapisu.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 02, podział odpowiedzialności i przepływ stanu.
+- **Następny krok** — etap 03, motyw BLACKBOX i wspólne komponenty RikkaUI.
 
 ### Urządzenie do testów
 
@@ -52,7 +53,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
   Interfejs bez Material 3. Komponenty RikkaUI dodawać w miarę potrzeb od etapu 03.
 - Identyfikator `pl.st1rex.blackbox`, compileSdk i targetSdk 37, roboczo minSdk 26
   (Android 8.0). Zweryfikować minimum po wyborze docelowego telefonu.
-- Dalej planowane — Navigation Compose, MVVM, Coroutines, Flow, Room/SQLite i DataStore.
+- MVVM, Coroutines i Flow. Dalej planowane — Navigation Compose, Room/SQLite i DataStore.
 - GPS przez Android LocationManager, rejestracja w Foreground Service typu
   `location`. Interfejs można zamknąć bez kończenia sesji.
 - Dane źródłowe zachowujemy oddzielnie od wyników analizy. Czas UTC, jednostki SI,
@@ -72,8 +73,22 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 
 ### 02. Architektura aplikacji
 
-- [ ] Rozdzielić rejestrację, zapis, obliczenia oraz prezentację danych.
-- [ ] Ustalić przepływ stanu przez ViewModel i Flow oraz jedno miejsce konfiguracji rejestratora.
+- [x] Rozdzielić rejestrację, zapis, obliczenia oraz prezentację danych.
+- [x] Ustalić przepływ stanu przez ViewModel i Flow oraz jedno miejsce konfiguracji rejestratora.
+
+W module `:app` obowiązuje następujący podział odpowiedzialności.
+
+| Pakiet | Odpowiedzialność |
+| --- | --- |
+| `tracking` | `RecorderConfig` określa dostawcę lokalizacji. `GpsStatusSource` obserwuje jego ustawienie. Pomiary i usługa w etapach 06 i 08. |
+| `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
+| `domain` (etap 15) | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
+| `ui/dashboard` | `DashboardViewModel` zamienia wartości z Flow na stan ekranu. `DashboardScreen` wyświetla przekazany stan. |
+
+`MainActivity` łączy źródło z ViewModelem i obserwuje `StateFlow` zgodnie z cyklem
+życia ekranu. Po zakończeniu obserwacji zwalniamy odbiornik zmian ustawienia GPS.
+Przyszła usługa ma zapisywać próbki niezależnie od obserwatorów UI.
+Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania próbek do bazy.
 
 ### 03. Motyw i komponenty
 

@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">BLACKBOX</string>
+    <string name="gps_checking">Sprawdzanie ustawień GPS…</string>
+    <string name="gps_enabled">GPS włączony</string>
+    <string name="gps_disabled">GPS wyłączony</string>
 </resources>
