@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.ui.dashboard
+package pl.st1rex.blackbox.ui.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,10 +7,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import pl.st1rex.blackbox.tracking.GpsStatus
 
-enum class GpsStatus { CHECKING, ENABLED, DISABLED }
-
-class DashboardViewModel(gpsEnabled: Flow<Boolean>) : ViewModel() {
+class GpsViewModel(gpsEnabled: Flow<Boolean>) : ViewModel() {
     val uiState: StateFlow<GpsStatus> = gpsEnabled
         .map { enabled -> if (enabled) GpsStatus.ENABLED else GpsStatus.DISABLED }
         .stateIn(

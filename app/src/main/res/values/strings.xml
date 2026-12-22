@@ -32,4 +32,24 @@
     <string name="demo_note">Przykładowe dane są widoczne na pulpicie i w historii. Nie są zapisywane jako przejazdy.</string>
     <string name="recording">Rejestrowanie</string>
     <string name="recording_note">Ustawienia pomiarów będą dostępne po dodaniu rejestratora GPS.</string>
+    <string name="device_setup">Konfiguracja telefonu</string>
+    <string name="location_permission">Dostęp do lokalizacji</string>
+    <string name="location_missing">Brak dostępu. Do odwzorowania trasy potrzebna będzie dokładna lokalizacja podczas używania aplikacji. Możesz pominąć ten krok i korzystać z demo.</string>
+    <string name="location_approximate">Dostęp tylko do przybliżonej pozycji. Wybierz dokładną lokalizację w uprawnieniach aplikacji.</string>
+    <string name="location_precise">Aplikacja ma dostęp do dokładnej lokalizacji podczas używania. Pomiary nie są jeszcze uruchomione.</string>
+    <string name="request_location">Zezwól na dokładną lokalizację</string>
+    <string name="gps_setup_note">Włącz lokalizację w telefonie. Samo włączenie GPS nie oznacza jeszcze odbioru sygnału.</string>
+    <string name="open_gps">Ustawienia lokalizacji</string>
+    <string name="notifications">Powiadomienia</string>
+    <string name="notifications_on">Powiadomienia włączone. Podczas rejestracji pokażą stan przejazdu.</string>
+    <string name="notifications_off">Powiadomienia wyłączone. Włącz je, jeśli chcesz widzieć stan rejestrowania poza aplikacją.</string>
+    <string name="request_notifications">Zezwól na powiadomienia</string>
+    <string name="open_notifications">Ustawienia powiadomień</string>
+    <string name="background">Praca w tle</string>
+    <string name="background_restricted">Android ogranicza pracę BLACKBOX w tle. W ustawieniach aplikacji otwórz sekcję Bateria i usuń ograniczenie.</string>
+    <string name="background_optimized">Optymalizacja baterii jest aktywna. To standardowe ustawienie. Jeśli system przerywa rejestrację, sprawdź sekcję Bateria w ustawieniach aplikacji.</string>
+    <string name="background_unrestricted">Aplikacja jest wyłączona z optymalizacji baterii. Producent telefonu może stosować dodatkowe ograniczenia.</string>
+    <string name="open_app_settings">Ustawienia aplikacji</string>
+    <string name="settings_help">Otwórz ustawienia telefonu i wybierz Aplikacje → BLACKBOX.</string>
+    <string name="close_setup">Zamknij konfigurację</string>
 </resources>

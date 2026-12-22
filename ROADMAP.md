@@ -6,17 +6,18 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 4/20 etapów ukończonych. Zakończono fundament i interfejs v0.1.
+- **Postęp** — 5/20 etapów ukończonych. Trwa faza v0.2.
 - **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
   Nie uruchamiano testów ani aplikacji na telefonie.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Domyślnie brak pomiarów i przejazdów. Tryb demo jest wspólny dla pulpitu i historii.
-  Stan GPS pochodzi z ustawień telefonu. Brak pobierania pozycji i zapisu.
+  Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
+  Brak pobierania pozycji i zapisu telemetrii.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 05, pierwsza konfiguracja i uprawnienia.
+- **Następny krok** — etap 06, odbiór pomiarów GPS offline.
 
 ### Urządzenie do testów
 
@@ -85,7 +86,9 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 | `tracking` | `RecorderConfig` określa dostawcę lokalizacji. `GpsStatusSource` obserwuje jego ustawienie. Pomiary i usługa w etapach 06 i 08. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
 | `domain` (etap 15) | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
-| `ui/dashboard` | `DashboardViewModel` zamienia wartości z Flow na stan ekranu. `DashboardScreen` wyświetla przekazany stan. |
+| `ui/pages/<nazwa>` | Każdy ekran ma własny katalog wraz z komponentami używanymi tylko na tej stronie. |
+| `ui/components` | Wyłącznie elementy współdzielone przez ekrany. Motyw, nawigacja i dane demo pozostają odpowiednio w `ui/theme`, `ui/navigation` i `ui/demo`. |
+| `ui/navigation` | `GpsViewModel` udostępnia stan GPS pulpitowi, diagnostyce i konfiguracji. |
 
 `MainActivity` łączy źródło z ViewModelem i obserwuje `StateFlow` zgodnie z cyklem
 życia ekranu. Po zakończeniu obserwacji zwalniamy odbiornik zmian ustawienia GPS.
@@ -99,7 +102,8 @@ Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania pró
 
 `ui/theme/BlackboxTheme.kt` definiuje motyw oparty na ZincDark, odstępy co 4 dp
 i cyfry tabelaryczne. W `ui/components` są karty, przycisk, kontrolka stanu,
-ikony, tarcza prędkości i wykres. Dane demo w `ui/demo/DemoTrip.kt` służą tylko
+ikony i wykres. Tarcza prędkości znajduje się w `ui/pages/dashboard`.
+Dane demo w `ui/demo/DemoTrip.kt` służą tylko
 do oceny wyglądu. Przy podłączaniu telemetrii w etapie 16 oddzielić je od ekranu
 produkcyjnego. Układ i skalowanie tekstu wymagają weryfikacji na telefonie.
 
@@ -118,8 +122,16 @@ szczegółów, zachowanie stanu po obrocie i czytelność etykiet zakładek.
 
 ### 05. Pierwsza konfiguracja
 
-- [ ] Obsłużyć wymagane uprawnienia lokalizacji i powiadomień zależnie od systemu.
-- [ ] Pokazać stan GPS, ograniczenia pracy w tle i sposób usunięcia blokad.
+- [x] Obsłużyć wymagane uprawnienia lokalizacji i powiadomień zależnie od systemu.
+- [x] Pokazać stan GPS, ograniczenia pracy w tle i sposób usunięcia blokad.
+
+`ui/pages/setup` otwiera się automatycznie raz, a później z ustawień lub diagnostyki.
+Zapamiętywany jest tylko fakt pokazania konfiguracji. Stan dostępu odczytujemy
+z Androida po odpowiedzi na pytanie o uprawnienia i po powrocie z ustawień.
+Na Androidzie 13+ powiadomienia mają osobną prośbę o zgodę. Nie prosimy o lokalizację
+w tle. Ocenić potrzebę tego dostępu przy automatycznym starcie rejestracji.
+Na A56 sprawdzić odmowę, przybliżoną i dokładną lokalizację, powiadomienia,
+wyłączenie GPS i powrót z ustawień baterii.
 
 ### 06. Pomiary GPS
 

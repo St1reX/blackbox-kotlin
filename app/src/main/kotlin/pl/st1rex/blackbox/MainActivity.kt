@@ -12,16 +12,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.st1rex.blackbox.tracking.GpsStatusSource
-import pl.st1rex.blackbox.ui.LaunchIntro
-import pl.st1rex.blackbox.ui.dashboard.DashboardViewModel
 import pl.st1rex.blackbox.ui.navigation.BlackboxNavigation
+import pl.st1rex.blackbox.ui.navigation.GpsViewModel
+import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro
 import pl.st1rex.blackbox.ui.theme.BlackboxTheme
 
 class MainActivity : ComponentActivity() {
-    private val dashboard: DashboardViewModel by viewModels {
+    private val gps: GpsViewModel by viewModels {
         viewModelFactory {
             initializer {
-                DashboardViewModel(GpsStatusSource(applicationContext).isEnabled)
+                GpsViewModel(GpsStatusSource(applicationContext).isEnabled)
             }
         }
     }
@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
                 if (showIntro) {
                     LaunchIntro { showIntro = false }
                 } else {
-                    val state by dashboard.uiState.collectAsStateWithLifecycle()
+                    val state by gps.uiState.collectAsStateWithLifecycle()
                     BlackboxNavigation(state)
                 }
             }

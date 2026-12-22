@@ -1,17 +1,20 @@
-package pl.st1rex.blackbox.ui.diagnostics
+package pl.st1rex.blackbox.ui.pages.diagnostics
 
 import android.os.Build
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.GpsStatus
+import pl.st1rex.blackbox.ui.components.ActionButton
+import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.ScreenContent
-import pl.st1rex.blackbox.ui.dashboard.GpsIndicator
-import pl.st1rex.blackbox.ui.dashboard.GpsStatus
 
 /** Displays device information without requesting location access. */
 @Composable
-fun DiagnosticsScreen(status: GpsStatus) {
+fun DiagnosticsScreen(status: GpsStatus, onSetup: () -> Unit) {
     ScreenContent(stringResource(R.string.diagnostics)) {
         InfoCard(
             Build.MODEL,
@@ -20,5 +23,6 @@ fun DiagnosticsScreen(status: GpsStatus) {
         InfoCard(stringResource(R.string.gps_source), stringResource(R.string.gps_note)) {
             GpsIndicator(status)
         }
+        ActionButton(stringResource(R.string.device_setup), onSetup, Modifier.fillMaxWidth())
     }
 }

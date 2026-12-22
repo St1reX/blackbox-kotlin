@@ -1,5 +1,6 @@
 package pl.st1rex.blackbox.ui.navigation
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,12 +15,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -29,14 +32,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.GpsStatus
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
-import pl.st1rex.blackbox.ui.dashboard.DashboardScreen
-import pl.st1rex.blackbox.ui.dashboard.GpsStatus
-import pl.st1rex.blackbox.ui.diagnostics.DiagnosticsScreen
-import pl.st1rex.blackbox.ui.history.HistoryScreen
-import pl.st1rex.blackbox.ui.history.TripDetailsScreen
-import pl.st1rex.blackbox.ui.settings.SettingsScreen
+import pl.st1rex.blackbox.ui.pages.dashboard.DashboardScreen
+import pl.st1rex.blackbox.ui.pages.diagnostics.DiagnosticsScreen
+import pl.st1rex.blackbox.ui.pages.history.HistoryScreen
+import pl.st1rex.blackbox.ui.pages.settings.SettingsScreen
+import pl.st1rex.blackbox.ui.pages.setup.SetupScreen
+import pl.st1rex.blackbox.ui.pages.tripdetails.TripDetailsScreen
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 private enum class Tab(val title: Int, val icon: Symbol) {
@@ -47,6 +51,7 @@ private enum class Tab(val title: Int, val icon: Symbol) {
 }
 
 private const val DEMO_DETAILS = "history/demo"
+private const val SETUP = "setup"
 
 /** Shares preview mode across tabs and keeps trip details on the history back stack. */
 @Composable
@@ -56,6 +61,16 @@ fun BlackboxNavigation(status: GpsStatus) {
     val current = entry?.destination?.route ?: Tab.DASHBOARD.name
     var demo by rememberSaveable { mutableStateOf(false) }
     val toggleDemo = { demo = !demo }
+    val openSetup = { controller.navigate(SETUP) { launchSingleTop = true } }
+    val context = LocalContext.current
+
+    LaunchedEffect(controller) {
+        val preferences = context.getSharedPreferences("onboarding", Context.MODE_PRIVATE)
+        if (!preferences.getBoolean("setupShown", false)) {
+            openSetup()
+            preferences.edit().putBoolean("setupShown", true).apply()
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
         NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
@@ -68,10 +83,13 @@ fun BlackboxNavigation(status: GpsStatus) {
             composable(DEMO_DETAILS) {
                 TripDetailsScreen { controller.popBackStack(Tab.HISTORY.name, inclusive = false) }
             }
-            composable(Tab.DIAGNOSTICS.name) { DiagnosticsScreen(status) }
-            composable(Tab.SETTINGS.name) { SettingsScreen(demo, toggleDemo) }
+            composable(Tab.DIAGNOSTICS.name) { DiagnosticsScreen(status, openSetup) }
+            composable(Tab.SETTINGS.name) { SettingsScreen(demo, toggleDemo, openSetup) }
+            composable(SETUP) {
+                SetupScreen(status) { controller.navigateUp() }
+            }
         }
-        if (current != DEMO_DETAILS) {
+        if (Tab.entries.any { it.name == current }) {
             TabBar(current) { tab ->
                 if (tab.name != current) {
                     controller.navigate(tab.name) {

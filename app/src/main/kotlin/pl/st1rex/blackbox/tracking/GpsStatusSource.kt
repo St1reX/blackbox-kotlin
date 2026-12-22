@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+enum class GpsStatus { CHECKING, ENABLED, DISABLED }
+
 class GpsStatusSource(private val context: Context) {
     /** Observes the system provider switch without requesting location fixes. */
     val isEnabled: Flow<Boolean> = callbackFlow {

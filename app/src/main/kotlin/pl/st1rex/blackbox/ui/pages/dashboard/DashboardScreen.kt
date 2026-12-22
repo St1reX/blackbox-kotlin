@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.ui.dashboard
+package pl.st1rex.blackbox.ui.pages.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,13 +22,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
-import pl.st1rex.blackbox.ui.demo.DemoTrip
+import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
-import pl.st1rex.blackbox.ui.components.SpeedDial
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TrendChart
+import pl.st1rex.blackbox.ui.demo.DemoTrip
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Shows the selected preview alongside the actual GPS setting. */

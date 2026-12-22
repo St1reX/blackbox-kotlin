@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.ui
+package pl.st1rex.blackbox.ui.pages.launch
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing

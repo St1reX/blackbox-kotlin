@@ -1,9 +1,9 @@
-package pl.st1rex.blackbox.ui.dashboard
+package pl.st1rex.blackbox.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.ui.components.StatusLight
+import pl.st1rex.blackbox.tracking.GpsStatus
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Reports the system provider setting independently of the preview mode. */
