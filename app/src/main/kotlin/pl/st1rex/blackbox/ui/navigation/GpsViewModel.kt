@@ -7,9 +7,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import pl.st1rex.blackbox.tracking.GpsReading
 import pl.st1rex.blackbox.tracking.GpsStatus
 
-class GpsViewModel(gpsEnabled: Flow<Boolean>) : ViewModel() {
+class GpsViewModel(gpsEnabled: Flow<Boolean>, readings: Flow<GpsReading>) : ViewModel() {
+    val reading = readings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+        initialValue = GpsReading.Waiting,
+    )
+
     val uiState: StateFlow<GpsStatus> = gpsEnabled
         .map { enabled -> if (enabled) GpsStatus.ENABLED else GpsStatus.DISABLED }
         .stateIn(

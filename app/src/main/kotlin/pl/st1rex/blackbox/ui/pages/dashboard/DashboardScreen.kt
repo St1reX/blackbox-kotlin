@@ -21,10 +21,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.GpsReading
 import pl.st1rex.blackbox.tracking.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
+import pl.st1rex.blackbox.ui.components.GpsReadingLabel
 import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
@@ -32,9 +35,9 @@ import pl.st1rex.blackbox.ui.components.TrendChart
 import pl.st1rex.blackbox.ui.demo.DemoTrip
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-/** Shows the selected preview alongside the actual GPS setting. */
+/** Keeps synthetic readings separate from the current GPS fix. */
 @Composable
-fun DashboardScreen(status: GpsStatus, demo: Boolean, onToggleDemo: () -> Unit) {
+fun DashboardScreen(status: GpsStatus, reading: GpsReading?, demo: Boolean, onToggleDemo: () -> Unit) {
     val gap = RikkaTheme.spacing
     val colors = RikkaTheme.colors
     Column(
@@ -45,21 +48,33 @@ fun DashboardScreen(status: GpsStatus, demo: Boolean, onToggleDemo: () -> Unit) 
     ) {
         val panel = Modifier.widthIn(max = 520.dp).fillMaxWidth()
         DashboardHeader(status, panel)
-        BasicText(
-            stringResource(if (demo) R.string.demo else R.string.empty),
-            style = RikkaTheme.typography.muted.copy(color = if (demo) colors.primary else colors.onMuted),
-        )
-        SpeedReading(if (demo) DemoTrip.speedKmh else null)
+        if (demo) {
+            BasicText(stringResource(R.string.demo), style = RikkaTheme.typography.muted.copy(color = colors.primary))
+        } else {
+            GpsReadingLabel(reading)
+        }
+        val sample = (reading as? GpsReading.Fix)?.sample
+        val speedMps = sample?.speedMps?.takeIf { it.isFinite() && it >= 0f }
+        SpeedReading(if (demo) DemoTrip.speedKmh else speedMps?.let { (it * 3.6).roundToInt() })
         TripMetrics(demo, panel)
         InstrumentCard(panel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MetricLabel(Symbol.PULSE, stringResource(R.string.speed))
+                MetricLabel(Symbol.PULSE, stringResource(if (demo) R.string.speed else R.string.gps_accuracy))
+                if (demo) {
+                    BasicText(
+                        stringResource(R.string.period),
+                        style = RikkaTheme.typography.small.copy(color = colors.onMuted),
+                    )
+                }
+            }
+            if (demo) {
+                TrendChart(DemoTrip.trend)
+            } else {
                 BasicText(
-                    stringResource(R.string.period),
-                    style = RikkaTheme.typography.small.copy(color = colors.onMuted),
+                    sample?.horizontalAccuracyMeters?.let { stringResource(R.string.accuracy_meters, it) } ?: "—",
+                    style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
                 )
             }
-            TrendChart(if (demo) DemoTrip.trend else emptyList())
         }
         ActionButton(
             label = stringResource(if (demo) R.string.hide_demo else R.string.show_demo),

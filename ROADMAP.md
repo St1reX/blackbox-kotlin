@@ -6,18 +6,18 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 5/20 etapów ukończonych. Trwa faza v0.2.
+- **Postęp** — 6/20 etapów ukończonych. Trwa faza v0.2.
 - **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
   Nie uruchamiano testów ani aplikacji na telefonie.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
-  Domyślnie brak pomiarów i przejazdów. Tryb demo jest wspólny dla pulpitu i historii.
+  Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
-  Brak pobierania pozycji i zapisu telemetrii.
+  Podgląd działa na pierwszym planie. Brak trwałego zapisu i rejestracji podróży.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 06, odbiór pomiarów GPS offline.
+- **Następny krok** — etap 07, lokalna baza Room i SQLite.
 
 ### Urządzenie do testów
 
@@ -83,7 +83,7 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 
 | Pakiet | Odpowiedzialność |
 | --- | --- |
-| `tracking` | `RecorderConfig` określa dostawcę lokalizacji. `GpsStatusSource` obserwuje jego ustawienie. Pomiary i usługa w etapach 06 i 08. |
+| `tracking` | `RecorderConfig` określa dostawcę i interwał. `GpsStatusSource` obserwuje ustawienie GPS, a `GpsSource` odbiera pomiary. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
 | `domain` (etap 15) | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
 | `ui/pages/<nazwa>` | Każdy ekran ma własny katalog wraz z komponentami używanymi tylko na tej stronie. |
@@ -135,9 +135,19 @@ wyłączenie GPS i powrót z ustawień baterii.
 
 ### 06. Pomiary GPS
 
-- [ ] Odbierać pozycję offline z konfigurowalną częstotliwością oraz wykrywać utratę i powrót sygnału.
-- [ ] Zbierać czas UTC i monotoniczny, współrzędne, wysokość, prędkość, kierunek
+- [x] Odbierać pozycję offline z konfigurowalną częstotliwością oraz wykrywać utratę i powrót sygnału.
+- [x] Zbierać czas UTC i monotoniczny, współrzędne, wysokość, prędkość, kierunek
   oraz dostępne informacje o dokładności pomiarów.
+
+Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Pomiary są aktywne tylko
+na pulpicie poza demo oraz w diagnostyce, gdy aplikacja jest w stanie RESUMED.
+`RecorderConfig.SAMPLE_INTERVAL_MS` ustala żądany interwał (domyślnie 1 s).
+Po 5 s od ostatniej pozycji podgląd zgłasza utratę sygnału i ukrywa nieaktualne
+odczyty. Pierwszą pozycję poprzedza stan oczekiwania. Czas świeżości jest liczony
+zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a przyszły zapis
+surowych danych musi działać przed tym filtrem i niezależnie od stanu UI.
+Na A56 sprawdzić pierwszy odczyt offline, utratę i odzyskanie sygnału, odmowę
+uprawnień, przełączanie GPS, demo i powrót z tła.
 
 ### 07. Lokalna baza danych
 

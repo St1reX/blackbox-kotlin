@@ -27,11 +27,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.StateFlow
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.GpsReading
 import pl.st1rex.blackbox.tracking.GpsStatus
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
@@ -55,7 +59,7 @@ private const val SETUP = "setup"
 
 /** Shares preview mode across tabs and keeps trip details on the history back stack. */
 @Composable
-fun BlackboxNavigation(status: GpsStatus) {
+fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: Tab.DASHBOARD.name
@@ -63,6 +67,13 @@ fun BlackboxNavigation(status: GpsStatus) {
     val toggleDemo = { demo = !demo }
     val openSetup = { controller.navigate(SETUP) { launchSingleTop = true } }
     val context = LocalContext.current
+    val showLive = entry != null &&
+        (current == Tab.DIAGNOSTICS.name || (current == Tab.DASHBOARD.name && !demo))
+    val reading = if (showLive && status == GpsStatus.ENABLED) {
+        readings.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
+    } else {
+        null
+    }
 
     LaunchedEffect(controller) {
         val preferences = context.getSharedPreferences("onboarding", Context.MODE_PRIVATE)
@@ -74,7 +85,7 @@ fun BlackboxNavigation(status: GpsStatus) {
 
     Column(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
         NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
-            composable(Tab.DASHBOARD.name) { DashboardScreen(status, demo, toggleDemo) }
+            composable(Tab.DASHBOARD.name) { DashboardScreen(status, reading, demo, toggleDemo) }
             composable(Tab.HISTORY.name) {
                 HistoryScreen(demo, toggleDemo) {
                     controller.navigate(DEMO_DETAILS) { launchSingleTop = true }
@@ -83,7 +94,7 @@ fun BlackboxNavigation(status: GpsStatus) {
             composable(DEMO_DETAILS) {
                 TripDetailsScreen { controller.popBackStack(Tab.HISTORY.name, inclusive = false) }
             }
-            composable(Tab.DIAGNOSTICS.name) { DiagnosticsScreen(status, openSetup) }
+            composable(Tab.DIAGNOSTICS.name) { DiagnosticsScreen(status, reading, openSetup) }
             composable(Tab.SETTINGS.name) { SettingsScreen(demo, toggleDemo, openSetup) }
             composable(SETUP) {
                 SetupScreen(status) { controller.navigateUp() }

@@ -6,15 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.GpsReading
 import pl.st1rex.blackbox.tracking.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
+import pl.st1rex.blackbox.ui.components.GpsReadingLabel
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.ScreenContent
 
-/** Displays device information without requesting location access. */
+/** Shows the actual provider setting and fresh readings independently of demo mode. */
 @Composable
-fun DiagnosticsScreen(status: GpsStatus, onSetup: () -> Unit) {
+fun DiagnosticsScreen(status: GpsStatus, reading: GpsReading?, onSetup: () -> Unit) {
     ScreenContent(stringResource(R.string.diagnostics)) {
         InfoCard(
             Build.MODEL,
@@ -22,7 +24,9 @@ fun DiagnosticsScreen(status: GpsStatus, onSetup: () -> Unit) {
         )
         InfoCard(stringResource(R.string.gps_source), stringResource(R.string.gps_note)) {
             GpsIndicator(status)
+            GpsReadingLabel(reading)
         }
+        if (reading is GpsReading.Fix) GpsSampleCard(reading.sample)
         ActionButton(stringResource(R.string.device_setup), onSetup, Modifier.fillMaxWidth())
     }
 }
