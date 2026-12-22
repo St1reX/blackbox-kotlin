@@ -1,0 +1,186 @@
+# BLACKBOX Mobile — roadmapa v1.0
+
+Autonomiczny rejestrator GPS na telefon z Androidem pozostawiony w samochodzie.
+Cały przepływ od pomiaru do przeglądania trasy działa lokalnie i bez internetu.
+Wersja 1.0 nie wysyła danych do domu.
+
+## Stan prac — zacznij tutaj
+
+- **Postęp** — 1/20 etapów ukończonych.
+- **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
+  Nie uruchamiano testów ani aplikacji na telefonie.
+- **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
+  RikkaUI ZincDark. Ekran startowy wyświetla nazwę aplikacji. Brak rejestracji GPS i nawigacji.
+- **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
+  Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
+- **Następny krok** — etap 02, podział odpowiedzialności i przepływ stanu.
+
+### Urządzenie do testów
+
+Na wyraźną prośbę użytkownika budować aplikację przez Gradle i uruchamiać ją
+bezpośrednio na fizycznym Samsungu Galaxy A56 przez ADB, bez Android Studio
+i emulatora. Nie zakładać, że A56 będzie docelowym rejestratorem w samochodzie.
+
+Do kompilacji w PowerShell ustaw w bieżącej sesji
+`$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'`.
+Ścieżka SDK znajduje się w lokalnym, ignorowanym przez Git pliku `local.properties`.
+
+### Otwarte decyzje
+
+| Do ustalenia | Wpływ na projekt |
+| --- | --- |
+| Wersja Androida na Galaxy A56 oraz model i system docelowego rejestratora | Minimalne SDK, dostępne pomiary GPS i ograniczenia pracy w tle |
+| Zasilanie stałe czy po zapłonie | Strategia czuwania i dodatkowy sygnał rozpoczęcia jazdy |
+| Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
+| Język interfejsu | Teksty i zasoby aplikacji |
+| Źródło i obszar map offline | Rozmiar danych i sposób instalacji podkładu w etapie 18 |
+
+### Jak aktualizować ten dokument
+
+1. Na początku sesji porównaj stan prac z plikami projektu. W razie rozbieżności
+   popraw opis i zachowaj informacje o tym, czego jeszcze nie sprawdzono.
+2. Po zmianie odhacz wykonane punkty. Przy częściowo wykonanym zadaniu dopisz,
+   co zostało do zrobienia. Uaktualnij licznik, stan lokalny i następny krok.
+3. Przenieś rozstrzygnięte decyzje do założeń. Zapisz wyniki sprawdzeń i znane
+   problemy, w tym brak weryfikacji na telefonie.
+4. Etap jest ukończony po spełnieniu wszystkich jego punktów. Uruchamiaj aplikację,
+   testy i migracje wyłącznie na wyraźną prośbę użytkownika.
+
+## Założenia techniczne i wygląd
+
+- Kotlin, Jetpack Compose Foundation i RikkaUI (`dev.rikkaui:foundation:0.3.0`).
+  Interfejs bez Material 3. Komponenty RikkaUI dodawać w miarę potrzeb od etapu 03.
+- Identyfikator `pl.st1rex.blackbox`, compileSdk i targetSdk 37, roboczo minSdk 26
+  (Android 8.0). Zweryfikować minimum po wyborze docelowego telefonu.
+- Dalej planowane — Navigation Compose, MVVM, Coroutines, Flow, Room/SQLite i DataStore.
+- GPS przez Android LocationManager, rejestracja w Foreground Service typu
+  `location`. Interfejs można zamknąć bez kończenia sesji.
+- Dane źródłowe zachowujemy oddzielnie od wyników analizy. Czas UTC, jednostki SI,
+  współrzędne w stopniach. Brakujące wartości pozostają nieznane.
+- Bez automatycznego usuwania przejazdów. Eksport lokalny nie potwierdza synchronizacji.
+- Proponowany wygląd — ciemny kokpit, duże cyfry, stała szerokość cyfr telemetrycznych,
+  subtelne animacje i własne wskaźniki Compose Canvas. Stany opisane również tekstem.
+- Paleta robocza — tło `#090B0E`, karty `#11151B`, obramowania `#232A34`,
+  tekst `#F4F6F8` i `#8993A4`, akcent `#FF6B00`, stany `#22C55E`, `#FBBF24`, `#EF4444`.
+
+## v0.1 — Fundament i interfejs
+
+### 01. Inicjalizacja projektu
+
+- [x] Powiązać katalog z właściwym repozytorium i przygotować `.gitignore`.
+- [x] Skonfigurować projekt Android, Kotlin, Gradle, Compose i SDK zgodne z telefonem.
+
+### 02. Architektura aplikacji
+
+- [ ] Rozdzielić rejestrację, zapis, obliczenia oraz prezentację danych.
+- [ ] Ustalić przepływ stanu przez ViewModel i Flow oraz jedno miejsce konfiguracji rejestratora.
+
+### 03. Motyw i komponenty
+
+- [ ] Przygotować kolory, typografię, odstępy, ikony i style stanów.
+- [ ] Zbudować współdzielone karty, przyciski i wskaźniki dopasowane do różnych ekranów.
+
+### 04. Nawigacja
+
+- [ ] Połączyć pulpit, historię, szczegóły przejazdu, diagnostykę i ustawienia.
+- [ ] Przygotować podglądy z przykładową telemetrią oraz widoki bez danych.
+
+## v0.2 — Ręczne nagrywanie GPS
+
+### 05. Pierwsza konfiguracja
+
+- [ ] Obsłużyć wymagane uprawnienia lokalizacji i powiadomień zależnie od systemu.
+- [ ] Pokazać stan GPS, ograniczenia pracy w tle i sposób usunięcia blokad.
+
+### 06. Pomiary GPS
+
+- [ ] Odbierać pozycję offline z konfigurowalną częstotliwością oraz wykrywać utratę i powrót sygnału.
+- [ ] Zbierać czas UTC i monotoniczny, współrzędne, wysokość, prędkość, kierunek
+  oraz dostępne informacje o dokładności pomiarów.
+
+### 07. Lokalna baza danych
+
+- [ ] Przygotować encje Room dla `trips`, `gps_samples` i `events`, relacje, indeksy i stabilne identyfikatory.
+- [ ] Zapewnić spójny zapis i odczyt sesji, wersjonowanie schematu oraz ochronę surowych danych.
+
+### 08. Rejestrowanie w tle
+
+- [ ] Przenieść obsługę GPS i zapisu do usługi z widocznym powiadomieniem.
+- [ ] Uniezależnić zapis od cyklu życia ekranu i obsłużyć błędy zapisu.
+
+### 09. Ręczna sesja
+
+- [ ] Dodać start i stop, przypisywanie próbek do jednej sesji oraz jej bezpieczne zamknięcie.
+- [ ] Pokazać czas, liczbę próbek i oczekiwanie na GPS. Udostępnić zakończony przejazd do odczytu.
+
+## v0.3 — Autonomiczna praca
+
+### 10. Stany rejestratora
+
+- [ ] Zdefiniować przejścia między `DISABLED`, `STANDBY`, `STARTING`, `RECORDING`, `STOPPING` i `ERROR`.
+- [ ] Raportować jakość GPS, zasilanie i stan pamięci niezależnie od stanu sesji.
+
+### 11. Automatyczny start
+
+- [ ] Potwierdzać ruch na podstawie prędkości, dystansu i dokładności GPS. Uwzględnić ustalony sposób zasilania.
+- [ ] Buforować początek jazdy i dołączać próbki po potwierdzeniu ruchu bez duplikatów.
+
+### 12. Automatyczne zakończenie
+
+- [ ] Rozróżniać dłuższy postój, chwilowe zatrzymanie i utratę GPS.
+- [ ] Po wznowieniu ruchu kontynuować sesję, a po potwierdzonym postoju wracać do czuwania.
+
+### 13. Odzyskiwanie działania
+
+- [ ] Rozpoznać przerwaną sesję po awarii procesu i zapobiec utworzeniu drugiej aktywnej sesji.
+- [ ] Obsłużyć restart telefonu i zmianę zasilania. Opisać sytuacje wymagające interwencji na docelowym Androidzie.
+
+### 14. Energia i zasoby
+
+- [ ] Dostosować częstość pomiarów do jazdy i czuwania.
+- [ ] Monitorować ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
+  Obsłużyć stany krytyczne bez kasowania danych.
+
+## v0.4 — Historia i wizualizacja
+
+### 15. Statystyki przejazdu
+
+- [ ] Obliczać dystans, czas całkowity, czas ruchu i postoju oraz średnią i maksymalną prędkość.
+- [ ] Oznaczać przerwy i pomijać niewiarygodne pomiary w obliczeniach bez modyfikowania źródła.
+
+### 16. Pulpit na żywo
+
+- [ ] Podłączyć prędkościomierz, czas, dystans, wysokość, kierunek i wykres ostatnich prędkości.
+- [ ] Pokazać stan sesji, jakość GPS, zapis próbek i zasilanie. Odróżnić brak pomiaru od prędkości zero.
+
+### 17. Historia przejazdów
+
+- [ ] Wyświetlić przejazdy według dat, godziny, dystans, czas i prędkości oraz oznaczyć przerwane sesje.
+- [ ] Dodać filtrowanie dat, podsumowania dzienne i przejście do szczegółów.
+
+### 18. Szczegóły i mapa offline
+
+- [ ] Wyświetlić trasę z lokalnym podkładem oraz bez niego. Planowana biblioteka to MapLibre Native.
+- [ ] Zaznaczyć start, koniec, postoje i przerwy w danych. Kolorować odcinki według prędkości.
+- [ ] Dodać statystyki i wykresy prędkości oraz wysokości. Rozważyć Vico lub Compose Canvas.
+
+## v0.5 — Obsługa urządzenia
+
+### 19. Diagnostyka, ustawienia i eksport
+
+- [ ] Zapisywać ustawienia rejestracji i pokazać diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
+- [ ] Umożliwić lokalny eksport GPX i CSV oraz utworzenie spójnej kopii danych.
+
+## v1.0 — Wersja do samochodu
+
+### 20. Weryfikacja na telefonie i wydanie
+
+- [ ] Sprawdzić rzeczywiste przejazdy offline z wygaszonym ekranem, postoje, korki i utratę GPS.
+- [ ] Sprawdzić restart, przerwanie procesu, zmiany zasilania oraz integralność sesji i próbek.
+- [ ] Zmierzyć zużycie energii i przyrost bazy podczas jazdy i czuwania. Zapisać wyniki dla docelowego telefonu.
+- [ ] Dopracować płynność UI, ikonę i ekran startowy. Przygotować podpisany APK i sprawdzić wersję wydaniową.
+
+## Poza zakresem v1.0
+
+Synchronizacja przez Wi-Fi, backend, panel webowy, akcelerometr, żyroskop,
+analiza przeciążeń i stylu jazdy, nierówności nawierzchni, OBD-II i nagrywanie obrazu.
