@@ -6,15 +6,17 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 2/20 etapów ukończonych.
+- **Postęp** — 3/20 etapów ukończonych.
 - **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
   Nie uruchamiano testów ani aplikacji na telefonie.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
-  RikkaUI ZincDark. Pulpit pokazuje ustawienie GPS w systemie (wstępnie po polsku).
+  BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
+  Pulpit pokazuje ustawienie GPS w systemie (wstępnie po polsku).
+  Domyślnie brak pomiarów. Przycisk włącza wyłącznie lokalny podgląd danych demo.
   Nie sprawdza odbioru sygnału ani nie pobiera pozycji. Brak nawigacji i zapisu.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 03, motyw BLACKBOX i wspólne komponenty RikkaUI.
+- **Następny krok** — etap 04, nawigacja i szkielety pozostałych ekranów.
 
 ### Urządzenie do testów
 
@@ -62,7 +64,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 - Proponowany wygląd — ciemny kokpit, duże cyfry, stała szerokość cyfr telemetrycznych,
   subtelne animacje i własne wskaźniki Compose Canvas. Stany opisane również tekstem.
 - Paleta robocza — tło `#090B0E`, karty `#11151B`, obramowania `#232A34`,
-  tekst `#F4F6F8` i `#8993A4`, akcent `#FF6B00`, stany `#22C55E`, `#FBBF24`, `#EF4444`.
+  tekst `#F4F6F8` i `#A0AAB8`, akcent `#FF762B`, stany `#51E6AC`, `#FFBF47`, `#FF6066`.
 
 ## v0.1 — Fundament i interfejs
 
@@ -92,8 +94,14 @@ Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania pró
 
 ### 03. Motyw i komponenty
 
-- [ ] Przygotować kolory, typografię, odstępy, ikony i style stanów.
-- [ ] Zbudować współdzielone karty, przyciski i wskaźniki dopasowane do różnych ekranów.
+- [x] Przygotować kolory, typografię, odstępy, ikony i style stanów.
+- [x] Zbudować współdzielone karty, przyciski i wskaźniki dopasowane do różnych ekranów.
+
+`ui/theme/BlackboxTheme.kt` definiuje motyw oparty na ZincDark, odstępy co 4 dp
+i cyfry tabelaryczne. W `ui/components` są karty, przycisk, kontrolka stanu,
+ikony, tarcza prędkości i wykres. Dane demo w `DashboardScreen.kt` służą tylko
+do oceny wyglądu. Przy podłączaniu telemetrii w etapie 16 oddzielić je od ekranu
+produkcyjnego. Układ i skalowanie tekstu wymagają weryfikacji na telefonie.
 
 ### 04. Nawigacja
 

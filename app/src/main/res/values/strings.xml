@@ -1,6 +1,15 @@
 <resources>
     <string name="app_name" translatable="false">BLACKBOX</string>
-    <string name="gps_checking">Sprawdzanie ustawień GPS…</string>
+    <string name="gps_checking">Sprawdzanie GPS…</string>
     <string name="gps_enabled">GPS włączony</string>
     <string name="gps_disabled">GPS wyłączony</string>
+    <string name="demo">DANE DEMO</string>
+    <string name="empty">BRAK POMIARÓW</string>
+    <string name="distance">DYSTANS</string>
+    <string name="duration">CZAS JAZDY</string>
+    <string name="speed">PRĘDKOŚĆ</string>
+    <string name="period">60 s</string>
+    <string name="speed_unit">km/h</string>
+    <string name="show_demo">Pokaż dane demo</string>
+    <string name="hide_demo">Zamknij demo</string>
 </resources>
