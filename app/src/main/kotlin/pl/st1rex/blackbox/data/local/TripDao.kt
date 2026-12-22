@@ -1,0 +1,61 @@
+package pl.st1rex.blackbox.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+
+data class StorageCounts(val trips: Long, val samples: Long, val events: Long)
+
+@Dao
+internal interface TripDao {
+    /** Reports all three counters from one consistent SQLite snapshot. */
+    @Query(
+        """SELECT (SELECT COUNT(*) FROM trips) AS trips,
+                  (SELECT COUNT(*) FROM gps_samples) AS samples,
+                  (SELECT COUNT(*) FROM events) AS events""",
+    )
+    fun observeCounts(): Flow<StorageCounts>
+
+    /** Finds the session left open by the recorder, including after process death. */
+    @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NULL LIMIT 1")
+    suspend fun openTrip(): TripEntity?
+
+    /** Looks up a trip by its stable identifier. */
+    @Query("SELECT * FROM trips WHERE id = :id")
+    suspend fun trip(id: UUID): TripEntity?
+
+    /** Creates a trip without replacing any existing record. */
+    @Insert
+    suspend fun insertTrip(trip: TripEntity)
+
+    /** Closes only the requested active session. */
+    @Query("UPDATE trips SET endedAtUtcMs = :endUtcMs WHERE id = :id AND endedAtUtcMs IS NULL")
+    suspend fun closeTrip(id: UUID, endUtcMs: Long): Int
+
+    /** Returns -1 on conflict so the repository can verify an exact retry. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSample(row: GpsSampleEntity): Long
+
+    /** Reads one fix for conflict detection. */
+    @Query("SELECT * FROM gps_samples WHERE tripId = :id AND elapsedRealtimeNs = :elapsedNs")
+    suspend fun sample(id: UUID, elapsedNs: Long): GpsSampleEntity?
+
+    /** Reads raw fixes in acquisition order regardless of wall clock corrections. */
+    @Query("SELECT * FROM gps_samples WHERE tripId = :id ORDER BY elapsedRealtimeNs")
+    suspend fun samples(id: UUID): List<GpsSampleEntity>
+
+    /** Leaves an existing event untouched when its ID is reused. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEvent(event: EventEntity): Long
+
+    /** Reads one event to verify a retry. */
+    @Query("SELECT * FROM events WHERE id = :id")
+    suspend fun event(id: UUID): EventEntity?
+
+    /** Uses the event ID to break ties between simultaneous events. */
+    @Query("SELECT * FROM events WHERE tripId = :id ORDER BY timestampUtcMs, id")
+    suspend fun events(id: UUID): List<EventEntity>
+}

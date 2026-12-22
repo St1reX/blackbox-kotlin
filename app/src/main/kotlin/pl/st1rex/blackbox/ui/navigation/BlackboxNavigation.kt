@@ -34,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.StateFlow
+import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.GpsReading
 import pl.st1rex.blackbox.tracking.GpsStatus
@@ -94,7 +95,10 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
             composable(DEMO_DETAILS) {
                 TripDetailsScreen { controller.popBackStack(Tab.HISTORY.name, inclusive = false) }
             }
-            composable(Tab.DIAGNOSTICS.name) { DiagnosticsScreen(status, reading, openSetup) }
+            composable(Tab.DIAGNOSTICS.name) {
+                val app = context.applicationContext as BlackboxApplication
+                DiagnosticsScreen(status, reading, app.trips.counts, openSetup)
+            }
             composable(Tab.SETTINGS.name) { SettingsScreen(demo, toggleDemo, openSetup) }
             composable(SETUP) {
                 SetupScreen(status) { controller.navigateUp() }

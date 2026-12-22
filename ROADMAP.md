@@ -6,18 +6,19 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 6/20 etapów ukończonych. Trwa faza v0.2.
-- **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
-  Nie uruchamiano testów ani aplikacji na telefonie.
+- **Postęp** — 7/20 etapów ukończonych. Trwa faza v0.2.
+- **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
+  Sprawdzono wygenerowany schemat v1 i zapytania. Nie uruchamiano aplikacji, testów ani migracji.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
-  Podgląd działa na pierwszym planie. Brak trwałego zapisu i rejestracji podróży.
+  Podgląd działa na pierwszym planie. Baza Room i liczniki w diagnostyce są gotowe.
+  Podgląd GPS i demo nie zapisują próbek. Rejestrator zostanie podłączony w etapach 08–09.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 07, lokalna baza Room i SQLite.
+- **Następny krok** — etap 08, przeniesienie odbioru i zapisu GPS do usługi pierwszoplanowej.
 
 ### Urządzenie do testów
 
@@ -56,7 +57,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
   Interfejs bez Material 3. Komponenty RikkaUI dodawać w miarę potrzeb od etapu 03.
 - Identyfikator `pl.st1rex.blackbox`, compileSdk i targetSdk 37, roboczo minSdk 26
   (Android 8.0). Zweryfikować minimum po wyborze docelowego telefonu.
-- MVVM, Coroutines, Flow i Navigation Compose. Dalej planowane — Room/SQLite i DataStore.
+- MVVM, Coroutines, Flow, Navigation Compose i Room/SQLite. DataStore pozostaje w planach.
 - GPS przez Android LocationManager, rejestracja w Foreground Service typu
   `location`. Interfejs można zamknąć bez kończenia sesji.
 - Dane źródłowe zachowujemy oddzielnie od wyników analizy. Czas UTC, jednostki SI,
@@ -151,8 +152,20 @@ uprawnień, przełączanie GPS, demo i powrót z tła.
 
 ### 07. Lokalna baza danych
 
-- [ ] Przygotować encje Room dla `trips`, `gps_samples` i `events`, relacje, indeksy i stabilne identyfikatory.
-- [ ] Zapewnić spójny zapis i odczyt sesji, wersjonowanie schematu oraz ochronę surowych danych.
+- [x] Przygotować encje Room dla `trips`, `gps_samples` i `events`, relacje, indeksy i stabilne identyfikatory.
+- [x] Zapewnić spójny zapis i odczyt sesji, wersjonowanie schematu oraz ochronę surowych danych.
+
+`BlackboxApplication` udostępnia wspólne repozytorium `trips` dla pliku `blackbox.db`.
+`data/TripRepository.kt` obsługuje otwarcie, dopisywanie paczek, zamknięcie i odczyt sesji
+w transakcjach. `data/local` zawiera encje, DAO i definicję bazy. Schemat v1 jest
+w `app/schemas`. Kolejne wersje wymagają migracji zachowujących dane.
+
+Przy ponawianiu zapisu zachować UUID przejazdu i zdarzeń. Klucz próbki to UUID
+przejazdu i czas monotoniczny w ns. Po restarcie telefonu zamknąć poprzednią
+sesję przed rozpoczęciem nowej, bo zegar monotoniczny zaczyna się od nowa.
+Identyczne powtórzenie nie zmienia danych. Konflikt treści wycofuje całą paczkę.
+Do sprawdzenia podczas testów bazy pozostają duplikaty, wycofanie transakcji,
+odczyt po restarcie oraz próba dopisania nowych danych do zamkniętej sesji.
 
 ### 08. Rejestrowanie w tle
 

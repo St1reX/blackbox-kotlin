@@ -66,4 +66,8 @@
     <string name="open_app_settings">Ustawienia aplikacji</string>
     <string name="settings_help">Otwórz ustawienia telefonu i wybierz Aplikacje → BLACKBOX.</string>
     <string name="close_setup">Zamknij konfigurację</string>
+    <string name="storage_title">Baza lokalna</string>
+    <string name="storage_counts">Przejazdy · %1$d\nPróbki GPS · %2$d\nZdarzenia · %3$d</string>
+    <string name="storage_loading">Odczytywanie danych…</string>
+    <string name="storage_failed">Nie udało się odczytać lokalnej bazy danych.</string>
 </resources>

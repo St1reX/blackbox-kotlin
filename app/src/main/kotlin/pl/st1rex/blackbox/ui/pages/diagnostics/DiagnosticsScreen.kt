@@ -3,9 +3,16 @@ package pl.st1rex.blackbox.ui.pages.diagnostics
 import android.os.Build
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.data.local.StorageCounts
 import pl.st1rex.blackbox.tracking.GpsReading
 import pl.st1rex.blackbox.tracking.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
@@ -16,7 +23,12 @@ import pl.st1rex.blackbox.ui.components.ScreenContent
 
 /** Shows the actual provider setting and fresh readings independently of demo mode. */
 @Composable
-fun DiagnosticsScreen(status: GpsStatus, reading: GpsReading?, onSetup: () -> Unit) {
+fun DiagnosticsScreen(
+    status: GpsStatus,
+    reading: GpsReading?,
+    counts: Flow<StorageCounts>,
+    onSetup: () -> Unit,
+) {
     ScreenContent(stringResource(R.string.diagnostics)) {
         InfoCard(
             Build.MODEL,
@@ -27,6 +39,23 @@ fun DiagnosticsScreen(status: GpsStatus, reading: GpsReading?, onSetup: () -> Un
             GpsReadingLabel(reading)
         }
         if (reading is GpsReading.Fix) GpsSampleCard(reading.sample)
+        StorageCard(counts)
         ActionButton(stringResource(R.string.device_setup), onSetup, Modifier.fillMaxWidth())
     }
+}
+
+/** Shows persisted totals only, keeping a failed read distinct from an empty database. */
+@Composable
+private fun StorageCard(counts: Flow<StorageCounts>) {
+    val results = remember(counts) {
+        counts.map { Result.success(it) }.catch { emit(Result.failure(it)) }
+    }
+    val result by results.collectAsStateWithLifecycle(initialValue = null)
+    val totals = result?.getOrNull()
+    val description = when {
+        totals != null -> stringResource(R.string.storage_counts, totals.trips, totals.samples, totals.events)
+        result == null -> stringResource(R.string.storage_loading)
+        else -> stringResource(R.string.storage_failed)
+    }
+    InfoCard(stringResource(R.string.storage_title), description)
 }
