@@ -12,4 +12,24 @@
     <string name="speed_unit">km/h</string>
     <string name="show_demo">Pokaż dane demo</string>
     <string name="hide_demo">Zamknij demo</string>
+    <string name="dashboard">Pulpit</string>
+    <string name="history">Historia</string>
+    <string name="diagnostics">Diagnostyka</string>
+    <string name="settings">Ustawienia</string>
+    <string name="trip_details">Szczegóły przejazdu</string>
+    <string name="return_history">Wróć do historii</string>
+    <string name="no_trips">Brak przejazdów</string>
+    <string name="empty_history">Tutaj pojawią się zapisane przejazdy. Włącz demo, żeby zobaczyć przykładowe dane.</string>
+    <string name="demo_trip">Przejazd demonstracyjny</string>
+    <string name="demo_summary">%1$s  ·  %2$s</string>
+    <string name="view_trip">Zobacz szczegóły</string>
+    <string name="speed_window">Prędkość · ostatnie 60 s</string>
+    <string name="speed_range">%1$d–%2$d km/h</string>
+    <string name="android_version">Android %1$s · API %2$d</string>
+    <string name="gps_source">Lokalizacja</string>
+    <string name="gps_note">Stan GPS pochodzi z ustawień telefonu. Aplikacja nie pobiera jeszcze pozycji.</string>
+    <string name="demo_mode">Tryb demonstracyjny</string>
+    <string name="demo_note">Przykładowe dane są widoczne na pulpicie i w historii. Nie są zapisywane jako przejazdy.</string>
+    <string name="recording">Rejestrowanie</string>
+    <string name="recording_note">Ustawienia pomiarów będą dostępne po dodaniu rejestratora GPS.</string>
 </resources>

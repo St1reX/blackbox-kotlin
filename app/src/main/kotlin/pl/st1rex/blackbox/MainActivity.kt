@@ -13,8 +13,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.st1rex.blackbox.tracking.GpsStatusSource
 import pl.st1rex.blackbox.ui.LaunchIntro
-import pl.st1rex.blackbox.ui.dashboard.DashboardScreen
 import pl.st1rex.blackbox.ui.dashboard.DashboardViewModel
+import pl.st1rex.blackbox.ui.navigation.BlackboxNavigation
 import pl.st1rex.blackbox.ui.theme.BlackboxTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Binds the dashboard to the activity lifecycle and applies the app theme. */
+    /** Opens the navigation host after the launch animation. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                     LaunchIntro { showIntro = false }
                 } else {
                     val state by dashboard.uiState.collectAsStateWithLifecycle()
-                    DashboardScreen(state)
+                    BlackboxNavigation(state)
                 }
             }
         }

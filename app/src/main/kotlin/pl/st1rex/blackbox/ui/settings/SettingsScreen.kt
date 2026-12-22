@@ -1,0 +1,25 @@
+package pl.st1rex.blackbox.ui.settings
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.ui.components.ActionButton
+import pl.st1rex.blackbox.ui.components.InfoCard
+import pl.st1rex.blackbox.ui.components.ScreenContent
+
+/** Controls the session preview without changing recorder configuration. */
+@Composable
+fun SettingsScreen(demo: Boolean, onToggleDemo: () -> Unit) {
+    ScreenContent(stringResource(R.string.settings)) {
+        InfoCard(stringResource(R.string.demo_mode), stringResource(R.string.demo_note)) {
+            ActionButton(
+                stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
+                onToggleDemo,
+                Modifier.fillMaxWidth(),
+            )
+        }
+        InfoCard(stringResource(R.string.recording), stringResource(R.string.recording_note))
+    }
+}

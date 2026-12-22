@@ -1,0 +1,112 @@
+package pl.st1rex.blackbox.ui.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.ui.components.InstrumentIcon
+import pl.st1rex.blackbox.ui.components.Symbol
+import pl.st1rex.blackbox.ui.dashboard.DashboardScreen
+import pl.st1rex.blackbox.ui.dashboard.GpsStatus
+import pl.st1rex.blackbox.ui.diagnostics.DiagnosticsScreen
+import pl.st1rex.blackbox.ui.history.HistoryScreen
+import pl.st1rex.blackbox.ui.history.TripDetailsScreen
+import pl.st1rex.blackbox.ui.settings.SettingsScreen
+import zed.rainxch.rikkaui.foundation.RikkaTheme
+
+private enum class Tab(val title: Int, val icon: Symbol) {
+    DASHBOARD(R.string.dashboard, Symbol.BRAND),
+    HISTORY(R.string.history, Symbol.ROUTE),
+    DIAGNOSTICS(R.string.diagnostics, Symbol.PULSE),
+    SETTINGS(R.string.settings, Symbol.SLIDERS),
+}
+
+private const val DEMO_DETAILS = "history/demo"
+
+/** Shares preview mode across tabs and keeps trip details on the history back stack. */
+@Composable
+fun BlackboxNavigation(status: GpsStatus) {
+    val controller = rememberNavController()
+    val entry by controller.currentBackStackEntryAsState()
+    val current = entry?.destination?.route ?: Tab.DASHBOARD.name
+    var demo by rememberSaveable { mutableStateOf(false) }
+    val toggleDemo = { demo = !demo }
+
+    Column(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
+        NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
+            composable(Tab.DASHBOARD.name) { DashboardScreen(status, demo, toggleDemo) }
+            composable(Tab.HISTORY.name) {
+                HistoryScreen(demo, toggleDemo) {
+                    controller.navigate(DEMO_DETAILS) { launchSingleTop = true }
+                }
+            }
+            composable(DEMO_DETAILS) {
+                TripDetailsScreen { controller.popBackStack(Tab.HISTORY.name, inclusive = false) }
+            }
+            composable(Tab.DIAGNOSTICS.name) { DiagnosticsScreen(status) }
+            composable(Tab.SETTINGS.name) { SettingsScreen(demo, toggleDemo) }
+        }
+        if (current != DEMO_DETAILS) {
+            TabBar(current) { tab ->
+                if (tab.name != current) {
+                    controller.navigate(tab.name) {
+                        popUpTo(Tab.DASHBOARD.name) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Marks the active tab visually and exposes its selection to accessibility services. */
+@Composable
+private fun TabBar(current: String, onSelect: (Tab) -> Unit) {
+    val colors = RikkaTheme.colors
+    Row(Modifier.fillMaxWidth().background(colors.surface).selectableGroup()) {
+        for (tab in Tab.entries) {
+            val selected = current == tab.name
+            val tint = if (selected) colors.primary else colors.onMuted
+            Column(
+                Modifier.weight(1f).heightIn(min = 68.dp)
+                    .selectable(selected, role = Role.Tab) { onSelect(tab) }
+                    .padding(RikkaTheme.spacing.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.xs, Alignment.CenterVertically),
+            ) {
+                InstrumentIcon(tab.icon, tint)
+                BasicText(
+                    stringResource(tab.title),
+                    style = RikkaTheme.typography.small.copy(color = tint),
+                    autoSize = TextAutoSize.StepBased(10.sp, 13.sp),
+                )
+            }
+        }
+    }
+}

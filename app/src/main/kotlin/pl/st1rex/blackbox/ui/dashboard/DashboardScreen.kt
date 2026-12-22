@@ -1,6 +1,5 @@
 package pl.st1rex.blackbox.ui.dashboard
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,17 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -29,30 +23,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.ui.components.ActionButton
+import pl.st1rex.blackbox.ui.demo.DemoTrip
 import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.SpeedDial
-import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TrendChart
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-private val demoTrend = listOf(
-    42, 43, 46, 45, 50, 57, 55, 60, 67, 68, 66, 70, 76, 80, 77,
-    79, 74, 65, 63, 56, 49, 50, 45, 38, 40, 35, 41, 47, 49, 54,
-    63, 61, 70, 72, 81, 83, 91, 94, 92, 98, 96, 93, 86, 85, 78,
-    76, 67, 64, 69, 66, 70, 78, 76, 81, 88, 85, 90, 92, 89, 87,
-)
-private val normalizedTrend = demoTrend.map { it / 120f }
-
-/** Keeps demo readings local to the screen and the GPS setting tied to the device. */
+/** Shows the selected preview alongside the actual GPS setting. */
 @Composable
-fun DashboardScreen(status: GpsStatus) {
-    var demo by rememberSaveable { mutableStateOf(false) }
+fun DashboardScreen(status: GpsStatus, demo: Boolean, onToggleDemo: () -> Unit) {
     val gap = RikkaTheme.spacing
     val colors = RikkaTheme.colors
     Column(
-        Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()
+        Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState()).padding(gap.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(gap.lg, Alignment.CenterVertically),
@@ -63,7 +48,7 @@ fun DashboardScreen(status: GpsStatus) {
             stringResource(if (demo) R.string.demo else R.string.empty),
             style = RikkaTheme.typography.muted.copy(color = if (demo) colors.primary else colors.onMuted),
         )
-        SpeedReading(if (demo) demoTrend.last() else null)
+        SpeedReading(if (demo) DemoTrip.speedKmh else null)
         TripMetrics(demo, panel)
         InstrumentCard(panel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -73,11 +58,11 @@ fun DashboardScreen(status: GpsStatus) {
                     style = RikkaTheme.typography.small.copy(color = colors.onMuted),
                 )
             }
-            TrendChart(if (demo) normalizedTrend else emptyList())
+            TrendChart(if (demo) DemoTrip.trend else emptyList())
         }
         ActionButton(
             label = stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
-            onClick = { demo = !demo },
+            onClick = onToggleDemo,
             modifier = panel,
         )
     }
@@ -101,11 +86,7 @@ private fun DashboardHeader(status: GpsStatus, modifier: Modifier) {
             )
         }
         Box(Modifier.padding(vertical = gap.xs)) {
-            when (status) {
-                GpsStatus.CHECKING -> StatusLight(stringResource(R.string.gps_checking), colors.onMuted)
-                GpsStatus.ENABLED -> StatusLight(stringResource(R.string.gps_enabled), colors.success)
-                GpsStatus.DISABLED -> StatusLight(stringResource(R.string.gps_disabled), colors.warning)
-            }
+            GpsIndicator(status)
         }
     }
 }
@@ -150,14 +131,14 @@ private fun TripMetrics(demo: Boolean, modifier: Modifier) {
             InstrumentCard(Modifier.weight(1f)) {
                 MetricLabel(Symbol.ROUTE, stringResource(R.string.distance))
                 BasicText(
-                    if (demo) "24,81 km" else "— km",
+                    if (demo) DemoTrip.distance else "— km",
                     style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
                 )
             }
             InstrumentCard(Modifier.weight(1f)) {
                 MetricLabel(Symbol.CLOCK, stringResource(R.string.duration))
                 BasicText(
-                    if (demo) "00:28:42" else "—:—:—",
+                    if (demo) DemoTrip.duration else "—:—:—",
                     style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
                 )
             }

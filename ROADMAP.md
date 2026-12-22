@@ -6,17 +6,17 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 3/20 etapów ukończonych.
+- **Postęp** — 4/20 etapów ukończonych. Zakończono fundament i interfejs v0.1.
 - **Weryfikacja** — `:app:compileDebugKotlin` i `:app:processDebugResources` zakończone powodzeniem.
   Nie uruchamiano testów ani aplikacji na telefonie.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
-  Pulpit pokazuje ustawienie GPS w systemie (wstępnie po polsku).
-  Domyślnie brak pomiarów. Przycisk włącza wyłącznie lokalny podgląd danych demo.
-  Nie sprawdza odbioru sygnału ani nie pobiera pozycji. Brak nawigacji i zapisu.
+  Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
+  Domyślnie brak pomiarów i przejazdów. Tryb demo jest wspólny dla pulpitu i historii.
+  Stan GPS pochodzi z ustawień telefonu. Brak pobierania pozycji i zapisu.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 04, nawigacja i szkielety pozostałych ekranów.
+- **Następny krok** — etap 05, pierwsza konfiguracja i uprawnienia.
 
 ### Urządzenie do testów
 
@@ -55,7 +55,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
   Interfejs bez Material 3. Komponenty RikkaUI dodawać w miarę potrzeb od etapu 03.
 - Identyfikator `pl.st1rex.blackbox`, compileSdk i targetSdk 37, roboczo minSdk 26
   (Android 8.0). Zweryfikować minimum po wyborze docelowego telefonu.
-- MVVM, Coroutines i Flow. Dalej planowane — Navigation Compose, Room/SQLite i DataStore.
+- MVVM, Coroutines, Flow i Navigation Compose. Dalej planowane — Room/SQLite i DataStore.
 - GPS przez Android LocationManager, rejestracja w Foreground Service typu
   `location`. Interfejs można zamknąć bez kończenia sesji.
 - Dane źródłowe zachowujemy oddzielnie od wyników analizy. Czas UTC, jednostki SI,
@@ -99,14 +99,20 @@ Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania pró
 
 `ui/theme/BlackboxTheme.kt` definiuje motyw oparty na ZincDark, odstępy co 4 dp
 i cyfry tabelaryczne. W `ui/components` są karty, przycisk, kontrolka stanu,
-ikony, tarcza prędkości i wykres. Dane demo w `DashboardScreen.kt` służą tylko
+ikony, tarcza prędkości i wykres. Dane demo w `ui/demo/DemoTrip.kt` służą tylko
 do oceny wyglądu. Przy podłączaniu telemetrii w etapie 16 oddzielić je od ekranu
 produkcyjnego. Układ i skalowanie tekstu wymagają weryfikacji na telefonie.
 
 ### 04. Nawigacja
 
-- [ ] Połączyć pulpit, historię, szczegóły przejazdu, diagnostykę i ustawienia.
-- [ ] Przygotować podglądy z przykładową telemetrią oraz widoki bez danych.
+- [x] Połączyć pulpit, historię, szczegóły przejazdu, diagnostykę i ustawienia.
+- [x] Przygotować podglądy z przykładową telemetrią oraz widoki bez danych.
+
+`ui/navigation/BlackboxNavigation.kt` obsługuje dolny pasek i wspólny stan demo.
+Szczegóły otwierają się z historii po włączeniu demo. Diagnostyka pokazuje model,
+wersję Androida i stan GPS niezależnie od trybu. Ustawienia pozwalają przełączać
+podgląd, bez trwałego zapisu preferencji. Na telefonie sprawdzić powrót ze
+szczegółów, zachowanie stanu po obrocie i czytelność etykiet zakładek.
 
 ## v0.2 — Ręczne nagrywanie GPS
 
