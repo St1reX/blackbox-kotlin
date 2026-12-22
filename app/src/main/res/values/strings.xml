@@ -18,8 +18,14 @@
     <string name="settings">Ustawienia</string>
     <string name="trip_details">Szczegóły przejazdu</string>
     <string name="return_history">Wróć do historii</string>
-    <string name="no_trips">Historia w przygotowaniu</string>
-    <string name="empty_history">Historia zapisanych przejazdów nie jest jeszcze dostępna. Liczniki bazy znajdziesz w diagnostyce.</string>
+    <string name="no_trips">Brak zakończonych przejazdów</string>
+    <string name="empty_history">Po zatrzymaniu rejestracji przejazd pojawi się tutaj.</string>
+    <string name="saved_samples">Próbki GPS</string>
+    <string name="session_time">Czas sesji</string>
+    <string name="trip_duration">Czas sesji · %1$s</string>
+    <string name="trip_times">Start · %1$s\nKoniec · %2$s</string>
+    <string name="trip_missing">Nie znaleziono zakończonego przejazdu.</string>
+    <string name="no_fixes">Sesja zakończyła się bez pomiarów GPS.</string>
     <string name="demo_trip">Przejazd demonstracyjny</string>
     <string name="demo_summary">%1$s  ·  %2$s</string>
     <string name="view_trip">Zobacz szczegóły</string>

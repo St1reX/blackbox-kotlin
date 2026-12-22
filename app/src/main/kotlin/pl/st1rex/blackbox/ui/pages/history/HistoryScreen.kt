@@ -1,37 +1,73 @@
 package pl.st1rex.blackbox.ui.pages.history
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.InfoCard
-import pl.st1rex.blackbox.ui.components.ScreenContent
+import pl.st1rex.blackbox.ui.components.TripList
+import pl.st1rex.blackbox.ui.components.formatDuration
+import pl.st1rex.blackbox.ui.components.formatTripTime
 import pl.st1rex.blackbox.ui.demo.DemoTrip
 
-/** Offers a sample trip only after the user enables preview mode. */
+/** Keeps the sample trip separate from completed recordings, even during a new trip. */
 @Composable
-fun HistoryScreen(demo: Boolean, onToggleDemo: (() -> Unit)?, onOpenTrip: () -> Unit) {
-    ScreenContent(stringResource(R.string.history)) {
-        if (onToggleDemo == null) {
-            InfoCard(stringResource(R.string.recording), stringResource(R.string.recording_background))
-            return@ScreenContent
-        }
-        if (demo) {
-            InfoCard(
-                stringResource(R.string.demo_trip),
-                stringResource(R.string.demo_summary, DemoTrip.distance, DemoTrip.duration),
-            ) {
-                ActionButton(stringResource(R.string.view_trip), onOpenTrip, Modifier.fillMaxWidth())
+fun HistoryScreen(
+    demo: Boolean,
+    onToggleDemo: (() -> Unit)?,
+    completed: Flow<List<TripEntity>>,
+    onOpenTrip: (UUID?) -> Unit,
+) {
+    val results = remember(completed) {
+        completed.map { Result.success(it) }.catch { emit(Result.failure(it)) }
+    }
+    val result by results.collectAsStateWithLifecycle(initialValue = null)
+    val trips = result?.getOrNull()
+    TripList(stringResource(R.string.history)) {
+        if (onToggleDemo != null) {
+            item {
+                ActionButton(
+                    stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
+                    onToggleDemo,
+                    Modifier.fillMaxWidth(),
+                )
             }
         } else {
-            InfoCard(stringResource(R.string.no_trips), stringResource(R.string.empty_history))
+            item { InfoCard(stringResource(R.string.recording), stringResource(R.string.recording_background)) }
         }
-        ActionButton(
-            stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
-            onToggleDemo,
-            Modifier.fillMaxWidth(),
-        )
+        when {
+            demo -> item {
+                InfoCard(
+                    stringResource(R.string.demo_trip),
+                    stringResource(R.string.demo_summary, DemoTrip.distance, DemoTrip.duration),
+                ) {
+                    ActionButton(stringResource(R.string.view_trip), { onOpenTrip(null) }, Modifier.fillMaxWidth())
+                }
+            }
+            trips == null -> item {
+                val message = if (result == null) R.string.storage_loading else R.string.storage_failed
+                InfoCard(stringResource(R.string.storage_title), stringResource(message))
+            }
+            trips.isEmpty() -> item {
+                InfoCard(stringResource(R.string.no_trips), stringResource(R.string.empty_history))
+            }
+            else -> items(trips, key = { it.id.toString() }) { trip ->
+                val duration = formatDuration(checkNotNull(trip.endedAtUtcMs) - trip.startedAtUtcMs)
+                InfoCard(formatTripTime(trip.startedAtUtcMs), stringResource(R.string.trip_duration, duration)) {
+                    ActionButton(stringResource(R.string.view_trip), { onOpenTrip(trip.id) }, Modifier.fillMaxWidth())
+                }
+            }
+        }
     }
 }

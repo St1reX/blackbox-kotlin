@@ -1,5 +1,6 @@
 package pl.st1rex.blackbox.ui.pages.dashboard
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,17 +16,23 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.recording.RecordingState
+import pl.st1rex.blackbox.tracking.recording.SessionProgress
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
@@ -33,6 +40,7 @@ import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TrendChart
+import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.demo.DemoTrip
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -44,6 +52,7 @@ fun DashboardScreen(
     demo: Boolean,
     onToggleDemo: () -> Unit,
     recording: RecordingState,
+    progress: SessionProgress?,
     onRecordingAction: () -> Unit,
 ) {
     val gap = RikkaTheme.spacing
@@ -67,7 +76,7 @@ fun DashboardScreen(
         val sample = (reading as? GpsReading.Fix)?.sample
         val speedMps = sample?.speedMps?.takeIf { it.isFinite() && it >= 0f }
         SpeedReading(if (demo) DemoTrip.speedKmh else speedMps?.let { (it * 3.6).roundToInt() })
-        TripMetrics(demo, panel)
+        TripMetrics(demo, progress, panel)
         InstrumentCard(panel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 MetricLabel(Symbol.PULSE, stringResource(if (demo) R.string.speed else R.string.gps_accuracy))
@@ -147,7 +156,7 @@ private fun SpeedReading(speed: Int?) {
 
 /** Stacks readings when two columns would crowd the numbers. */
 @Composable
-private fun TripMetrics(demo: Boolean, modifier: Modifier) {
+private fun TripMetrics(demo: Boolean, progress: SessionProgress?, modifier: Modifier) {
     val colors = RikkaTheme.colors
     val gap = RikkaTheme.spacing
     BoxWithConstraints(modifier) {
@@ -158,21 +167,44 @@ private fun TripMetrics(demo: Boolean, modifier: Modifier) {
             verticalArrangement = Arrangement.spacedBy(gap.md),
         ) {
             InstrumentCard(Modifier.weight(1f)) {
-                MetricLabel(Symbol.ROUTE, stringResource(R.string.distance))
+                MetricLabel(
+                    if (demo) Symbol.ROUTE else Symbol.PULSE,
+                    stringResource(if (demo) R.string.distance else R.string.saved_samples),
+                )
                 BasicText(
-                    if (demo) DemoTrip.distance else "— km",
+                    if (demo) DemoTrip.distance else progress?.savedSamples?.toString() ?: "—",
                     style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
                 )
             }
             InstrumentCard(Modifier.weight(1f)) {
-                MetricLabel(Symbol.CLOCK, stringResource(R.string.duration))
+                MetricLabel(Symbol.CLOCK, stringResource(if (demo) R.string.duration else R.string.session_time))
                 BasicText(
-                    if (demo) DemoTrip.duration else "—:—:—",
+                    when {
+                        demo -> DemoTrip.duration
+                        progress != null -> elapsedTime(progress.startedElapsedMs)
+                        else -> "—:—:—"
+                    },
                     style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
                 )
             }
         }
     }
+}
+
+/** Recalculates elapsed time on resume without running a timer in the background. */
+@Composable
+private fun elapsedTime(startedMs: Long): String {
+    val ticks = remember(startedMs) {
+        flow {
+            while (true) {
+                val elapsed = SystemClock.elapsedRealtime() - startedMs
+                emit(elapsed)
+                delay(1_000L - elapsed % 1_000L)
+            }
+        }
+    }
+    val elapsed by ticks.collectAsStateWithLifecycle(SystemClock.elapsedRealtime() - startedMs)
+    return formatDuration(elapsed)
 }
 
 /** Combines an instrument symbol with a muted caption. */

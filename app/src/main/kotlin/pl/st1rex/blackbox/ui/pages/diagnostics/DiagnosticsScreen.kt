@@ -18,6 +18,7 @@ import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
+import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.ScreenContent
 

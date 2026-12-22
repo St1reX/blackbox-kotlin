@@ -19,6 +19,10 @@ internal interface TripDao {
     )
     fun observeCounts(): Flow<StorageCounts>
 
+    /** Lists completed sessions without loading their GPS samples. */
+    @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NOT NULL ORDER BY startedAtUtcMs DESC, id")
+    fun observeCompletedTrips(): Flow<List<TripEntity>>
+
     /** Finds the session left open by the recorder, including after process death. */
     @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NULL LIMIT 1")
     suspend fun openTrip(): TripEntity?

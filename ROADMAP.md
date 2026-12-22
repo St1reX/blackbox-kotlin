@@ -6,19 +6,20 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 8/20 etapów ukończonych. Trwa faza v0.2.
+- **Postęp** — 9/20 etapów ukończonych. Zakończono implementację ręcznego nagrywania GPS v0.2.
 - **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
-  Sprawdzono wygenerowany schemat v1 i zapytania. Nie uruchamiano aplikacji, testów ani migracji.
+  Sprawdzono diff i zapytania Room. W etapie 09 nie uruchamiano aplikacji, testów ani migracji.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
-  Sam podgląd GPS i demo nie zapisują próbek. Liczniki bazy są w diagnostyce.
+  Pulpit pokazuje czas sesji i liczbę zapisanych próbek, a historia udostępnia zakończone
+  przejazdy i ich pomiary. Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 09, czas i licznik próbek aktywnej sesji oraz odczyt zakończonych przejazdów.
+- **Następny krok** — etap 10, stany rejestratora i przejścia między nimi.
 
 ### Urządzenie do testów
 
@@ -116,7 +117,7 @@ produkcyjnego. Układ i skalowanie tekstu wymagają weryfikacji na telefonie.
 - [x] Przygotować podglądy z przykładową telemetrią oraz widoki bez danych.
 
 `ui/navigation/BlackboxNavigation.kt` obsługuje dolny pasek i wspólny stan demo.
-Szczegóły otwierają się z historii po włączeniu demo. Diagnostyka pokazuje model,
+Szczegóły otwierają się z historii. Demo ma osobny ekran szczegółów. Diagnostyka pokazuje model,
 wersję Androida i stan GPS niezależnie od trybu. Ustawienia pozwalają przełączać
 podgląd, bez trwałego zapisu preferencji. Na telefonie sprawdzić powrót ze
 szczegółów, zachowanie stanu po obrocie i czytelność etykiet zakładek.
@@ -190,7 +191,16 @@ zatrzymanie z powiadomienia, awaria zapisu i ponowne wejście po przerwaniu proc
 ### 09. Ręczna sesja
 
 - [x] Dodać start i stop, przypisywanie próbek do jednej sesji oraz jej bezpieczne zamknięcie (podstawa w etapie 08).
-- [ ] Pokazać czas, liczbę próbek i oczekiwanie na GPS. Udostępnić zakończony przejazd do odczytu.
+- [x] Pokazać czas, liczbę próbek i oczekiwanie na GPS. Udostępnić zakończony przejazd do odczytu.
+
+Pulpit mierzy czas od rozpoczęcia sesji zegarem monotonicznym, również podczas
+oczekiwania na GPS. Licznik rośnie po zatwierdzeniu nowych próbek przez Room.
+Historia pobiera metadane zakończonych sesji od najnowszej. Szczegóły pobierają
+cały wybrany przejazd po UUID i wyświetlają pomiary w kolejności pozyskania.
+Godziny sesji są lokalne, jej czas w historii wynika ze znaczników UTC początku
+i końca. Przy zmianie zegara systemowego może różnić się od licznika na żywo.
+Do sprawdzenia na urządzeniu pozostają powrót z tła, zgodność licznika z historią,
+sesja bez pozycji GPS i ponowny odczyt po zamknięciu aplikacji.
 
 ## v0.3 — Autonomiczna praca
 

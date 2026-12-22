@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 
+data class SessionProgress(val startedElapsedMs: Long, val savedSamples: Long = 0)
+
 enum class RecordingState(val active: Boolean) {
     IDLE(false), STARTING(true), RECORDING(true), STOPPING(true),
     NEEDS_SETUP(false), START_FAILED(false), WRITE_FAILED(false), INTERRUPTED(false),
@@ -21,6 +23,13 @@ class Recorder(private val context: Context) {
     val state = current.asStateFlow()
     internal val latest = MutableStateFlow<GpsReading>(GpsReading.Waiting)
     val reading = latest.asStateFlow()
+    private val session = MutableStateFlow<SessionProgress?>(null)
+    val progress = session.asStateFlow()
+
+    /** Publishes only progress acknowledged by the database writer. */
+    internal fun report(progress: SessionProgress) {
+        session.value = progress
+    }
 
     /** Requests a location service only in response to a visible user action. */
     fun start() {
@@ -53,7 +62,10 @@ class Recorder(private val context: Context) {
 
     /** Clears transient fixes when ownership returns to the preview. */
     internal fun update(state: RecordingState) {
-        if (!state.active) latest.value = GpsReading.Waiting
+        if (!state.active) {
+            latest.value = GpsReading.Waiting
+            session.value = null
+        }
         current.value = state
     }
 }

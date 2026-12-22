@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import java.io.Closeable
 import java.util.UUID
@@ -81,13 +82,17 @@ class RecordingService : Service() {
     private suspend fun recordTrip() {
         val id = UUID.randomUUID()
         val started = System.currentTimeMillis()
+        var progress = SessionProgress(SystemClock.elapsedRealtime())
         try {
             val trips = app.trips
             trips.closeInterruptedTrip()
             trips.start(id, started)
+            recorder.report(progress)
             if (subscription != null) recorder.update(RecordingState.RECORDING)
             for (sample in samples) {
-                trips.append(id, listOf(sample))
+                val inserted = trips.append(id, listOf(sample))
+                progress = progress.copy(savedSamples = progress.savedSamples + inserted)
+                recorder.report(progress)
             }
             if (outcome == RecordingState.WRITE_FAILED) {
                 finishService(RecordingState.WRITE_FAILED)

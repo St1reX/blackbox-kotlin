@@ -1,4 +1,4 @@
-package pl.st1rex.blackbox.ui.pages.diagnostics
+package pl.st1rex.blackbox.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.gps.GpsSample
-import pl.st1rex.blackbox.ui.components.InstrumentCard
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Rounds values for display while preserving the original sample. */

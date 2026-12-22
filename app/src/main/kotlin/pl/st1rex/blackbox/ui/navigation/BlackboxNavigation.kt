@@ -33,6 +33,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import java.util.UUID
 import kotlinx.coroutines.flow.StateFlow
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
@@ -46,6 +47,7 @@ import pl.st1rex.blackbox.ui.pages.diagnostics.DiagnosticsScreen
 import pl.st1rex.blackbox.ui.pages.history.HistoryScreen
 import pl.st1rex.blackbox.ui.pages.settings.SettingsScreen
 import pl.st1rex.blackbox.ui.pages.setup.SetupScreen
+import pl.st1rex.blackbox.ui.pages.tripdetails.DemoTripScreen
 import pl.st1rex.blackbox.ui.pages.tripdetails.TripDetailsScreen
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -57,6 +59,7 @@ private enum class Tab(val title: Int, val icon: Symbol) {
 }
 
 private const val DEMO_DETAILS = "history/demo"
+private const val TRIP_DETAILS = "history/trip/{tripId}"
 private const val SETUP = "setup"
 
 /** Shares preview mode across tabs and keeps trip details on the history back stack. */
@@ -92,7 +95,8 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
     Column(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
         NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
             composable(Tab.DASHBOARD.name) {
-                DashboardScreen(status, reading, demo, toggleDemo, recording) {
+                val progress by recorder.progress.collectAsStateWithLifecycle()
+                DashboardScreen(status, reading, demo, toggleDemo, recording, progress) {
                     when {
                         recording == RecordingState.RECORDING -> recorder.stop()
                         status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup()
@@ -101,12 +105,17 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
                 }
             }
             composable(Tab.HISTORY.name) {
-                HistoryScreen(demo, if (recording.active) null else toggleDemo) {
-                    controller.navigate(DEMO_DETAILS) { launchSingleTop = true }
+                HistoryScreen(demo, if (recording.active) null else toggleDemo, app.trips.completedTrips) { id ->
+                    val route = if (id == null) DEMO_DETAILS else "history/trip/$id"
+                    controller.navigate(route) { launchSingleTop = true }
                 }
             }
             composable(DEMO_DETAILS) {
-                TripDetailsScreen { controller.popBackStack(Tab.HISTORY.name, inclusive = false) }
+                DemoTripScreen { controller.navigateUp() }
+            }
+            composable(TRIP_DETAILS) { destination ->
+                val id = UUID.fromString(destination.arguments?.getString("tripId"))
+                TripDetailsScreen(id, app.trips) { controller.navigateUp() }
             }
             composable(Tab.DIAGNOSTICS.name) {
                 DiagnosticsScreen(status, reading, app.trips.counts, openSetup)

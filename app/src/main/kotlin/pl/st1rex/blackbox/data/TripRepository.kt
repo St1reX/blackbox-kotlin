@@ -17,6 +17,7 @@ data class TripSnapshot(
 class TripRepository internal constructor(private val database: BlackboxDatabase) {
     private val dao = database.trips()
     val counts = dao.observeCounts()
+    val completedTrips = dao.observeCompletedTrips()
 
     /** Seals an interrupted session at its last durable fix before a new explicit start. */
     suspend fun closeInterruptedTrip() = database.withTransaction {
@@ -38,18 +39,21 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
         dao.insertTrip(TripEntity(id, startedAtUtcMs))
     }
 
-    /** Commits a batch atomically. Only identical retries are accepted after closing. */
+    /** Returns the number of newly committed fixes, excluding identical retries. */
     suspend fun append(
         id: UUID,
         samples: List<GpsSample>,
         events: List<EventEntity> = emptyList(),
-    ) = database.withTransaction {
+    ): Int = database.withTransaction {
         val trip = checkNotNull(dao.trip(id)) { "Unknown trip" }
         val open = trip.endedAtUtcMs == null
+        var inserted = 0
         for (sample in samples) {
             val row = GpsSampleEntity(id, sample)
             if (!open || dao.insertSample(row) == -1L) {
                 check(dao.sample(id, sample.elapsedRealtimeNs) == row) { "Conflicting fix or closed trip" }
+            } else {
+                inserted++
             }
         }
         for (event in events) {
@@ -58,6 +62,7 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
                 check(dao.event(event.id) == event) { "Conflicting event or closed trip" }
             }
         }
+        inserted
     }
 
     /** Preserves the first end timestamp and rejects contradictory retries. */
@@ -69,7 +74,7 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
 
     /** Reads the session and both child collections from the same database snapshot. */
     suspend fun read(id: UUID): TripSnapshot? = database.withTransaction {
-        val trip = dao.trip(id) ?: return@withTransaction null
+        val trip = dao.trip(id)?.takeIf { it.endedAtUtcMs != null } ?: return@withTransaction null
         TripSnapshot(trip, dao.samples(id).map { it.sample }, dao.events(id))
     }
 }
