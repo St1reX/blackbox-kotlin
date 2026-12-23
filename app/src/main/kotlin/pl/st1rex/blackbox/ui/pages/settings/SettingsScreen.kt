@@ -36,6 +36,7 @@ fun SettingsScreen(
             MapSettings(settings.mapSource)
         }
         StorageCard(detailed = false)
+        BackupSettings()
         if (onToggleDemo != null) {
             InfoCard(stringResource(R.string.demo_mode), stringResource(R.string.demo_note)) {
                 ActionButton(

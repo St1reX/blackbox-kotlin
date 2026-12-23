@@ -1,0 +1,155 @@
+package pl.st1rex.blackbox.data.backup
+
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.util.UUID
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import pl.st1rex.blackbox.data.local.EventEntity
+import pl.st1rex.blackbox.data.local.GpsSampleEntity
+import pl.st1rex.blackbox.data.local.TripDao
+import pl.st1rex.blackbox.data.local.TripEntity
+import pl.st1rex.blackbox.data.maps.MapSource
+import pl.st1rex.blackbox.data.settings.AppSettings
+import pl.st1rex.blackbox.tracking.gps.GpsSample
+
+private const val PAGE = 512
+private const val MAX_TRIPS = 500_000
+
+internal data class ImportSummary(val added: Int, val skipped: Int, val options: AppSettings)
+
+/** Preserves UUID bits independently of the Room type converter. */
+private fun DataOutputStream.uuid(id: UUID) {
+    writeLong(id.mostSignificantBits)
+    writeLong(id.leastSignificantBits)
+}
+
+/** Reassembles the two halves in network byte order. */
+private fun DataInputStream.uuid() = UUID(readLong(), readLong())
+
+/** Rejects noncanonical boolean values in untrusted archives. */
+private fun DataInputStream.flag() = readUnsignedByte().also { require(it <= 1) } == 1
+
+/** Records presence separately so zero and missing measurements remain distinct. */
+private fun DataOutputStream.optional(value: Float?) {
+    writeBoolean(value != null)
+    if (value != null) writeFloat(value)
+}
+
+/** Reads one nullable single-precision measurement. */
+private fun DataInputStream.optional(): Float? = if (flag()) readFloat() else null
+
+/** Encodes the original fix without applying route or speed filters. */
+private fun DataOutputStream.fix(sample: GpsSample) {
+    writeLong(sample.timestampUtcMs)
+    writeLong(sample.elapsedRealtimeNs)
+    writeDouble(sample.latitudeDegrees)
+    writeDouble(sample.longitudeDegrees)
+    writeBoolean(sample.altitudeMeters != null)
+    sample.altitudeMeters?.let(::writeDouble)
+    optional(sample.speedMps)
+    optional(sample.bearingDegrees)
+    optional(sample.horizontalAccuracyMeters)
+    optional(sample.verticalAccuracyMeters)
+    optional(sample.speedAccuracyMps)
+    optional(sample.bearingAccuracyDegrees)
+}
+
+/** Decodes all raw fields in the version-one order. */
+private fun DataInputStream.fix() = GpsSample(
+    timestampUtcMs = readLong(),
+    elapsedRealtimeNs = readLong(),
+    latitudeDegrees = readDouble(),
+    longitudeDegrees = readDouble(),
+    altitudeMeters = if (flag()) readDouble() else null,
+    speedMps = optional(),
+    bearingDegrees = optional(),
+    horizontalAccuracyMeters = optional(),
+    verticalAccuracyMeters = optional(),
+    speedAccuracyMps = optional(),
+    bearingAccuracyDegrees = optional(),
+)
+
+/** Streams closed sessions and checks each sample count against the same Room snapshot. */
+internal suspend fun DataOutputStream.writeRecords(dao: TripDao, options: AppSettings): Int {
+    writeUTF(options.mapSource.name)
+    writeBoolean(options.confirmStop)
+    writeBoolean(options.keepScreenOn)
+    writeInt(options.batteryWarningPercent)
+    writeInt(options.storageWarningMb)
+    val trips = dao.allTrips()
+    require(trips.size <= MAX_TRIPS)
+    writeInt(trips.size)
+    for (trip in trips) {
+        uuid(trip.id)
+        writeLong(trip.startedAtUtcMs)
+        writeLong(checkNotNull(trip.endedAtUtcMs))
+        val events = dao.events(trip.id)
+        writeInt(events.size)
+        for (event in events) {
+            uuid(event.id)
+            writeLong(event.timestampUtcMs)
+            writeUTF(event.type)
+        }
+        var remaining = dao.sampleCount(trip.id)
+        writeInt(remaining)
+        var after = Long.MIN_VALUE
+        while (remaining > 0) {
+            val page = dao.samplePage(trip.id, after, PAGE)
+            check(page.size in 1..remaining)
+            for (row in page) fix(row.sample)
+            after = page.last().sample.elapsedRealtimeNs
+            remaining -= page.size
+        }
+    }
+    flush()
+    return trips.size
+}
+
+/** Checks record structure and merges missing UUIDs without changing existing trips. */
+internal suspend fun DataInputStream.readRecords(dao: TripDao, expected: Int): ImportSummary {
+    val options = AppSettings(
+        mapSource = MapSource.valueOf(readUTF()),
+        confirmStop = flag(),
+        keepScreenOn = flag(),
+        batteryWarningPercent = readInt().also { require(it in AppSettings.batteryOptions) },
+        storageWarningMb = readInt().also { require(it in AppSettings.storageOptions) },
+    )
+    val count = readInt()
+    require(count in 0..MAX_TRIPS && count == expected)
+    val ids = HashSet<UUID>()
+    var added = 0
+    repeat(count) {
+        val id = uuid()
+        require(ids.add(id))
+        val trip = TripEntity(id, readLong(), readLong())
+        val insert = dao.trip(id) == null
+        if (insert) {
+            dao.insertTrip(trip)
+            added++
+        }
+        repeat(readInt().also { require(it >= 0) }) {
+            currentCoroutineContext().ensureActive()
+            val event = EventEntity(uuid(), id, readLong(), readUTF())
+            require(event.type.isNotBlank())
+            if (insert) check(dao.insertEvent(event) != -1L)
+        }
+        var remaining = readInt().also { require(it >= 0) }
+        var after = Long.MIN_VALUE
+        while (remaining > 0) {
+            currentCoroutineContext().ensureActive()
+            val size = minOf(remaining, PAGE)
+            val rows = ArrayList<GpsSampleEntity>(size)
+            repeat(size) {
+                val sample = fix()
+                require(sample.elapsedRealtimeNs > after)
+                after = sample.elapsedRealtimeNs
+                if (insert) rows.add(GpsSampleEntity(id, sample))
+            }
+            if (insert) dao.restoreSamples(rows)
+            remaining -= size
+        }
+    }
+    require(read() == -1)
+    return ImportSummary(added, count - added, options)
+}

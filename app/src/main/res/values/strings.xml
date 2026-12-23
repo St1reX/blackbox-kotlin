@@ -220,4 +220,26 @@
     <string name="export_picker_failed">Nie udało się wybrać miejsca zapisu. Sprawdź dostęp do plików.</string>
     <string name="export_failed">Nie udało się zakończyć zapisu. Sprawdź wolne miejsce i dostęp do folderu. Plik może być niepełny.</string>
     <string name="export_cancelled">Przerwano zapis. W wybranym folderze mógł pozostać niepełny plik.</string>
+    <string name="backup_title">Kopia zapasowa ZIP</string>
+    <string name="backup_note">Wszystkie przejazdy, kosz, zdarzenia, surowe pomiary i ustawienia. Bez pliku mapy PMTiles. Kopia zawiera lokalizacje i nie jest szyfrowana. Przechowuj ją w bezpiecznym miejscu.</string>
+    <string name="backup_create">Utwórz kopię ZIP</string>
+    <string name="backup_restore">Przywróć z kopii ZIP</string>
+    <string name="backup_unavailable">Kopia niedostępna</string>
+    <string name="backup_idle">Zakończ nagrywanie i poczekaj na sprawdzenie poprzednich sesji.</string>
+    <string name="restore_note">Dodamy brakujące przejazdy, także te z kosza. Istniejące identyfikatory pominiemy. Przywrócenie ustawień zmieni też potwierdzanie STOP i może włączyć mapy online. Używaj tylko własnych, zaufanych kopii.</string>
+    <string name="restore_data">Tylko przejazdy</string>
+    <string name="restore_all">Przejazdy i ustawienia</string>
+    <string name="backup_busy">Zapisywanie kopii…</string>
+    <string name="restore_busy">Sprawdzanie kopii i przywracanie danych…</string>
+    <string name="backup_created">Kopia zapisana. Liczba przejazdów wraz z koszem — %1$d.</string>
+    <string name="restore_done">Dodano przejazdów — %1$d. Pominięto istniejących — %2$d.</string>
+    <string name="restore_settings_failed">Nie udało się przywrócić ustawień. Możesz powtórzyć import bez duplikowania przejazdów.</string>
+    <string name="restore_failed">Nie udało się przywrócić danych. Sprawdź wersję i integralność kopii, dostęp do pliku oraz wolne miejsce.</string>
+    <string name="backup_failed">Nie udało się zapisać kopii. Sprawdź wolne miejsce i dostęp do folderu. Plik może być niepełny.</string>
+    <string name="backup_result">Wynik operacji</string>
+    <string name="trash_empty_all">Opróżnij cały kosz</string>
+    <string name="trash_confirm">Usunąć trwale wszystkie przejazdy z kosza?</string>
+    <string name="trash_warning">Liczba przejazdów ze wszystkich dni — %1$d. Usuniesz również ich pomiary i zdarzenia, niezależnie od filtra daty. Tej operacji nie można cofnąć. Wcześniej możesz utworzyć kopię ZIP w ustawieniach.</string>
+    <string name="trash_delete">Usuń trwale</string>
+    <string name="trash_failed">Nie udało się opróżnić kosza. Odśwież listę i spróbuj ponownie.</string>
 </resources>

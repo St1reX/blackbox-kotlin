@@ -58,10 +58,23 @@ class Recorder(
     )
 
     private var stopAction: (() -> Unit)? = null
+    private var maintaining = false
+
+    /** Reserves the idle recorder on the main thread until local maintenance finishes. */
+    internal suspend fun <T> whileIdle(block: suspend () -> T): T {
+        check(!maintaining && !current.value.active)
+        check(recoveryStatus.value == RecoveryState.READY || recoveryStatus.value == RecoveryState.RECOVERED)
+        maintaining = true
+        return try {
+            block()
+        } finally {
+            maintaining = false
+        }
+    }
 
     /** Serializes startup and retries with manual commands on the main thread. */
     internal fun recover() {
-        if (current.value.active || recoveryStatus.value == RecoveryState.CHECKING) return
+        if (maintaining || current.value.active || recoveryStatus.value == RecoveryState.CHECKING) return
         recoveryStatus.value = RecoveryState.CHECKING
         processScope.launch {
             recoveryStatus.value = try {
@@ -91,7 +104,7 @@ class Recorder(
 
     /** Accepts a manual start only from idle or after a previous failure. */
     fun start() {
-        if (current.value.active) return
+        if (maintaining || current.value.active) return
         if (recoveryStatus.value == RecoveryState.CHECKING || recoveryStatus.value == RecoveryState.FAILED) return
         current.value = RecordingState.Starting
         recoveryStatus.value = RecoveryState.READY

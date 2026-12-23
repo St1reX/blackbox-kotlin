@@ -3,6 +3,7 @@ package pl.st1rex.blackbox
 import android.app.Application
 import androidx.room.Room
 import pl.st1rex.blackbox.data.TripRepository
+import pl.st1rex.blackbox.data.backup.BackupRepository
 import pl.st1rex.blackbox.data.local.BlackboxDatabase
 import pl.st1rex.blackbox.data.local.DATABASE_NAME
 import pl.st1rex.blackbox.data.maps.MapRepository
@@ -22,9 +23,7 @@ class BlackboxApplication : Application() {
         recorder.recover()
     }
 
-    /** Shares one database across screens and the recorder for the process lifetime. */
-    val trips: TripRepository by lazy {
-        val database = Room.databaseBuilder(this, BlackboxDatabase::class.java, DATABASE_NAME).build()
-        TripRepository(database)
-    }
+    private val database by lazy { Room.databaseBuilder(this, BlackboxDatabase::class.java, DATABASE_NAME).build() }
+    val trips by lazy { TripRepository(database) }
+    internal val backups by lazy { BackupRepository(this, database, settings) }
 }

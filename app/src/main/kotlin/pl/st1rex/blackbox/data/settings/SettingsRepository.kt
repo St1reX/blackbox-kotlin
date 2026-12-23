@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
@@ -78,6 +79,20 @@ class SettingsRepository(context: Context) {
             } catch (_: IOException) {
                 failure.value = true
             }
+        }
+    }
+
+    /** Reads persisted preferences without falling back to the initial loading state. */
+    internal suspend fun snapshot(): AppSettings = decode(store.data.first())
+
+    /** Restores portable preferences together while retaining device onboarding. */
+    internal suspend fun restore(options: AppSettings) {
+        store.edit {
+            it[source] = options.mapSource.name
+            it[confirm] = options.confirmStop
+            it[screen] = options.keepScreenOn
+            it[battery] = options.batteryWarningPercent
+            it[storage] = options.storageWarningMb
         }
     }
 

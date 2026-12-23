@@ -17,13 +17,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.local.CompletedTrip
@@ -74,15 +77,41 @@ internal fun DateFilter(dates: List<LocalDate>, selected: LocalDate?, onSelect: 
 /** Confirms one UUID and allows retrying failed writes without duplicating markers. */
 @Composable
 internal fun MoveTripDialog(trip: CompletedTrip, repository: TripRepository, onDismiss: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var saving by remember(trip) { mutableStateOf(false) }
-    var failed by remember(trip) { mutableStateOf(false) }
     val action = stringResource(if (trip.trashed) R.string.restore_trip else R.string.remove_trip)
     val note = if (trip.trashed) R.string.restore_trip_note else R.string.remove_trip_note
+    ConfirmHistoryChange(
+        formatTripTime(trip.startedAtUtcMs), stringResource(note), action,
+        stringResource(R.string.history_move_failed), onDismiss,
+    ) { repository.setTrashed(trip.id, !trip.trashed) }
+}
+
+/** Freezes the confirmed selection, including days hidden by the history filter. */
+@Composable
+internal fun EmptyTrashDialog(ids: Set<UUID>, repository: TripRepository, onDismiss: () -> Unit) {
+    val app = LocalContext.current.applicationContext as BlackboxApplication
+    ConfirmHistoryChange(
+        stringResource(R.string.trash_confirm), stringResource(R.string.trash_warning, ids.size),
+        stringResource(R.string.trash_delete), stringResource(R.string.trash_failed), onDismiss,
+    ) { app.recorder.whileIdle { repository.emptyTrash(ids) } }
+}
+
+/** Prevents duplicate writes while a confirmed history change is pending. */
+@Composable
+private fun ConfirmHistoryChange(
+    title: String,
+    note: String,
+    action: String,
+    failure: String,
+    onDismiss: () -> Unit,
+    save: suspend () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = { if (!saving) onDismiss() }) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            InfoCard(formatTripTime(trip.startedAtUtcMs), stringResource(note)) {
-                if (failed) StatusLight(stringResource(R.string.history_move_failed), RikkaTheme.colors.destructive)
+            InfoCard(title, note) {
+                if (failed) StatusLight(failure, RikkaTheme.colors.destructive)
                 if (saving) {
                     StatusLight(stringResource(R.string.history_saving), RikkaTheme.colors.onMuted)
                 } else {
@@ -93,7 +122,7 @@ internal fun MoveTripDialog(trip: CompletedTrip, repository: TripRepository, onD
                         failed = false
                         scope.launch {
                             try {
-                                repository.setTrashed(trip.id, !trip.trashed)
+                                save()
                                 onDismiss()
                             } catch (cancelled: CancellationException) {
                                 throw cancelled

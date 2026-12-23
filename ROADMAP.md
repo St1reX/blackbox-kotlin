@@ -8,9 +8,9 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 16/27 etapów ukończonych. W v0.5 zaimplementowano 17A i 17B.
+- **Postęp** — 17/27 etapów zaimplementowanych. Zakończono implementację v0.5.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
-- **Weryfikacja 17A i 17B** — kompilacja Kotlin, KSP, zasoby, scalanie assets i bibliotek
+- **Weryfikacja 17A–17C** — kompilacja Kotlin, KSP, zasoby, scalanie assets i bibliotek
   natywnych oraz kontrola diffu, importów i odwołań. Bez uruchamiania aplikacji,
   testów i migracji. Sprawdzenia na A56 pozostają otwarte.
 - **Weryfikacja etapu 16** — kompilacja Kotlin, KSP, przetworzenie zasobów, scalanie
@@ -33,12 +33,14 @@ Wersja 1.0 nie wysyła danych do domu.
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły pokazują mapę, statystyki, wykresy, postoje i surowe pomiary z oznaczeniami przerw.
   Z poziomu szczegółów można lokalnie wyeksportować trasę GPX lub pomiary CSV.
+  Ustawienia pozwalają utworzyć i przywrócić kopię ZIP. Cały kosz można
+  trwale opróżnić po osobnym potwierdzeniu w historii.
   Można wybrać lokalny PMTiles (domyślnie), OpenFreeMap online lub samą trasę.
   Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — 17C, kopia ZIP, przywracanie danych i trwałe opróżnianie kosza po potwierdzeniu.
+- **Następny krok** — etap 18, tożsamość wizualna i układ ekranów w sprincie UI/UX.
 
 ### Urządzenie do testów
 
@@ -371,7 +373,7 @@ ekranu przechowuje do 256 wyników bez próbek i znaczników przerw.
 Kosz wyklucza przejazd z historii i podsumowań. Transakcja Room dodaje znacznik
 `trip_trashed` w `events`, a przywrócenie usuwa wyłącznie ten znacznik.
 Aktywnej sesji ani demo nie można przenieść do kosza. Surowe dane pozostają
-na urządzeniu i w licznikach diagnostyki. Brak trwałego kasowania i zmian schematu v1.
+na urządzeniu i w licznikach diagnostyki. Trwałe opróżnianie kosza dodano w 17C bez zmian schematu v1.
 
 Na A56 sprawdzić długie trasy, zmianę dnia, filtry, zgodność kart ze
 szczegółami, sesje przerwane i bez pozycji, anulowanie, ponowne otwarcie kosza
@@ -464,12 +466,35 @@ powyżej 512 próbek. Nie sprawdzano jeszcze wygenerowanych plików na urządzen
 
 #### 17C. Kopia, przywracanie i kosz
 
-- [ ] Utworzyć wersjonowane archiwum ZIP z manifestem, ustawieniami, przejazdami
+- [x] Utworzyć wersjonowane archiwum ZIP z manifestem, ustawieniami, przejazdami
   (także z kosza), zdarzeniami i surowymi próbkami.
-- [ ] W tym samym etapie wdrożyć przywracanie z kontrolą wersji i integralności
-  przed zapisem. Do ustalenia pozostaje obsługa konfliktów identyfikatorów UUID.
-- [ ] Umożliwić trwałe opróżnienie kosza wyłącznie po osobnym potwierdzeniu
+- [x] Przywracać dane po kontroli wersji i integralności. Pomijać istniejące UUID
+  przejazdów bez nadpisywania ich próbek, zdarzeń ani stanu kosza.
+- [x] Umożliwić trwałe opróżnienie kosza wyłącznie po osobnym potwierdzeniu
   użytkownika. Bez automatycznego kasowania.
+
+Ustawienia → Kopia zapasowa ZIP. Wersja 1 zawiera `manifest.json` i `blackbox.bin`.
+Kopia jest lokalna, nieszyfrowana i obejmuje zamknięte sesje, także przerwane.
+Nie obejmuje pliku PMTiles ani stanu pierwszej konfiguracji telefonu. Limit wynosi
+500 tys. przejazdów i 8 GiB danych. Import wymaga miejsca na tymczasową kopię ZIP
+i nowe dane w Room. CRC i SHA-256 służą do wykrywania uszkodzeń. Importować tylko
+własne, zaufane kopie.
+
+Po sprawdzeniu archiwum Room scala dane w jednej transakcji, partiami po 512
+próbek. Błąd struktury lub konflikt ID zdarzenia nowego przejazdu wycofuje zapis.
+Użytkownik może dodatkowo przywrócić preferencje, w tym źródło mapy i potwierdzanie
+STOP. DataStore zapisuje je osobno po zatwierdzeniu Room. W razie błędu ustawień
+aplikacja zgłasza częściowy wynik i pozwala powtórzyć import.
+
+Historia → Kosz → Opróżnij cały kosz. Potwierdzenie podaje liczbę przejazdów
+ze wszystkich dni mimo filtra daty. Room sprawdza oznaczenia i usuwa tylko
+potwierdzone przejazdy wraz z próbkami i zdarzeniami w jednej transakcji.
+Kopia, przywracanie i opróżnianie kosza wymagają bezczynnego rejestratora.
+
+Na A56 pozostaje sprawdzić pełny cykl na danych próbnych, ponowny import,
+uszkodzony ZIP, brak miejsca, oba warianty ustawień, obrót ekranu, anulowanie
+potwierdzenia oraz opróżnianie kosza przy aktywnym filtrze. Nie wykonano
+importu, eksportu ZIP ani kasowania danych na urządzeniu.
 
 ## v0.6 — Sprint UI/UX BLACKBOX
 

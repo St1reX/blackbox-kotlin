@@ -45,6 +45,7 @@ fun HistoryScreen(
     var trash by rememberSaveable { mutableStateOf(false) }
     var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var pending by remember { mutableStateOf<CompletedTrip?>(null) }
+    var deletion by remember { mutableStateOf<Set<UUID>?>(null) }
     val results = remember(repository, recovery) {
         repository.completedTrips.map { Result.success(it) }.catch { emit(Result.failure(it)) }
     }
@@ -61,6 +62,7 @@ fun HistoryScreen(
         if (trips != null && selected == null) selectedDay = null
     }
     pending?.let { trip -> MoveTripDialog(trip, repository) { pending = null } }
+    deletion?.let { ids -> EmptyTrashDialog(ids, repository) { deletion = null } }
     TripList(stringResource(if (trash && !demo) R.string.history_trash else R.string.history)) {
         if (!recording.active) {
             item {
@@ -99,6 +101,11 @@ fun HistoryScreen(
                         selectedDay = null
                     }
                     if (days.isNotEmpty()) {
+                        if (trash && !recording.active && recovery != RecoveryState.FAILED) {
+                            HistoryAction(stringResource(R.string.trash_empty_all)) {
+                                deletion = days.values.flatten().mapTo(mutableSetOf()) { it.id }
+                            }
+                        }
                         DateFilter(days.keys.toList(), selected) { selectedDay = it?.toEpochDay() }
                     }
                 }

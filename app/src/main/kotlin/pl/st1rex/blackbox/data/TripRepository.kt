@@ -22,6 +22,18 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
     /** Reads diagnostic counters on demand instead of counting every time a sample arrives. */
     suspend fun counts(): StorageCounts = dao.counts(INTERRUPTION, TRASH)
 
+    /** Deletes exactly the confirmed closed trips or rolls back the entire operation. */
+    internal suspend fun emptyTrash(ids: Set<UUID>) = database.withTransaction {
+        require(ids.isNotEmpty())
+        check(dao.openTrips().isEmpty())
+        for (id in ids) {
+            check(dao.events(id).any { it.type == TRASH })
+            dao.deleteSamples(id)
+            dao.deleteEvents(id)
+            check(dao.deleteClosedTrip(id) == 1)
+        }
+    }
+
     /** Changes history visibility atomically without deleting telemetry or interruption events. */
     suspend fun setTrashed(id: UUID, trashed: Boolean) = database.withTransaction {
         check(dao.trip(id)?.endedAtUtcMs != null) { "Only closed trips can be moved" }

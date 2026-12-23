@@ -53,6 +53,30 @@ internal interface TripDao {
     @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NULL")
     suspend fun openTrips(): List<TripEntity>
 
+    /** Lists all session headers, including trips marked as trashed. */
+    @Query("SELECT * FROM trips ORDER BY startedAtUtcMs, id")
+    suspend fun allTrips(): List<TripEntity>
+
+    /** Supplies a checked row count for a backup record. */
+    @Query("SELECT COUNT(*) FROM gps_samples WHERE tripId = :id")
+    suspend fun sampleCount(id: UUID): Int
+
+    /** Rejects the entire restore transaction on any duplicate sample. */
+    @Insert
+    suspend fun restoreSamples(rows: List<GpsSampleEntity>)
+
+    /** Deletes fixes only after the repository validates the trash selection. */
+    @Query("DELETE FROM gps_samples WHERE tripId = :id")
+    suspend fun deleteSamples(id: UUID)
+
+    /** Removes dependent events before the closed session itself. */
+    @Query("DELETE FROM events WHERE tripId = :id")
+    suspend fun deleteEvents(id: UUID)
+
+    /** Never deletes an open session. */
+    @Query("DELETE FROM trips WHERE id = :id AND endedAtUtcMs IS NOT NULL")
+    suspend fun deleteClosedTrip(id: UUID): Int
+
     /** Looks up a trip by its stable identifier. */
     @Query("SELECT * FROM trips WHERE id = :id")
     suspend fun trip(id: UUID): TripEntity?
