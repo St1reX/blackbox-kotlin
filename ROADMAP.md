@@ -7,11 +7,11 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 13/27 etapów ukończonych. W fazie v0.4 gotowe są statystyki przejazdu.
+- **Postęp** — 14/27 etapów ukończonych. W fazie v0.4 gotowe są statystyki przejazdu i pulpit na żywo.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
-- **Weryfikacja etapu 13** — Gradle offline `:app:processDebugResources` i `:app:compileDebugKotlin`
+- **Weryfikacja etapu 14** — Gradle offline `:app:processDebugResources` i `:app:compileDebugKotlin`
   wraz z KSP zakończone powodzeniem. Sprawdzono diff, importy i użycia zmienionych funkcji.
-  Nie uruchamiano aplikacji, testów ani migracji. Wyniki obliczeń wymagają weryfikacji.
+  Nie uruchamiano aplikacji, testów ani migracji. Pulpit i tryb 4 Hz wymagają weryfikacji na telefonie.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
@@ -20,14 +20,15 @@ Wersja 1.0 nie wysyła danych do domu.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
   Diagnostyka pokazuje stan sesji, satelity GNSS, ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
-  Pulpit pokazuje czas sesji i liczbę zapisanych próbek, a historia udostępnia zakończone
+  Pulpit pokazuje czas, dystans, zapisane próbki, zasilanie i wykres ostatniej minuty.
+  Ustawienia zapamiętują częstotliwość GPS (domyślnie 1 Hz, opcjonalnie 4 Hz). Historia udostępnia zakończone
   przejazdy, statystyki w szczegółach i surowe pomiary z oznaczeniami przerw.
   Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 14, pulpit na żywo. Zaplanować przyrostowe liczenie dystansu
-  bez ponownego odczytywania całej trasy i oddzielić rzeczywistą telemetrię od demo.
+- **Następny krok** — etap 15, historia przejazdów. Zaplanować grupowanie według dat,
+  filtrowanie i podsumowania dzienne bez ładowania całej historii próbek do pamięci.
 
 ### Urządzenie do testów
 
@@ -49,6 +50,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
+| Przydatność 4 Hz na A56 | Porównać zmierzoną częstotliwość, reakcję na przyspieszenie, dystans, pobór energii i przyrost bazy z 1 Hz |
 | Źródło i obszar map offline | Rozmiar danych i sposób instalacji podkładu w etapie 16 |
 
 ### Jak aktualizować ten dokument
@@ -95,12 +97,12 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 
 | Pakiet | Odpowiedzialność |
 | --- | --- |
-| `tracking` | Wspólny `RecorderConfig` określa dostawcę, interwały i progi zasobów. |
+| `tracking` | `RecorderConfig` określa dostawcę, limity czasu i progi zasobów. `GpsRate` określa interwał GPS. |
 | `tracking/resources` | Stan baterii i miejsca na dane oraz warunki zatrzymania zapisu. |
 | `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
 | `tracking/recording` | Sterowanie rejestracją, usługa pierwszoplanowa i powiadomienia. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
-| `domain/statistics` | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
+| `domain/statistics` | Wspólne obliczenia dla trwającej sesji i historii bez zależności od UI i bez nadpisywania źródeł. |
 | `ui/pages/<nazwa>` | Każdy ekran ma własny katalog wraz z komponentami używanymi tylko na tej stronie. |
 | `ui/components` | Wyłącznie elementy współdzielone przez ekrany. Motyw, nawigacja i dane demo pozostają odpowiednio w `ui/theme`, `ui/navigation` i `ui/demo`. |
 | `ui/navigation` | `GpsViewModel` udostępnia stan GPS pulpitowi, diagnostyce i konfiguracji. |
@@ -119,9 +121,8 @@ Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania pró
 `ui/theme/BlackboxTheme.kt` definiuje motyw oparty na ZincDark, odstępy co 4 dp
 i cyfry tabelaryczne. W `ui/components` są karty, przycisk, kontrolka stanu,
 ikony i wykres. Tarcza prędkości znajduje się w `ui/pages/dashboard`.
-Dane demo w `ui/demo/DemoTrip.kt` służą tylko
-do oceny wyglądu. Przy podłączaniu telemetrii w etapie 14 oddzielić je od ekranu
-produkcyjnego. Układ i skalowanie tekstu wymagają weryfikacji na telefonie.
+Dane w `ui/demo/DemoTrip.kt` służą tylko do podglądu demo, oddzielonego od bieżącej
+telemetrii. Układ i skalowanie tekstu wymagają weryfikacji na telefonie.
 
 ### 04. Nawigacja
 
@@ -157,7 +158,7 @@ wyłączenie GPS i powrót z ustawień baterii.
 
 Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Poza rejestracją pomiary są aktywne tylko
 na pulpicie poza demo oraz w diagnostyce, gdy aplikacja jest w stanie RESUMED.
-`RecorderConfig.SAMPLE_INTERVAL_MS` ustala żądany interwał (domyślnie 1 s).
+`GpsRate` ustala żądany interwał (domyślnie 1 s, eksperymentalnie 250 ms).
 Po 5 s od ostatniej pozycji podgląd zgłasza utratę sygnału i ukrywa nieaktualne
 odczyty. Pierwszą pozycję poprzedza stan oczekiwania. Czas świeżości jest liczony
 zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a usługa przekazuje
@@ -265,7 +266,7 @@ odłączenie ładowarki oraz ponowienie po błędzie bazy.
 - [x] Monitorować ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Obsłużyć stany krytyczne bez kasowania danych.
 
-Usługa i widoczna diagnostyka współdzielą odczyt co 10 s poza głównym wątkiem.
+Usługa, widoczny pulpit poza demo i diagnostyka współdzielą odczyt co 10 s poza głównym wątkiem.
 Po odejściu ostatniego obserwatora odczyty ustają. Samo podłączenie lub odłączenie
 kabla nie steruje sesją. Robocze warunki krytyczne to bateria ≤ 3% przy braku
 ładowania, wolne miejsce ≤ 50 MiB lub zgłoszenie przegrzania baterii przez Androida.
@@ -309,7 +310,7 @@ może pozostać niewykryta.
 
 Według relacji użytkownika BLACKBOX wskazał 4,12 km przy trasie około 4 km w Google Maps.
 Wskazania prędkości były zgodne, ale przy mocnym przyspieszaniu odczyt narastał powoli.
-W etapie 14 rozróżnić opóźnienie pomiaru GPS od czasu animacji tarczy.
+Etap 14 skraca animację tarczy i umożliwia sprawdzenie częstotliwości pomiarów.
 Porównanie jednego przejazdu nie rozstrzyga o dokładności dystansu.
 
 Do sprawdzenia pozostają sesje bez próbek i z jedną próbką, jazda w korku, dryf
@@ -317,8 +318,29 @@ na postoju, skoki pozycji, utrata GPS, zmiana zegara i odzyskane sesje na A56.
 
 ### 14. Pulpit na żywo
 
-- [ ] Podłączyć prędkościomierz, czas, dystans, wysokość, kierunek i wykres ostatnich prędkości.
-- [ ] Pokazać stan sesji, jakość GPS, zapis próbek i zasilanie. Odróżnić brak pomiaru od prędkości zero.
+- [x] Podłączyć prędkościomierz, czas, dystans, wysokość, kierunek i wykres ostatnich prędkości.
+- [x] Pokazać stan sesji, jakość GPS, zapis próbek i zasilanie. Odróżnić brak pomiaru od prędkości zero.
+- [x] Dodać trwały wybór 1/4 Hz i diagnostykę rzeczywistej częstotliwości GPS.
+
+`Recorder` zapisuje wybór w SharedPreferences poza aktywną sesją. Kolejny podgląd
+i nagrywanie korzystają z tej samej preferencji. Limit utraty GPS i próg przerwy
+w statystykach to 5 s w obu trybach. Diagnostyka pokazuje żądaną częstotliwość,
+średnią ze znaczników monotonicznych pozycji z ostatnich 5 s oraz wiek pozycji.
+Telefon może dostarczać mniej pomiarów, niż zażądano.
+
+`RecordingService` przekazuje każdą nową zatwierdzoną próbkę do `TripStatisticsAccumulator`.
+Historia korzysta z tego samego algorytmu. Pulpit wstrzymuje doliczanie dystansu
+podczas potwierdzania postoju. Spóźnione próbki pozostają w Room, ale liczy je
+dopiero historia po uporządkowaniu pomiarów. Schemat v1 bez zmian.
+
+`DashboardViewModel` łączy postęp, zasilanie i zegar podczas wyświetlania pulpitu.
+Cyfry prędkości są aktualizowane po otrzymaniu pozycji bez czekania na bazę,
+animacja tarczy trwa 150 ms. `SpeedHistory` utrzymuje do 256 punktów z ostatniej
+minuty w ramach nasłuchu GPS. Wykres pomija luki i brakujące prędkości.
+
+Na A56 sprawdzić trwałość ustawienia, blokadę zmiany podczas zapisu, oba tryby
+GPS, utratę sygnału, zero i brak prędkości, demo, obrót, powrót z tła i zgodność
+dystansu z historią. Porównać zużycie baterii oraz rozmiar danych przy 1 i 4 Hz.
 
 ### 15. Historia przejazdów
 
@@ -335,7 +357,7 @@ na postoju, skoki pozycji, utrata GPS, zmiana zegara i odzyskane sesje na A56.
 
 ### 17. Diagnostyka, ustawienia i eksport
 
-- [ ] Zapisywać ustawienia rejestracji i pokazać diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
+- [ ] Rozszerzyć ustawienia rejestracji poza wybór częstotliwości GPS i uzupełnić diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
 - [ ] Umożliwić lokalny eksport GPX i CSV oraz utworzenie spójnej kopii danych.
 
 ## v0.6 — Sprint UI/UX BLACKBOX

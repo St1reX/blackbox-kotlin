@@ -8,7 +8,6 @@
     <string name="distance">DYSTANS</string>
     <string name="duration">CZAS JAZDY</string>
     <string name="speed">PRĘDKOŚĆ</string>
-    <string name="period">60 s</string>
     <string name="speed_unit">km/h</string>
     <string name="show_demo">Pokaż dane demo</string>
     <string name="hide_demo">Zamknij demo</string>
@@ -40,6 +39,15 @@
     <string name="speed_range">%1$d–%2$d km/h</string>
     <string name="android_version">Android %1$s · API %2$d</string>
     <string name="gps_source">Lokalizacja</string>
+    <string name="gps_rate">Częstotliwość GPS · %1$d Hz</string>
+    <string name="gps_rate_note">Domyślnie 1 Hz. Eksperymentalne 4 Hz może zwiększyć zużycie baterii i rozmiar bazy. Ustawienie dotyczy podglądu i nagrywania. Rzeczywista częstotliwość zależy od telefonu.</string>
+    <string name="gps_rate_select">Ustaw %1$d Hz</string>
+    <string name="gps_rate_locked">Częstotliwość można zmienić po zakończeniu rejestracji.</string>
+    <string name="gps_frequency">Żądana częstotliwość · %1$d Hz\nZmierzona częstotliwość · %2$s</string>
+    <string name="gps_hz">%1$.2f Hz</string>
+    <string name="dashboard_details">Wysokość · %1$s\nKierunek ruchu · %2$s\nDokładność pozycji · %3$s\nZapisane próbki · %4$s</string>
+    <string name="dashboard_power">%1$s · %2$s</string>
+    <string name="dashboard_bearing">%1$d° %2$s</string>
     <string name="gps_note">Bieżące pomiary GPS trafiają do bazy tylko po uruchomieniu rejestracji na pulpicie.</string>
     <string name="gps_waiting">Oczekiwanie na pozycję</string>
     <string name="gps_permission_required">Wymagana dokładna lokalizacja</string>

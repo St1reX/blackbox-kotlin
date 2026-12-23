@@ -16,7 +16,7 @@ fun GpsReadingLabel(reading: GpsReading?) {
         GpsReading.Waiting -> R.string.gps_waiting to colors.onMuted
         GpsReading.PermissionRequired -> R.string.gps_permission_required to colors.warning
         GpsReading.Unavailable -> R.string.gps_unavailable to colors.destructive
-        GpsReading.Lost -> R.string.gps_lost to colors.warning
+        is GpsReading.Lost -> R.string.gps_lost to colors.warning
         is GpsReading.Fix -> R.string.gps_live to colors.success
     }
     BasicText(stringResource(label), style = RikkaTheme.typography.muted.copy(color = tint))

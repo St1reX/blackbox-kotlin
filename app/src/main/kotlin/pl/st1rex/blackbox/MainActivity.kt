@@ -11,20 +11,26 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.st1rex.blackbox.tracking.gps.GnssStatusSource
-import pl.st1rex.blackbox.tracking.gps.GpsSource
 import pl.st1rex.blackbox.tracking.gps.GpsStatusSource
 import pl.st1rex.blackbox.ui.navigation.BlackboxNavigation
 import pl.st1rex.blackbox.ui.navigation.GpsViewModel
+import pl.st1rex.blackbox.ui.pages.dashboard.DashboardViewModel
 import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro
 import pl.st1rex.blackbox.ui.theme.BlackboxTheme
 
 class MainActivity : ComponentActivity() {
+    private val dashboard: DashboardViewModel by viewModels {
+        viewModelFactory {
+            initializer { DashboardViewModel((application as BlackboxApplication).recorder) }
+        }
+    }
+
     private val gps: GpsViewModel by viewModels {
         viewModelFactory {
             initializer {
                 GpsViewModel(
                     GpsStatusSource(applicationContext).isEnabled,
-                    GpsSource(applicationContext).readings,
+                    (application as BlackboxApplication).gps.readings,
                     GnssStatusSource(applicationContext).reports,
                 )
             }
@@ -40,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 if (showIntro) {
                     LaunchIntro { showIntro = false }
                 } else {
-                    BlackboxNavigation(gps.uiState, gps.reading, gps.satellites)
+                    BlackboxNavigation(gps.uiState, gps.reading, gps.satellites, dashboard.state)
                 }
             }
         }

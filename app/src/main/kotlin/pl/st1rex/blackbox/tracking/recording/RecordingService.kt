@@ -17,8 +17,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.BlackboxApplication
+import pl.st1rex.blackbox.domain.statistics.TripStatisticsAccumulator
 import pl.st1rex.blackbox.tracking.gps.GpsSample
-import pl.st1rex.blackbox.tracking.gps.GpsSource
 
 class RecordingService : Service() {
     private val app get() = application as BlackboxApplication
@@ -84,7 +84,7 @@ class RecordingService : Service() {
 
     /** Opens the GPS stream only after the initial resource check passes. */
     private fun startGps() {
-        subscription = GpsSource(this).subscribe(
+        subscription = app.gps.subscribe(
             scope,
             onReading = { recorder.latest.value = it },
             onSample = { sample ->
@@ -106,6 +106,7 @@ class RecordingService : Service() {
         val id = UUID.randomUUID()
         val started = System.currentTimeMillis()
         var progress = SessionProgress(SystemClock.elapsedRealtime())
+        val statistics = TripStatisticsAccumulator()
         try {
             val trips = app.trips
             trips.start(id, started)
@@ -113,7 +114,12 @@ class RecordingService : Service() {
             recorder.started(::stopReceiving)
             for (sample in samples) {
                 val inserted = trips.append(id, listOf(sample))
-                progress = progress.copy(savedSamples = progress.savedSamples + inserted)
+                if (inserted == 0) continue
+                statistics.add(sample)
+                progress = progress.copy(
+                    savedSamples = progress.savedSamples + inserted,
+                    distanceMeters = statistics.distanceMeters,
+                )
                 recorder.report(progress)
             }
             if (failure == RecordingError.WRITE_FAILED) {

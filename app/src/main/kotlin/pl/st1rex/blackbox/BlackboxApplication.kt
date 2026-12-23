@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.room.Room
 import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.local.BlackboxDatabase
+import pl.st1rex.blackbox.tracking.gps.GpsSource
 import pl.st1rex.blackbox.tracking.recording.Recorder
 
 class BlackboxApplication : Application() {
-    val recorder = Recorder(this) { trips.recoverInterruptedTrips() }
+    val recorder by lazy { Recorder(this) { trips.recoverInterruptedTrips() } }
+    val gps by lazy { GpsSource(this, recorder.gpsRate) }
 
     /** Check for orphaned sessions once per process, never on an activity recreation. */
     override fun onCreate() {

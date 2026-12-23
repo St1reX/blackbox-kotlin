@@ -14,11 +14,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.tracking.GpsRate
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.resources.observeResources
 
-data class SessionProgress(val startedElapsedMs: Long, val savedSamples: Long = 0)
+data class SessionProgress(
+    val startedElapsedMs: Long,
+    val savedSamples: Long = 0,
+    val distanceMeters: Double? = null,
+)
 
 /** Process-local bridge between the foreground service and recreated activities. */
 class Recorder(private val context: Context, private val recoverTrips: suspend () -> Boolean) {
@@ -27,6 +32,11 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
     val recovery = recoveryStatus.asStateFlow()
     private val current = MutableStateFlow<RecordingState>(RecordingState.Idle)
     val state = current.asStateFlow()
+    private val preferences = context.getSharedPreferences("recorder", Context.MODE_PRIVATE)
+    private val rate = MutableStateFlow(
+        if (preferences.getBoolean("experimentalGps", false)) GpsRate.EXPERIMENTAL else GpsRate.STANDARD,
+    )
+    val gpsRate = rate.asStateFlow()
     internal val latest = MutableStateFlow<GpsReading>(GpsReading.Waiting)
     val reading = latest.asStateFlow()
     private val session = MutableStateFlow<SessionProgress?>(null)
@@ -38,6 +48,13 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
     )
 
     private var stopAction: (() -> Unit)? = null
+
+    /** Changes the next GPS subscription only while no session owns the receiver. */
+    fun setGpsRate(value: GpsRate) {
+        if (state.value.active) return
+        preferences.edit().putBoolean("experimentalGps", value == GpsRate.EXPERIMENTAL).apply()
+        rate.value = value
+    }
 
     /** Serializes startup and retries with manual commands on the main thread. */
     internal fun recover() {

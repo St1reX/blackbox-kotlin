@@ -27,7 +27,7 @@ fun SpeedDial(speedKmh: Int?) {
     val measurer = rememberTextMeasurer()
     val progress by animateFloatAsState(
         targetValue = ((speedKmh ?: 0) / 240f).coerceIn(0f, 1f),
-        animationSpec = tween(420),
+        animationSpec = tween(150),
         label = "Speed dial",
     )
     Canvas(Modifier.fillMaxWidth().aspectRatio(1.25f)) {

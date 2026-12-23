@@ -46,6 +46,7 @@ import pl.st1rex.blackbox.tracking.recording.RecoveryState
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.pages.dashboard.DashboardScreen
+import pl.st1rex.blackbox.ui.pages.dashboard.DashboardUiState
 import pl.st1rex.blackbox.ui.pages.diagnostics.DiagnosticsScreen
 import pl.st1rex.blackbox.ui.pages.history.HistoryScreen
 import pl.st1rex.blackbox.ui.pages.settings.SettingsScreen
@@ -67,7 +68,12 @@ private const val SETUP = "setup"
 
 /** Shares preview mode across tabs and keeps trip details on the history back stack. */
 @Composable
-fun BlackboxNavigation(gpsStatus: StateFlow<GpsStatus>, readings: StateFlow<GpsReading>, satellites: Flow<GnssReport>) {
+fun BlackboxNavigation(
+    gpsStatus: StateFlow<GpsStatus>,
+    readings: StateFlow<GpsReading>,
+    satellites: Flow<GnssReport>,
+    dashboard: StateFlow<DashboardUiState>,
+) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: Tab.DASHBOARD.name
@@ -104,8 +110,10 @@ fun BlackboxNavigation(gpsStatus: StateFlow<GpsStatus>, readings: StateFlow<GpsR
     Column(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
         NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
             composable(Tab.DASHBOARD.name) {
-                val progress by recorder.progress.collectAsStateWithLifecycle()
-                DashboardScreen(status, reading, demo, toggleDemo, recording, progress, recovery) {
+                val live = if (demo) null else dashboard.collectAsStateWithLifecycle(
+                    minActiveState = Lifecycle.State.RESUMED,
+                ).value
+                DashboardScreen(status, reading, demo, toggleDemo, recording, live, recovery) {
                     when {
                         recording == RecordingState.Recording -> recorder.stop()
                         recovery == RecoveryState.FAILED -> recorder.recover()
@@ -129,10 +137,18 @@ fun BlackboxNavigation(gpsStatus: StateFlow<GpsStatus>, readings: StateFlow<GpsR
             }
             composable(Tab.DIAGNOSTICS.name) {
                 val resources by recorder.resources.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-                DiagnosticsScreen(status, reading, satellites, recording, resources, app.trips.counts, openSetup)
+                val rate by recorder.gpsRate.collectAsStateWithLifecycle()
+                DiagnosticsScreen(status, reading, rate, satellites, recording, resources, app.trips.counts, openSetup)
             }
             composable(Tab.SETTINGS.name) {
-                SettingsScreen(demo, if (recording.active) null else toggleDemo, openSetup)
+                val rate by recorder.gpsRate.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    demo = demo,
+                    onToggleDemo = if (recording.active) null else toggleDemo,
+                    rate = rate,
+                    onRateChange = if (recording.active) null else recorder::setGpsRate,
+                    onSetup = openSetup,
+                )
             }
             composable(SETUP) {
                 SetupScreen(status) { controller.navigateUp() }

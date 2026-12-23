@@ -17,6 +17,10 @@ data class GpsSample(
     val bearingAccuracyDegrees: Float?,
 )
 
+/** Keeps the live speedometer and chart consistent without altering the raw measurement. */
+internal val GpsSample.displaySpeedMps: Float?
+    get() = speedMps?.takeIf { it.isFinite() && it >= 0f }
+
 /** Copies Android's optional fields only when the provider supplied them. */
 internal fun Location.toGpsSample() = GpsSample(
     timestampUtcMs = time,
