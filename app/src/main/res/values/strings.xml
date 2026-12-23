@@ -85,4 +85,12 @@
     <string name="storage_counts">Przejazdy · %1$d\nPróbki GPS · %2$d\nZdarzenia · %3$d</string>
     <string name="storage_loading">Odczytywanie danych…</string>
     <string name="storage_failed">Nie udało się odczytać lokalnej bazy danych.</string>
+    <string name="gnss_title">Satelity GNSS</string>
+    <string name="gnss_visible">Widoczne</string>
+    <string name="gnss_used">Użyte do ostatniej pozycji</string>
+    <string name="gnss_waiting">Oczekiwanie na raport odbiornika</string>
+    <string name="gnss_unavailable">Raporty satelitów są niedostępne.</string>
+    <string name="gnss_report_age">Raport satelitów · %1$d s temu</string>
+    <string name="gnss_wait_time">Oczekiwanie na pozycję w diagnostyce · %1$d s</string>
+    <string name="gnss_fix_age">Ostatnia pozycja · %1$.1f s temu</string>
 </resources>

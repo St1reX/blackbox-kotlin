@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.local.StorageCounts
+import pl.st1rex.blackbox.tracking.gps.GnssReport
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.ui.components.ActionButton
@@ -27,10 +28,12 @@ import pl.st1rex.blackbox.ui.components.ScreenContent
 fun DiagnosticsScreen(
     status: GpsStatus,
     reading: GpsReading?,
+    satellites: Flow<GnssReport>,
     counts: Flow<StorageCounts>,
     onSetup: () -> Unit,
 ) {
     ScreenContent(stringResource(R.string.diagnostics)) {
+        GnssCard(status, reading, satellites)
         InfoCard(
             Build.MODEL,
             stringResource(R.string.android_version, Build.VERSION.RELEASE, Build.VERSION.SDK_INT),

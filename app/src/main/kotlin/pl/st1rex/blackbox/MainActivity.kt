@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import pl.st1rex.blackbox.tracking.gps.GnssStatusSource
 import pl.st1rex.blackbox.tracking.gps.GpsSource
 import pl.st1rex.blackbox.tracking.gps.GpsStatusSource
 import pl.st1rex.blackbox.ui.navigation.BlackboxNavigation
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
                 GpsViewModel(
                     GpsStatusSource(applicationContext).isEnabled,
                     GpsSource(applicationContext).readings,
+                    GnssStatusSource(applicationContext).reports,
                 )
             }
         }
@@ -40,7 +42,7 @@ class MainActivity : ComponentActivity() {
                     LaunchIntro { showIntro = false }
                 } else {
                     val state by gps.uiState.collectAsStateWithLifecycle()
-                    BlackboxNavigation(state, gps.reading)
+                    BlackboxNavigation(state, gps.reading, gps.satellites)
                 }
             }
         }

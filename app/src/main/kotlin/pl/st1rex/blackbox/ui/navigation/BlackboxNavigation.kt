@@ -34,9 +34,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import java.util.UUID
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.gps.GnssReport
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.recording.RecordingState
@@ -64,7 +66,7 @@ private const val SETUP = "setup"
 
 /** Shares preview mode across tabs and keeps trip details on the history back stack. */
 @Composable
-fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
+fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satellites: Flow<GnssReport>) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: Tab.DASHBOARD.name
@@ -118,7 +120,7 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>) {
                 TripDetailsScreen(id, app.trips) { controller.navigateUp() }
             }
             composable(Tab.DIAGNOSTICS.name) {
-                DiagnosticsScreen(status, reading, app.trips.counts, openSetup)
+                DiagnosticsScreen(status, reading, satellites, app.trips.counts, openSetup)
             }
             composable(Tab.SETTINGS.name) {
                 SettingsScreen(demo, if (recording.active) null else toggleDemo, openSetup)
