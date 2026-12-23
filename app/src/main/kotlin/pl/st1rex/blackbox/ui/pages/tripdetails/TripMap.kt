@@ -1,5 +1,6 @@
 package pl.st1rex.blackbox.ui.pages.tripdetails
 
+import android.net.ConnectivityManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -44,6 +47,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.GeoJsonOptions
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.data.maps.MapSource
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.InstrumentCard
 import zed.rainxch.rikkaui.foundation.RikkaTheme
@@ -54,42 +58,80 @@ private const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[{"id":"da
 @Composable
 internal fun TripMap(route: MapRoute) {
     val app = LocalContext.current.applicationContext as BlackboxApplication
+    val selected by app.maps.source.collectAsStateWithLifecycle()
     val file by app.maps.archive.collectAsStateWithLifecycle()
     var full by rememberSaveable { mutableStateOf(false) }
     var speed by rememberSaveable { mutableStateOf(false) }
-    var background by rememberSaveable { mutableStateOf(true) }
-    val archive = file.takeIf { background }
-    val json by produceState<String?>(null, archive) {
-        value = if (archive == null) EMPTY_STYLE else withContext(Dispatchers.IO) {
-            app.assets.open("poland.json").bufferedReader().use { it.readText() }
-                .replace("ARCHIVE_PATH", archive.absolutePath)
+    var background by rememberSaveable(selected) { mutableStateOf(true) }
+    var failed by remember(selected) { mutableStateOf(false) }
+    val available = when (selected) {
+        MapSource.LOCAL -> file != null
+        MapSource.OPEN_FREE_MAP -> true
+        MapSource.NONE -> false
+    }
+    val offline = if (selected == MapSource.OPEN_FREE_MAP && background) {
+        val manager = remember { app.getSystemService(ConnectivityManager::class.java) }
+        val connection = remember { manager?.mapConnectivity() }
+        val initial = remember { manager?.canLoadMap() == true }
+        connection?.collectAsStateWithLifecycle(initialValue = initial)?.value != true
+    } else false
+    val source = if (available && background && !failed && !offline) selected else MapSource.NONE
+    val style = key(source, file) {
+        val json by produceState<String?>(null) {
+            value = when (source) {
+                MapSource.NONE -> EMPTY_STYLE
+                MapSource.LOCAL -> withContext(Dispatchers.IO) {
+                    app.assets.open("poland.json").bufferedReader().use { it.readText() }
+                        .replace("ARCHIVE_PATH", checkNotNull(file).absolutePath)
+                }
+                MapSource.OPEN_FREE_MAP -> withContext(Dispatchers.IO) {
+                    app.assets.open("openfreemap.json").bufferedReader().use { it.readText() }
+                }
+            }
         }
+        json
     }
     val colors = RikkaTheme.colors
     val caption = RikkaTheme.typography.small.copy(color = colors.onMuted)
-    val attribution = stringResource(if (archive == null) R.string.map_plain else R.string.map_attribution)
-    val style = json ?: return
+    val attribution = stringResource(
+        when {
+            failed || offline -> R.string.map_unavailable
+            source == MapSource.OPEN_FREE_MAP -> R.string.map_online_attribution
+            source == MapSource.LOCAL -> R.string.map_attribution
+            else -> R.string.map_plain
+        },
+    )
+    if (style == null) {
+        Spacer(Modifier.height(260.dp))
+        return
+    }
+    val online = source == MapSource.OPEN_FREE_MAP
     if (full) {
         Spacer(Modifier.height(260.dp))
         Dialog(onDismissRequest = { full = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
-                MapSurface(route, style, speed, Modifier.fillMaxWidth().weight(1f))
+                MapSurface(route, style, speed, online, Modifier.fillMaxWidth().weight(1f)) { failed = true }
                 BasicText(attribution, Modifier.padding(8.dp), style = caption)
                 ActionButton(stringResource(R.string.map_close), { full = false }, Modifier.fillMaxWidth())
             }
         }
     } else {
         InstrumentCard(Modifier.fillMaxWidth()) {
-            MapSurface(route, style, speed, Modifier.fillMaxWidth().height(260.dp))
+            MapSurface(route, style, speed, online, Modifier.fillMaxWidth().height(260.dp)) { failed = true }
             BasicText(attribution, style = caption)
             BasicText(stringResource(R.string.map_markers), style = caption)
             if (speed) BasicText(stringResource(R.string.map_bands), style = caption)
             ActionButton(stringResource(R.string.map_full), { full = true }, Modifier.fillMaxWidth())
             val mode = if (speed) R.string.map_one_color else R.string.map_by_speed
             ActionButton(stringResource(mode), { speed = !speed }, Modifier.fillMaxWidth())
-            if (file != null) {
+            if (failed && !offline) {
+                ActionButton(stringResource(R.string.map_retry), { failed = false }, Modifier.fillMaxWidth())
+            } else if (available) {
                 val toggle = if (background) R.string.map_hide else R.string.map_show
-                ActionButton(stringResource(toggle), { background = !background }, Modifier.fillMaxWidth())
+                ActionButton(stringResource(toggle), {
+                    failed = false
+                    background = !background
+                }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -97,21 +139,36 @@ internal fun TripMap(route: MapRoute) {
 
 /** Binds the native view to the navigation entry and fits the route after layout. */
 @Composable
-private fun MapSurface(route: MapRoute, json: String, speed: Boolean, modifier: Modifier) {
+private fun MapSurface(
+    route: MapRoute,
+    json: String,
+    speed: Boolean,
+    online: Boolean,
+    modifier: Modifier,
+    onUnavailable: () -> Unit,
+) {
     val bounds = route.bounds ?: return
     val owner = LocalLifecycleOwner.current
     val context = LocalContext.current
     key(route, json, speed, owner) {
+        var ready by remember { mutableStateOf(false) }
+        if (online && !ready) {
+            LaunchedEffect(Unit) {
+                delay(10_000L)
+                onUnavailable()
+            }
+        }
         val view = remember {
             MapLibre.getInstance(context.applicationContext)
-            MapLibre.setConnected(false)
             MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
+                if (online) addOnDidFailLoadingMapListener { onUnavailable() }
                 onCreate(null)
                 getMapAsync { map ->
                     map.uiSettings.isAttributionEnabled = false
                     map.uiSettings.isLogoEnabled = false
                     map.setStyle(Style.Builder().fromJson(json)) { style ->
                         style.addRoute(route, speed)
+                        ready = true
                         post {
                             if (!isAttachedToWindow) return@post
                             val padding = (32 * resources.displayMetrics.density).toInt()

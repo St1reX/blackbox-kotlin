@@ -18,7 +18,7 @@ fun SettingsScreen(
 ) {
     ScreenContent(stringResource(R.string.settings)) {
         ActionButton(stringResource(R.string.device_setup), onSetup, Modifier.fillMaxWidth())
-        OfflineMapSettings()
+        MapSettings()
         if (onToggleDemo != null) {
             InfoCard(stringResource(R.string.demo_mode), stringResource(R.string.demo_note)) {
                 ActionButton(

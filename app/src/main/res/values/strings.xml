@@ -32,7 +32,14 @@
     <string name="diagnostics">Diagnostyka</string>
     <string name="settings">Ustawienia</string>
     <string name="trip_details">Szczegóły przejazdu</string>
-    <string name="map_settings">Mapa offline</string>
+    <string name="map_settings">Podkład mapy</string>
+    <string name="map_local">Lokalny plik PMTiles</string>
+    <string name="map_online">OpenFreeMap online</string>
+    <string name="map_none">Bez podkładu</string>
+    <string name="map_privacy">Rejestracja zawsze działa offline. Przy oglądaniu mapy online dostawca może poznać adres IP i oglądany obszar. Trasa GPS i statystyki pozostają na telefonie.</string>
+    <string name="map_online_attribution">OpenFreeMap · © OpenMapTiles · Dane © OpenStreetMap contributors · openstreetmap.org/copyright</string>
+    <string name="map_unavailable">Podkład online niedostępny. Wyświetlam samą trasę.</string>
+    <string name="map_retry">Ponów pobieranie podkładu</string>
     <string name="map_import_note">Wybierz wektorowy plik Protomaps PMTiles v3. Aplikacja zapisze własną kopię. Bez pliku trasa jest widoczna na ciemnym tle.</string>
     <string name="map_installed">Protomaps · %1$s · kopia lokalna</string>
     <string name="map_import">Importuj mapę</string>

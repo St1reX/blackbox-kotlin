@@ -2,7 +2,8 @@
 
 Rejestrator GPS na Androida z ręcznym START i STOP. Po starcie zapis działa
 w tle. Ruch, postój, zmiana zasilania ani utrata GPS nie sterują sesją.
-Cały przepływ od pomiaru do przeglądania trasy działa lokalnie i bez internetu.
+Rejestracja, zapis i analiza działają lokalnie bez internetu. Przejazdy można
+oglądać offline. Opcjonalny podkład OpenFreeMap używa sieci po wyborze w ustawieniach.
 Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
@@ -10,8 +11,8 @@ Wersja 1.0 nie wysyła danych do domu.
 - **Postęp** — 16/27 etapów ukończonych. Zakończono implementację v0.4 — historia i wizualizacja.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
 - **Weryfikacja etapu 16** — kompilacja Kotlin, KSP, przetworzenie zasobów, scalanie
-  plików assets i bibliotek natywnych. Sprawdzono diff, importy, JSON stylu, brak
-  uprawnienia INTERNET w scalonym manifeście oraz archiwum Polski przez `pmtiles verify`.
+  plików assets i bibliotek natywnych. Sprawdzono diff, importy, oba style JSON
+  i scalony manifest. Archiwum Polski sprawdzono przy wdrożeniu PMTiles przez `pmtiles verify`.
   Nie uruchamiano aplikacji, testów ani migracji. Import, mapa, wykresy, historia,
   kosz i pulpit wymagają weryfikacji na telefonie.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
@@ -26,6 +27,7 @@ Wersja 1.0 nie wysyła danych do domu.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły pokazują mapę, statystyki, wykresy, postoje i surowe pomiary z oznaczeniami przerw.
+  Można wybrać lokalny PMTiles (domyślnie), OpenFreeMap online lub samą trasę.
   Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
@@ -99,7 +101,7 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 | Pakiet | Odpowiedzialność |
 | --- | --- |
 | `tracking` | `RecorderConfig` określa dostawcę, interwał, limity czasu i progi zasobów. |
-| `data/maps` | Import, sprawdzenie nagłówka i metadanych oraz wymiana lokalnego archiwum PMTiles. |
+| `data/maps` | Zapamiętanie źródła mapy, import, walidacja i wymiana lokalnego archiwum PMTiles. |
 | `domain/analysis` | Przygotowanie przebiegu trasy i postojów na podstawie tych samych odcinków co statystyki. |
 | `tracking/resources` | Stan baterii i miejsca na dane oraz warunki zatrzymania zapisu. |
 | `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
@@ -380,7 +382,7 @@ Protomaps 4.15.2, dane OpenStreetMap i Natural Earth, poziomy 0–14).
 Archiwum pozostaje poza Git i APK. Wycięto je narzędziem `pmtiles extract`
 z [wydania Protomaps](https://maps.protomaps.com/builds) z 23.12.2026
 z parametrami `--bbox=14.0,48.95,24.2,54.95 --maxzoom=14`.
-Ustawienia → Mapa offline → Importuj mapę kopiuje dokument do prywatnego katalogu.
+Ustawienia → Podkład mapy → Lokalny plik PMTiles → Importuj mapę kopiuje dokument do prywatnego katalogu.
 Przy wymianie zachowujemy starą mapę do walidacji nowej. Usuwanie dotyczy tylko kopii.
 Styl `assets/poland.json` używa lokalnych warstw wektorowych i glifów Noto Sans
 z [Protomaps](https://github.com/protomaps/basemaps-assets) z licencją OFL w assets.
@@ -392,6 +394,28 @@ trasę na ciemnym tle lub podkładzie, także w trybie pełnoekranowym.
 Na A56 sprawdzić import i wymianę, przerwany import, brak podkładu, etykiety,
 gesty, powrót z tła, obrót, postoje, przerwy, trasę bez pozycji i z jedną pozycją,
 zużycie pamięci i stronicowanie na długim przejeździe.
+
+### Uzupełnienie etapu 16 — wybór podkładu mapy
+
+- [x] Zapamiętać w ustawieniach wybór między lokalnym PMTiles, OpenFreeMap online i trasą bez podkładu.
+- [x] Zachować niezależną rejestrację offline i lokalne warstwy trasy, postojów oraz przerw GPS.
+
+`MapRepository` zapisuje wybór w SharedPreferences. Pierwsze uruchomienie i aktualizacja
+bez zapisanej preferencji wybierają PMTiles. Brak pliku oznacza samą trasę.
+Zmiana źródła nie usuwa pliku. Ukrycie podkładu w szczegółach nie zmienia preferencji.
+
+Tylko wybrany podkład online używa `assets/openfreemap.json` i publicznego źródła
+`https://tiles.openfreemap.org/planet` bez klucza API. Styl i glify są lokalne.
+Manifest dopuszcza dostęp do internetu i blokuje nieszyfrowany HTTP. Dostawca
+może poznać IP oraz oglądany obszar na podstawie żądań kafelków. Próbki GPS,
+GeoJSON i statystyki pozostają lokalne. Rejestrator nie korzysta z map ani sieci.
+Po utracie sieci widok online przechodzi na samą trasę. Błąd ładowania stylu
+lub przekroczenie 10 s pozwala ponowić próbę. Brak automatycznego przejścia
+z trybów lokalnych do online.
+
+Sprawdzono metadane źródła OpenFreeMap i nazwy warstw. Na A56 pozostają do sprawdzenia
+trzy tryby po restarcie, utrata i powrót sieci, oznaczenie źródła, pełny ekran,
+zachowanie pliku po przełączeniu oraz nagrywanie w trybie samolotowym.
 
 ## v0.5 — Obsługa urządzenia
 
