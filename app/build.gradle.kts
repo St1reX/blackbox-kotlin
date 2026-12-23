@@ -42,4 +42,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.compose.foundation:foundation:1.10.3")
     implementation("dev.rikkaui:foundation:0.3.0")
+    implementation("org.maplibre.gl:android-sdk:12.3.1")
 }

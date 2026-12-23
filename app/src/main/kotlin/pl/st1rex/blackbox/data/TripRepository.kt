@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import pl.st1rex.blackbox.data.local.BlackboxDatabase
+import pl.st1rex.blackbox.data.local.CompletedTrip
 import pl.st1rex.blackbox.data.local.EventEntity
 import pl.st1rex.blackbox.data.local.GpsSampleEntity
 import pl.st1rex.blackbox.data.local.TripEntity
@@ -12,14 +13,6 @@ import pl.st1rex.blackbox.tracking.gps.GpsSample
 private const val INTERRUPTION = "recording_interrupted"
 private const val TRASH = "trip_trashed"
 private const val PAGE_SIZE = 512
-
-data class TripSnapshot(
-    val trip: TripEntity,
-    val samples: List<GpsSample>,
-    val events: List<EventEntity>,
-) {
-    val interrupted = events.any { it.type == INTERRUPTION }
-}
 
 class TripRepository internal constructor(private val database: BlackboxDatabase) {
     private val dao = database.trips()
@@ -114,9 +107,15 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
         }
     }
 
-    /** Reads the session and both child collections from the same database snapshot. */
-    suspend fun read(id: UUID): TripSnapshot? = database.withTransaction {
-        val trip = dao.trip(id)?.takeIf { it.endedAtUtcMs != null } ?: return@withTransaction null
-        TripSnapshot(trip, dao.samples(id).map { it.sample }, dao.events(id))
+    /** Reads closed session metadata without retaining its raw fixes. */
+    suspend fun read(id: UUID): CompletedTrip? = database.withTransaction {
+        val trip = dao.trip(id) ?: return@withTransaction null
+        val end = trip.endedAtUtcMs ?: return@withTransaction null
+        val events = dao.events(id)
+        CompletedTrip(id, trip.startedAtUtcMs, end, events.any { it.type == INTERRUPTION }, events.any { it.type == TRASH })
     }
+
+    /** Retrieves a single expandable page of original measurements. */
+    suspend fun rawPage(id: UUID, after: Long): List<GpsSample> =
+        dao.samplePage(id, after, PAGE_SIZE).map { it.sample }
 }

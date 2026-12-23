@@ -14,10 +14,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
-import pl.st1rex.blackbox.tracking.GpsRate
 import pl.st1rex.blackbox.tracking.RecorderConfig
 
 sealed interface GpsReading {
@@ -28,7 +26,7 @@ sealed interface GpsReading {
     data class Fix(val sample: GpsSample, val history: List<SpeedPoint>, val measuredHz: Double?) : GpsReading
 }
 
-class GpsSource(private val context: Context, private val rate: StateFlow<GpsRate>) {
+class GpsSource(private val context: Context) {
     /** Runs a screen-bound preview only when the recorder does not own GPS. */
     val readings: Flow<GpsReading> = callbackFlow {
         val subscription = subscribe(this, onReading = { trySend(it) })
@@ -92,7 +90,7 @@ class GpsSource(private val context: Context, private val rate: StateFlow<GpsRat
         try {
             manager.requestLocationUpdates(
                 RecorderConfig.PROVIDER,
-                rate.value.intervalMs,
+                RecorderConfig.SAMPLE_INTERVAL_MS,
                 0f,
                 listener,
                 Looper.getMainLooper(),

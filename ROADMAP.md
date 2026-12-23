@@ -7,11 +7,13 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 15/27 etapów ukończonych. W fazie v0.4 gotowe są statystyki, pulpit i historia przejazdów.
+- **Postęp** — 16/27 etapów ukończonych. Zakończono implementację v0.4 — historia i wizualizacja.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
-- **Weryfikacja etapu 15** — Gradle offline `:app:processDebugResources` i `:app:compileDebugKotlin`
-  wraz z KSP zakończone powodzeniem. Sprawdzono diff, importy i użycia zmienionych funkcji.
-  Nie uruchamiano aplikacji, testów ani migracji. Historia, kosz, pulpit i tryb 4 Hz wymagają weryfikacji na telefonie.
+- **Weryfikacja etapu 16** — kompilacja Kotlin, KSP, przetworzenie zasobów, scalanie
+  plików assets i bibliotek natywnych. Sprawdzono diff, importy, JSON stylu, brak
+  uprawnienia INTERNET w scalonym manifeście oraz archiwum Polski przez `pmtiles verify`.
+  Nie uruchamiano aplikacji, testów ani migracji. Import, mapa, wykresy, historia,
+  kosz i pulpit wymagają weryfikacji na telefonie.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
@@ -21,15 +23,14 @@ Wersja 1.0 nie wysyła danych do domu.
   Diagnostyka pokazuje stan sesji, satelity GNSS, ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas, dystans, zapisane próbki, zasilanie i wykres ostatniej minuty.
-  Ustawienia zapamiętują częstotliwość GPS (domyślnie 1 Hz, opcjonalnie 4 Hz). Historia udostępnia zakończone
+  GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
-  Szczegóły pokazują statystyki i surowe pomiary z oznaczeniami przerw.
+  Szczegóły pokazują mapę, statystyki, wykresy, postoje i surowe pomiary z oznaczeniami przerw.
   Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 16, szczegóły i mapa offline. Ustalić źródło oraz obszar
-  lokalnego podkładu, zapewnić też podgląd trasy bez podkładu.
+- **Następny krok** — etap 17, diagnostyka, ustawienia, lokalny eksport GPX/CSV i kopia danych.
 
 ### Urządzenie do testów
 
@@ -51,8 +52,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
-| Przydatność 4 Hz na A56 | Porównać zmierzoną częstotliwość, reakcję na przyspieszenie, dystans, pobór energii i przyrost bazy z 1 Hz |
-| Źródło i obszar map offline | Rozmiar danych i sposób instalacji podkładu w etapie 16 |
+| Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
 
 ### Jak aktualizować ten dokument
 
@@ -98,7 +98,9 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 
 | Pakiet | Odpowiedzialność |
 | --- | --- |
-| `tracking` | `RecorderConfig` określa dostawcę, limity czasu i progi zasobów. `GpsRate` określa interwał GPS. |
+| `tracking` | `RecorderConfig` określa dostawcę, interwał, limity czasu i progi zasobów. |
+| `data/maps` | Import, sprawdzenie nagłówka i metadanych oraz wymiana lokalnego archiwum PMTiles. |
+| `domain/analysis` | Przygotowanie przebiegu trasy i postojów na podstawie tych samych odcinków co statystyki. |
 | `tracking/resources` | Stan baterii i miejsca na dane oraz warunki zatrzymania zapisu. |
 | `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
 | `tracking/recording` | Sterowanie rejestracją, usługa pierwszoplanowa i powiadomienia. |
@@ -153,13 +155,13 @@ wyłączenie GPS i powrót z ustawień baterii.
 
 ### 06. Pomiary GPS
 
-- [x] Odbierać pozycję offline z konfigurowalną częstotliwością oraz wykrywać utratę i powrót sygnału.
+- [x] Odbierać pozycję offline z częstotliwością 1 Hz oraz wykrywać utratę i powrót sygnału.
 - [x] Zbierać czas UTC i monotoniczny, współrzędne, wysokość, prędkość, kierunek
   oraz dostępne informacje o dokładności pomiarów.
 
 Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Poza rejestracją pomiary są aktywne tylko
 na pulpicie poza demo oraz w diagnostyce, gdy aplikacja jest w stanie RESUMED.
-`GpsRate` ustala żądany interwał (domyślnie 1 s, eksperymentalnie 250 ms).
+`RecorderConfig.SAMPLE_INTERVAL_MS` ustala żądany interwał na 1 s.
 Po 5 s od ostatniej pozycji podgląd zgłasza utratę sygnału i ukrywa nieaktualne
 odczyty. Pierwszą pozycję poprzedza stan oczekiwania. Czas świeżości jest liczony
 zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a usługa przekazuje
@@ -209,7 +211,7 @@ zatrzymanie z powiadomienia, awaria zapisu i ponowne wejście po przerwaniu proc
 Pulpit mierzy czas od rozpoczęcia sesji zegarem monotonicznym, również podczas
 oczekiwania na GPS. Licznik rośnie po zatwierdzeniu nowych próbek przez Room.
 Historia pobiera metadane zakończonych sesji od najnowszej. Szczegóły pobierają
-cały wybrany przejazd po UUID i wyświetlają pomiary w kolejności pozyskania.
+przejazd po UUID partiami i wyświetlają pomiary w kolejności pozyskania.
 Godziny sesji są lokalne, jej czas w historii wynika ze znaczników UTC początku
 i końca. Przy zmianie zegara systemowego może różnić się od licznika na żywo.
 Do sprawdzenia na urządzeniu pozostają powrót z tła, zgodność licznika z historią,
@@ -290,7 +292,7 @@ Pomiary zużycia energii pozostają w etapie 27.
 - [x] Obliczać dystans, czas całkowity, czas ruchu i postoju oraz średnią i maksymalną prędkość.
 - [x] Oznaczać przerwy i pomijać niewiarygodne pomiary w obliczeniach bez modyfikowania źródła.
 
-`TripDetailsScreen` po odczycie z Room wywołuje `TripStatisticsCalculator` na `Dispatchers.Default`.
+`TripDetailsViewModel` korzysta z `TripAnalyzer` i `TripStatisticsCalculator` na `Dispatchers.Default`.
 Wyniki są liczone przy otwarciu szczegółów. Schemat v1 i surowe próbki pozostają bez zmian.
 Dystans to suma odległości po powierzchni Ziemi między kolejnymi wiarygodnymi pozycjami
 w ruchu. Średnia obejmuje ruch i potwierdzony postój, druga średnia tylko ruch.
@@ -321,11 +323,11 @@ na postoju, skoki pozycji, utrata GPS, zmiana zegara i odzyskane sesje na A56.
 
 - [x] Podłączyć prędkościomierz, czas, dystans, wysokość, kierunek i wykres ostatnich prędkości.
 - [x] Pokazać stan sesji, jakość GPS, zapis próbek i zasilanie. Odróżnić brak pomiaru od prędkości zero.
-- [x] Dodać trwały wybór 1/4 Hz i diagnostykę rzeczywistej częstotliwości GPS.
+- [x] Dodać diagnostykę rzeczywistej częstotliwości GPS.
 
-`Recorder` zapisuje wybór w SharedPreferences poza aktywną sesją. Kolejny podgląd
-i nagrywanie korzystają z tej samej preferencji. Limit utraty GPS i próg przerwy
-w statystykach to 5 s w obu trybach. Diagnostyka pokazuje żądaną częstotliwość,
+Podgląd i nagrywanie korzystają wyłącznie z 1 Hz. Usunięto przełącznik i odczyt
+poprzednich preferencji. Limit utraty GPS i próg przerwy w statystykach to 5 s.
+Diagnostyka pokazuje żądaną częstotliwość,
 średnią ze znaczników monotonicznych pozycji z ostatnich 5 s oraz wiek pozycji.
 Telefon może dostarczać mniej pomiarów, niż zażądano.
 
@@ -336,12 +338,11 @@ dopiero historia po uporządkowaniu pomiarów. Schemat v1 bez zmian.
 
 `DashboardViewModel` łączy postęp, zasilanie i zegar podczas wyświetlania pulpitu.
 Cyfry prędkości są aktualizowane po otrzymaniu pozycji bez czekania na bazę,
-animacja tarczy trwa 150 ms. `SpeedHistory` utrzymuje do 256 punktów z ostatniej
+animacja tarczy trwa 150 ms. `SpeedHistory` utrzymuje do 64 punktów z ostatniej
 minuty w ramach nasłuchu GPS. Wykres pomija luki i brakujące prędkości.
 
-Na A56 sprawdzić trwałość ustawienia, blokadę zmiany podczas zapisu, oba tryby
-GPS, utratę sygnału, zero i brak prędkości, demo, obrót, powrót z tła i zgodność
-dystansu z historią. Porównać zużycie baterii oraz rozmiar danych przy 1 i 4 Hz.
+Na A56 sprawdzić częstotliwość GPS, utratę sygnału, zero i brak prędkości,
+demo, obrót, powrót z tła i zgodność dystansu z historią.
 
 ### 15. Historia przejazdów
 
@@ -364,21 +365,39 @@ Kosz wyklucza przejazd z historii i podsumowań. Transakcja Room dodaje znacznik
 Aktywnej sesji ani demo nie można przenieść do kosza. Surowe dane pozostają
 na urządzeniu i w licznikach diagnostyki. Brak trwałego kasowania i zmian schematu v1.
 
-Na A56 sprawdzić długie trasy przy 4 Hz, zmianę dnia, filtry, zgodność kart ze
+Na A56 sprawdzić długie trasy, zmianę dnia, filtry, zgodność kart ze
 szczegółami, sesje przerwane i bez pozycji, anulowanie, ponowne otwarcie kosza
 po restarcie i przywrócenie przejazdu wraz z aktualizacją sum.
 
 ### 16. Szczegóły i mapa offline
 
-- [ ] Wyświetlić trasę z lokalnym podkładem oraz bez niego. Planowana biblioteka to MapLibre Native.
-- [ ] Zaznaczyć start, koniec, postoje i przerwy w danych. Kolorować odcinki według prędkości.
-- [ ] Dodać statystyki i wykresy prędkości oraz wysokości. Rozważyć Vico lub Compose Canvas.
+- [x] Wyświetlić trasę z lokalnym podkładem oraz bez niego w MapLibre Native.
+- [x] Zaznaczyć start, koniec, postoje i przerwy w danych. Kolorować odcinki według prędkości.
+- [x] Dodać statystyki i wykresy prędkości oraz wysokości w Compose Canvas.
+
+Mapa Polski to osobny plik `../polska-20261223.pmtiles` (2 087 994 746 bajtów,
+Protomaps 4.15.2, dane OpenStreetMap i Natural Earth, poziomy 0–14).
+Archiwum pozostaje poza Git i APK. Wycięto je narzędziem `pmtiles extract`
+z [wydania Protomaps](https://maps.protomaps.com/builds) z 23.12.2026
+z parametrami `--bbox=14.0,48.95,24.2,54.95 --maxzoom=14`.
+Ustawienia → Mapa offline → Importuj mapę kopiuje dokument do prywatnego katalogu.
+Przy wymianie zachowujemy starą mapę do walidacji nowej. Usuwanie dotyczy tylko kopii.
+Styl `assets/poland.json` używa lokalnych warstw wektorowych i glifów Noto Sans
+z [Protomaps](https://github.com/protomaps/basemaps-assets) z licencją OFL w assets.
+
+`TripDetailsViewModel` analizuje dane partiami po 512 próbek. Przechowuje punkty
+trasy i przygotowuje GeoJSON oraz uproszczone serie wykresów poza wątkiem UI.
+Surowe pomiary są pobierane stronami po rozwinięciu. MapLibre Native 12.3.1 rysuje
+trasę na ciemnym tle lub podkładzie, także w trybie pełnoekranowym.
+Na A56 sprawdzić import i wymianę, przerwany import, brak podkładu, etykiety,
+gesty, powrót z tła, obrót, postoje, przerwy, trasę bez pozycji i z jedną pozycją,
+zużycie pamięci i stronicowanie na długim przejeździe.
 
 ## v0.5 — Obsługa urządzenia
 
 ### 17. Diagnostyka, ustawienia i eksport
 
-- [ ] Rozszerzyć ustawienia rejestracji poza wybór częstotliwości GPS i uzupełnić diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
+- [ ] Rozszerzyć ustawienia rejestracji i uzupełnić diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
 - [ ] Umożliwić lokalny eksport GPX i CSV oraz utworzenie spójnej kopii danych.
 
 ## v0.6 — Sprint UI/UX BLACKBOX

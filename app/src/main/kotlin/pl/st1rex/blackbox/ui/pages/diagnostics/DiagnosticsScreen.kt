@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.local.StorageCounts
-import pl.st1rex.blackbox.tracking.GpsRate
 import pl.st1rex.blackbox.tracking.gps.GnssReport
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
@@ -31,7 +30,6 @@ import pl.st1rex.blackbox.ui.components.ScreenContent
 fun DiagnosticsScreen(
     status: GpsStatus,
     reading: GpsReading?,
-    rate: GpsRate,
     satellites: Flow<GnssReport>,
     recording: RecordingState,
     resources: DeviceResources?,
@@ -49,7 +47,7 @@ fun DiagnosticsScreen(
         val measured = hz?.let { stringResource(R.string.gps_hz, it) } ?: "—"
         InfoCard(
             stringResource(R.string.gps_source),
-            stringResource(R.string.gps_frequency, rate.hz, measured) + "\n" + stringResource(R.string.gps_note),
+            stringResource(R.string.gps_frequency, measured) + "\n" + stringResource(R.string.gps_note),
         ) {
             GpsIndicator(status)
             GpsReadingLabel(reading)

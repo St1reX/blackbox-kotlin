@@ -12,15 +12,16 @@ class TripStatisticsCalculator(
     private val endUtcMs: Long,
     private val interrupted: Boolean,
     collectGapMarkers: Boolean,
+    onStop: ((Long, Long) -> Unit)? = null,
 ) {
-    private val totals = TripStatisticsAccumulator()
+    private val totals = TripStatisticsAccumulator(onStop)
     private val gaps = if (collectGapMarkers) mutableSetOf<Long>() else null
     private val duration = endUtcMs - startUtcMs
     private var first: GpsSample? = null
     private var inconsistent = duration < 0
 
-    /** Checks clock consistency against the same reference across page boundaries. */
-    fun add(sample: GpsSample) {
+    /** Checks the clock across pages and returns the accepted segment speed or null for a break. */
+    fun add(sample: GpsSample): Double? {
         val reference = first ?: sample.also { first = it }
         val offset = (sample.elapsedRealtimeNs - reference.elapsedRealtimeNs) / NS_PER_MS
         val utc = sample.timestampUtcMs
@@ -31,6 +32,7 @@ class TripStatisticsCalculator(
             inconsistent = true
         }
         if (totals.add(sample)) gaps?.add(sample.elapsedRealtimeNs)
+        return totals.segmentSpeedMps
     }
 
     /** Resolves pending motion once all samples have been consumed. */

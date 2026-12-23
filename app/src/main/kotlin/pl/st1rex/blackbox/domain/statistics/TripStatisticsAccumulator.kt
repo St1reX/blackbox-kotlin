@@ -44,12 +44,12 @@ private fun segmentBetween(a: GpsSample, b: GpsSample, elapsedNs: Long): Segment
 }
 
 /** Checks geographic bounds and any reported horizontal uncertainty. */
-private fun GpsSample.validPosition(): Boolean =
+internal fun GpsSample.validPosition(): Boolean =
     latitudeDegrees in -90.0..90.0 && longitudeDegrees in -180.0..180.0 &&
         (horizontalAccuracyMeters == null || horizontalAccuracyMeters.toDouble() in 0.0..Limits.MAX_POSITION_ERROR_METERS)
 
 /** Keeps a measured zero distinct from a missing or inaccurate speed. */
-private fun GpsSample.validSpeed(): Double? {
+internal fun GpsSample.validSpeed(): Double? {
     if (speedAccuracyMps != null && speedAccuracyMps.toDouble() !in 0.0..Limits.MAX_SPEED_ERROR_MPS) return null
     return speedMps?.toDouble()?.takeIf { it in 0.0..Limits.MAX_SPEED_MPS }
 }
@@ -67,9 +67,12 @@ private fun distanceMeters(a: GpsSample, b: GpsSample): Double {
 private enum class Motion { UNKNOWN, MOVING, STOPPED }
 
 /** Tracks hysteresis and delays assigning low-speed intervals until a stop is confirmed. */
-class TripStatisticsAccumulator {
+class TripStatisticsAccumulator(private val onStop: ((Long, Long) -> Unit)? = null) {
     private var previous: GpsSample? = null
     private var inGap = false
+    internal var segmentSpeedMps: Double? = null
+        private set
+    private var stopStart: Long? = null
     private var motion = Motion.UNKNOWN
     private var pendingNs = 0L
     private var pendingMeters = 0.0
@@ -83,16 +86,35 @@ class TripStatisticsAccumulator {
 
     /** Consumes ordered fixes once and returns true only at the start of a new gap. */
     fun add(sample: GpsSample): Boolean {
+        segmentSpeedMps = null
         val last = previous
         if (last != null && sample.elapsedRealtimeNs <= last.elapsedRealtimeNs) return false
         previous = sample
         if (last == null) return false
         val elapsed = sample.elapsedRealtimeNs - last.elapsedRealtimeNs
         val segment = segmentBetween(last, sample, elapsed)
+        segmentSpeedMps = segment?.speedMps
         val newGap = segment == null && !inGap
         inGap = segment == null
-        if (segment == null) breakContinuity() else record(elapsed, segment)
+        if (segment == null) {
+            endStop(last.elapsedRealtimeNs)
+            breakContinuity()
+        } else {
+            val before = motion
+            val pending = pendingNs
+            record(elapsed, segment)
+            if (before != Motion.STOPPED && motion == Motion.STOPPED) {
+                stopStart = last.elapsedRealtimeNs - pending
+            }
+            if (before == Motion.STOPPED && motion != Motion.STOPPED) endStop(last.elapsedRealtimeNs)
+        }
         return newGap
+    }
+
+    /** Reports the full stationary interval including its confirmation period. */
+    private fun endStop(end: Long) {
+        stopStart?.let { onStop?.invoke(it, end) }
+        stopStart = null
     }
 
     /** Keeps brief slowdowns in the preceding motion state before a gap. */
@@ -139,6 +161,7 @@ class TripStatisticsAccumulator {
 
     /** Computes averages over classified time only, including stops in the overall average. */
     internal fun finish(duration: Long?, gaps: Set<Long>, inconsistent: Boolean): TripStatistics {
+        previous?.let { endStop(it.elapsedRealtimeNs) }
         finishPending()
         val observedNs = movingNs + stoppedNs
         val observed = observedNs > 0

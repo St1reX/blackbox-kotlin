@@ -69,10 +69,6 @@ internal interface TripDao {
     @Query("SELECT * FROM gps_samples WHERE tripId = :id AND elapsedRealtimeNs = :elapsedNs")
     suspend fun sample(id: UUID, elapsedNs: Long): GpsSampleEntity?
 
-    /** Reads raw fixes in acquisition order regardless of wall clock corrections. */
-    @Query("SELECT * FROM gps_samples WHERE tripId = :id ORDER BY elapsedRealtimeNs")
-    suspend fun samples(id: UUID): List<GpsSampleEntity>
-
     /** Streams a closed trip in bounded pages using its composite primary key. */
     @Query(
         """SELECT * FROM gps_samples WHERE tripId = :id AND elapsedRealtimeNs > :afterNs

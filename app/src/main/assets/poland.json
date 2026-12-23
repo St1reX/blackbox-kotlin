@@ -1,0 +1,43 @@
+{
+  "version": 8,
+  "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "base": { "type": "vector", "url": "pmtiles://file://ARCHIVE_PATH" }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#151b23" } },
+    {
+      "id": "green", "source": "base", "source-layer": "landuse", "type": "fill",
+      "filter": ["in", "kind", "forest", "wood", "park", "grass", "nature_reserve"],
+      "paint": { "fill-color": "#1c342f" }
+    },
+    {
+      "id": "water", "source": "base", "source-layer": "water", "type": "fill",
+      "paint": { "fill-color": "#153955" }
+    },
+    {
+      "id": "blocks", "source": "base", "source-layer": "buildings", "type": "fill", "minzoom": 13,
+      "paint": { "fill-color": "#2d3642" }
+    },
+    {
+      "id": "roads", "source": "base", "source-layer": "roads", "type": "line",
+      "paint": {
+        "line-color": ["match", ["get", "kind"], "highway", "#9d9480", "major_road", "#738296", "#475568"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.6, 17, 7]
+      }
+    },
+    {
+      "id": "streets", "source": "base", "source-layer": "roads", "type": "symbol", "minzoom": 14,
+      "layout": { "symbol-placement": "line", "text-font": ["NotoSans"], "text-field": "{name}", "text-size": 11 },
+      "paint": { "text-color": "#c3cbda", "text-halo-color": "#11151b", "text-halo-width": 1.5 }
+    },
+    {
+      "id": "towns", "source": "base", "source-layer": "places", "type": "symbol",
+      "layout": {
+        "text-font": ["NotoSans"], "text-field": ["coalesce", ["get", "name:pl"], ["get", "name"]],
+        "text-size": 13, "text-padding": 5
+      },
+      "paint": { "text-color": "#f4f6f8", "text-halo-color": "#11151b", "text-halo-width": 1.5 }
+    }
+  ]
+}

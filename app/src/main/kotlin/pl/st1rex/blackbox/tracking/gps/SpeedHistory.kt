@@ -31,6 +31,6 @@ internal class SpeedHistory {
 
     companion object {
         const val WINDOW_NS = 60_000_000_000L
-        private const val MAX_POINTS = 256
+        private const val MAX_POINTS = 64
     }
 }

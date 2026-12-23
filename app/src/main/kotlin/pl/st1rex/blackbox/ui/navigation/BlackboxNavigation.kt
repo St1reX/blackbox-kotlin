@@ -137,16 +137,12 @@ fun BlackboxNavigation(
             }
             composable(Tab.DIAGNOSTICS.name) {
                 val resources by recorder.resources.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-                val rate by recorder.gpsRate.collectAsStateWithLifecycle()
-                DiagnosticsScreen(status, reading, rate, satellites, recording, resources, app.trips.counts, openSetup)
+                DiagnosticsScreen(status, reading, satellites, recording, resources, app.trips.counts, openSetup)
             }
             composable(Tab.SETTINGS.name) {
-                val rate by recorder.gpsRate.collectAsStateWithLifecycle()
                 SettingsScreen(
                     demo = demo,
                     onToggleDemo = if (recording.active) null else toggleDemo,
-                    rate = rate,
-                    onRateChange = if (recording.active) null else recorder::setGpsRate,
                     onSetup = openSetup,
                 )
             }

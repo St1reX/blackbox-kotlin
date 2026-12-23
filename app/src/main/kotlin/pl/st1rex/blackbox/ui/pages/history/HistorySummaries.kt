@@ -25,7 +25,7 @@ internal class HistorySummaries(private val repository: TripRepository) {
             val calculator = TripStatisticsCalculator(
                 trip.startedAtUtcMs, trip.endedAtUtcMs, trip.interrupted, collectGapMarkers = false,
             )
-            repository.forEachSample(trip.id, calculator::add)
+            repository.forEachSample(trip.id) { calculator.add(it) }
             calculator.finish().also { cache.put(trip.id, it) }
         }
     }
