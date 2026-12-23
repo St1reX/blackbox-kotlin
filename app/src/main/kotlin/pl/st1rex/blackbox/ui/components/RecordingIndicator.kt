@@ -18,5 +18,5 @@ fun RecordingIndicator(state: RecordingState) {
         RecordingState.Stopping -> R.string.recording_stopping to colors.primary
         is RecordingState.Error -> state.reason.messageId() to colors.destructive
     }
-    StatusLight(stringResource(label), tint)
+    StatusLight(stringResource(label), tint, Symbol.RECORD)
 }

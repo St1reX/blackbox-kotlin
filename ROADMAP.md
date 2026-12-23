@@ -8,7 +8,7 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 19/27 etapów. W sprincie v0.6 zatwierdzono Satynę Motion
+- **Postęp** — 20/27 etapów. W sprincie v0.6 zatwierdzono Satynę Motion
   i wdrożono system projektowy na RikkaUI. Ekrany nadal mają układy z v0.5.
 - **Weryfikacja 18–19** — przegląd stanów i przepływów w kodzie, kompilacja
   `:app:compileDebugKotlin --offline` z KSP i zasobami, obliczenia kontrastu,
@@ -24,7 +24,7 @@ Wersja 1.0 nie wysyła danych do domu.
   kosz i pulpit wymagają weryfikacji na telefonie.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
-  BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
+  BLACKBOX na RikkaUI. Animacja znaku i napisu w nagłówku trwa 1640 ms.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
@@ -44,7 +44,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 20, ikonografia i start aplikacji bez blokowania sterowania.
+- **Następny krok** — etap 21, kokpit i wskaźniki telemetryczne.
 
 ### Urządzenie do testów
 
@@ -64,7 +64,6 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Zasilanie stałe czy po zapłonie | Zużycie energii i ostrzeżenia o niskim poziomie baterii |
 | Weryfikacja progów 3% i 50 MiB na urządzeniu docelowym | Rezerwa energii i miejsca potrzebna do zakończenia zapisu |
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
-| Udostępnienie potwierdzonego postoju na żywo | Przed etapem 21 uzgodnić przekazanie klasyfikacji z istniejącego akumulatora. Samo 0 km/h nie potwierdza postoju. |
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
 | Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
@@ -564,10 +563,21 @@ czytelność w słońcu i nocą, blokady, pojedyncze punkty, luki GPS oraz odczy
 
 ### 20. Ikonografia i start aplikacji
 
-- [ ] Przygotować autorskie ikony nawigacji, telemetrii i stanów oraz ikonę aplikacji.
-- [ ] Dopracować animację BLACKBOX i przejście do pierwszego ekranu bez opóźniania dostępu do sterowania sesją.
+- [x] Przygotować autorskie ikony nawigacji, telemetrii i stanów oraz ikonę aplikacji.
+- [x] Dopracować animację BLACKBOX i przejście do pierwszego ekranu bez opóźniania dostępu do sterowania sesją.
+
+Znak „Podpis” występuje w ikonie adaptacyjnej, powiadomieniu i nagłówku.
+Ikony „Pętla” korzystają ze wspólnej siatki 24 × 24. Nawigacja dostępna jest od
+pierwszej klatki. Odsłonięcie znaku i napisu trwa 1640 ms (2 × 820 ms makiety)
+przy standardowej skali animacji. Podczas aktywnej sesji znak wyświetla się od razu.
+Sprawdzono kompilację Kotlin, KSP, zasoby, manifest, diff i odwołania.
+Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić maski ikon,
+powiadomienie, obrót, zimny start, wyłączone animacje i powrót podczas zapisu.
 
 ### 21. Kokpit i wskaźniki telemetryczne
+
+Uzgodniono przekazanie istniejącego wyniku klasyfikacji postoju przez
+`SessionProgress` bez zmiany algorytmu, zapisu ani schematu bazy.
 
 - [ ] Zbudować zegary, skale i wskaźniki w Compose Canvas. Zachować czytelność przy zmianie liczby cyfr.
 - [ ] Wyróżnić START/STOP i stan zapisu. Pokazać brak sygnału również tekstem i odróżnić go od postoju.

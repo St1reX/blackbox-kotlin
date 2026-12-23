@@ -47,12 +47,13 @@ fun InstrumentCard(modifier: Modifier = Modifier, content: @Composable ColumnSco
 
 /** Pairs each indicator light with a readable status label. */
 @Composable
-fun StatusLight(label: String, tint: Color) {
+fun StatusLight(label: String, tint: Color, symbol: Symbol? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm),
     ) {
-        Box(Modifier.size(8.dp).background(tint, CircleShape))
+        if (symbol == null) Box(Modifier.size(8.dp).background(tint, CircleShape))
+        else InstrumentIcon(symbol, tint)
         BasicText(label, style = RikkaTheme.typography.small.copy(color = tint))
     }
 }

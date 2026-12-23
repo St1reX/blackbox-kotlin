@@ -11,8 +11,8 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 fun GpsIndicator(status: GpsStatus) {
     val colors = RikkaTheme.colors
     when (status) {
-        GpsStatus.CHECKING -> StatusLight(stringResource(R.string.gps_checking), colors.onMuted)
-        GpsStatus.ENABLED -> StatusLight(stringResource(R.string.gps_enabled), colors.success)
-        GpsStatus.DISABLED -> StatusLight(stringResource(R.string.gps_disabled), colors.warning)
+        GpsStatus.CHECKING -> StatusLight(stringResource(R.string.gps_checking), colors.onMuted, Symbol.GPS)
+        GpsStatus.ENABLED -> StatusLight(stringResource(R.string.gps_enabled), colors.success, Symbol.GPS)
+        GpsStatus.DISABLED -> StatusLight(stringResource(R.string.gps_disabled), colors.warning, Symbol.GPS)
     }
 }

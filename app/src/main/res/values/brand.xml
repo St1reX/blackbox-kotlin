@@ -1,0 +1,5 @@
+<resources>
+    <color name="brand_background">#09090F</color>
+    <string name="signature_stem" translatable="false">M43 22Q47 15 53 21Q56 24 52 33C43 53 37 78 32 91Q30 96 24 91Q19 87 22 77Q29 48 43 22Z</string>
+    <string name="signature_loops" translatable="false">M15 40Q9 35 17 28C36 11 71 1 81 15Q93 30 63 48C82 46 95 59 80 74Q65 89 36 90L38 81Q59 77 70 66Q79 55 54 59L41 62Q35 59 42 51Q76 31 71 21Q64 14 26 39Q19 44 15 40Z</string>
+</resources>

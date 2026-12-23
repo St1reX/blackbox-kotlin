@@ -1,5 +1,6 @@
 package pl.st1rex.blackbox.ui.theme
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import zed.rainxch.rikkaui.foundation.RikkaPalettes
@@ -36,7 +37,9 @@ internal val blackboxColors = RikkaPalettes.ZincDark.copy(
     onInverseSurface = night,
 )
 
-internal val dialGradient = Brush.horizontalGradient(listOf(iris, amethyst, Color(0xFFE2D6FF)))
+private val spectrum = listOf(iris, amethyst, Color(0xFFE2D6FF))
+internal val dialGradient = Brush.horizontalGradient(spectrum)
+internal val signatureGradient = Brush.linearGradient(spectrum, Offset(0f, 100f), Offset(100f, 0f))
 internal val chartGradient = Brush.verticalGradient(
     0f to amethyst.copy(alpha = 0.38f),
     0.5f to iris.copy(alpha = 0.17f),

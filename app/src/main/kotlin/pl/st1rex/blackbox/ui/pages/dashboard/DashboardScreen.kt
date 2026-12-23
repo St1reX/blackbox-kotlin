@@ -44,6 +44,7 @@ import pl.st1rex.blackbox.ui.components.TrendChart
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.powerLabel
+import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro
 import pl.st1rex.blackbox.ui.demo.DemoTrip
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -69,13 +70,13 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(gap.lg, Alignment.CenterVertically),
     ) {
         val panel = Modifier.widthIn(max = 520.dp).fillMaxWidth()
-        DashboardHeader(status, panel)
+        DashboardHeader(status, panel, recording.active)
         if (demo) {
             BasicText(stringResource(R.string.demo), style = RikkaTheme.typography.muted.copy(color = colors.primary))
             SpeedReading(DemoTrip.speedKmh)
             TripMetrics(DemoTrip.distance, DemoTrip.duration, panel)
             InstrumentCard(panel) {
-                MetricLabel(Symbol.PULSE, stringResource(R.string.speed_window))
+                MetricLabel(Symbol.CHART, stringResource(R.string.speed_window))
                 TrendChart(DemoTrip.trend)
             }
         } else {
@@ -118,7 +119,7 @@ private fun LiveTelemetry(reading: GpsReading?, live: DashboardUiState, panel: M
         panel,
     )
     InstrumentCard(panel) {
-        MetricLabel(Symbol.PULSE, stringResource(R.string.speed_window))
+        MetricLabel(Symbol.CHART, stringResource(R.string.speed_window))
         SpeedHistoryChart(points, live.nowMs)
     }
     InstrumentCard(panel) {
@@ -147,21 +148,14 @@ private fun bearingLabel(sample: GpsSample?): String {
 
 /** Shows the device GPS setting even when demo readings are selected. */
 @Composable
-private fun DashboardHeader(status: GpsStatus, modifier: Modifier) {
-    val colors = RikkaTheme.colors
+private fun DashboardHeader(status: GpsStatus, modifier: Modifier, active: Boolean) {
     val gap = RikkaTheme.spacing
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(gap.sm),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap.sm)) {
-            InstrumentIcon(Symbol.BRAND)
-            BasicText(
-                stringResource(R.string.app_name),
-                style = RikkaTheme.typography.h3.copy(color = colors.onBackground),
-            )
-        }
+        LaunchIntro(active)
         Box(Modifier.padding(vertical = gap.xs)) {
             GpsIndicator(status)
         }

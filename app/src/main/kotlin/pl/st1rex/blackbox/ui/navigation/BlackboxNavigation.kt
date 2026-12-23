@@ -55,8 +55,8 @@ import pl.st1rex.blackbox.ui.pages.tripdetails.TripDetailsScreen
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 private enum class Tab(val title: Int, val icon: Symbol) {
-    DASHBOARD(R.string.dashboard, Symbol.BRAND),
-    HISTORY(R.string.history, Symbol.ROUTE),
+    DASHBOARD(R.string.dashboard, Symbol.DIAL),
+    HISTORY(R.string.history, Symbol.HISTORY),
     DIAGNOSTICS(R.string.diagnostics, Symbol.PULSE),
     SETTINGS(R.string.settings, Symbol.SLIDERS),
 }
