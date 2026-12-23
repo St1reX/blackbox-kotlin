@@ -8,8 +8,11 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 21/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
-  ikonografię, animację startową, adaptacyjny kokpit i pływający pasek zakładek.
+- **Postęp** — 22/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
+  ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek
+  oraz nowy widok historii i szczegółów przejazdu.
+- **Weryfikacja 22** — kompilacja Kotlin offline, KSP, zasoby i manifest,
+  przegląd diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
 - **Weryfikacja 20–21** — kompilacja Kotlin, KSP, przetwarzanie zasobów i manifestu,
   kontrola diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
   Zachowanie i wygląd na telefonie pozostają do sprawdzenia.
@@ -47,7 +50,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 22, historia i podsumowanie przejazdu.
+- **Następny krok** — etap 23, interaktywne wykresy i mapa offline.
 
 ### Urządzenie do testów
 
@@ -619,8 +622,21 @@ demo, obrót, duży tekst, odczyt przez TalkBack i zachowanie na krótkich ekran
 
 ### 22. Historia i podsumowanie przejazdu
 
-- [ ] Dopracować przegląd dni, filtry, karty przejazdów i hierarchię statystyk w szczegółach.
-- [ ] Wyróżnić niepełne sesje i przerwy w danych. Zachować pozycję listy po powrocie ze szczegółów.
+- [x] Dopracować przegląd dni, filtry, karty przejazdów i hierarchię statystyk w szczegółach.
+- [x] Wyróżnić niepełne sesje i przerwy w danych. Zachować pozycję listy po powrocie ze szczegółów.
+
+Połączono dziennik A z poziomym kalendarzem B. Domyślnie wybrany jest najnowszy
+dzień z przejazdem. Nagłówek pozwala wybrać miesiąc i pokazuje liczbę dni z trasami.
+Kafelki zawierają tylko skrót dnia tygodnia i numer dnia. Zmiana miesiąca wybiera
+jego najnowszy dzień z trasą, a usunięcie ostatniej trasy z dnia przenosi wybór
+na najbliższy dostępny dzień. Te same zasady obowiązują w koszu. Animowany
+pasek pokazuje udział przejazdów w zmierzonym dystansie dnia. Niepełne sumy mają
+ostrzeżenie. Historia zlicza luki GPS bez przechowywania ich znaczników czasu.
+W szczegółach mapa poprzedza statystyki i wykresy. Opcje mapy można rozwinąć.
+
+Do sprawdzenia na A56 pozostają czytelność przy większej czcionce, animacje,
+powrót na przewiniętą listę, filtry w koszu oraz przejazdy przerwane i z lukami GPS.
+Po sprawdzeniu ocenić, czy zachować domyślny wybór najnowszego dnia.
 
 ### 23. Interaktywne wykresy i mapa offline
 

@@ -37,9 +37,9 @@ internal val blackboxColors = RikkaPalettes.ZincDark.copy(
     onInverseSurface = night,
 )
 
-private val spectrum = listOf(iris, amethyst, Color(0xFFE2D6FF))
-internal val dialGradient = Brush.horizontalGradient(spectrum)
-internal val signatureGradient = Brush.linearGradient(spectrum, Offset(0f, 100f), Offset(100f, 0f))
+internal val instrumentSpectrum = listOf(iris, amethyst, Color(0xFFE2D6FF))
+internal val dialGradient = Brush.horizontalGradient(instrumentSpectrum)
+internal val signatureGradient = Brush.linearGradient(instrumentSpectrum, Offset(0f, 100f), Offset(100f, 0f))
 internal val chartGradient = Brush.verticalGradient(
     0f to amethyst.copy(alpha = 0.38f),
     0.5f to iris.copy(alpha = 0.17f),

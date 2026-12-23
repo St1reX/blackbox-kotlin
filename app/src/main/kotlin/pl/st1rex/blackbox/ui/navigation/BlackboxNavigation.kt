@@ -1,5 +1,10 @@
 package pl.st1rex.blackbox.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +138,11 @@ fun BlackboxNavigation(
             composable(DEMO_DETAILS) {
                 DemoTripScreen { controller.navigateUp() }
             }
-            composable(TRIP_DETAILS) { destination ->
+            composable(
+                TRIP_DETAILS,
+                enterTransition = { fadeIn(tween(190)) + slideInHorizontally(tween(240)) { it / 12 } },
+                popExitTransition = { fadeOut(tween(150)) + slideOutHorizontally(tween(190)) { it / 12 } },
+            ) { destination ->
                 val id = UUID.fromString(destination.arguments?.getString("tripId"))
                 TripDetailsScreen(id, app.trips) { controller.navigateUp() }
             }

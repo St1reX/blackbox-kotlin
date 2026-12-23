@@ -1,5 +1,6 @@
 package pl.st1rex.blackbox.ui.pages.tripdetails
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -17,18 +18,15 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.TripRepository
-import pl.st1rex.blackbox.domain.statistics.TripStatistics
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.StatusLight
+import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripList
-import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.formatTripTime
-import pl.st1rex.blackbox.ui.components.speedLabel
-import pl.st1rex.blackbox.ui.components.tripDurationLabel
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Shows the route and analysis before optionally loading individual GPS pages. */
@@ -53,10 +51,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         }
     }
     val details = result?.getOrNull()
-    TripList(stringResource(R.string.trip_details)) {
-        item {
-            ActionButton(stringResource(R.string.return_history), onBack, Modifier.fillMaxWidth())
-        }
+    TripList(stringResource(R.string.trip_details), onBack = onBack) {
         if (details == null) {
             item {
                 val message = when {
@@ -71,18 +66,27 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         val trip = details.trip
         val analysis = details.analysis
         val statistics = analysis.statistics
+        if (statistics.gapMarkersNs.isNotEmpty()) {
+            item {
+                StatusLight(
+                    stringResource(R.string.trip_gaps, statistics.gapMarkersNs.size),
+                    RikkaTheme.colors.warning,
+                    Symbol.ALERT,
+                )
+            }
+        }
         if (trip.interrupted) {
-            item { StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning) }
+            item { StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning, Symbol.ALERT) }
         }
         if (statistics.inconsistentClock) {
-            item { StatusLight(stringResource(R.string.trip_clock_warning), RikkaTheme.colors.warning) }
+            item { StatusLight(stringResource(R.string.trip_clock_warning), RikkaTheme.colors.warning, Symbol.ALERT) }
         }
         item {
             val start = trip.startedAtUtcMs
             val end = trip.endedAtUtcMs
-            InfoCard(
-                tripDurationLabel(statistics.durationMs, trip.interrupted),
+            BasicText(
                 when {
+                    statistics.inconsistentClock -> stringResource(R.string.trip_clock_start, formatTripTime(start))
                     !trip.interrupted -> stringResource(R.string.trip_times, formatTripTime(start), formatTripTime(end))
                     analysis.lastUtcMs == null -> stringResource(R.string.trip_start_only, formatTripTime(start))
                     else -> stringResource(
@@ -91,6 +95,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
                         formatTripTime(analysis.lastUtcMs),
                     )
                 },
+                style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.onMuted),
             )
         }
         if (analysis.points.isNotEmpty()) {
@@ -98,12 +103,13 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         } else {
             item { InfoCard(stringResource(R.string.map_title), stringResource(R.string.map_no_points)) }
         }
-        item { StatisticsCard(statistics) }
+        item(key = "summary") { TripOverview(statistics, trip.interrupted) }
         if (analysis.points.isNotEmpty()) {
             val span = (analysis.points.last().elapsedNs - analysis.points.first().elapsedNs) / 1_000_000L
             item { TripChart(details.speed, span, altitude = false) }
             item { TripChart(details.altitude, span, altitude = true) }
         }
+        item(key = "breakdown") { TripBreakdown(statistics) }
         if (analysis.sampleCount > 0) {
             item(key = "export") {
                 TripExportCard(model, analysis.points.isNotEmpty()) { format -> export(format, trip.startedAtUtcMs) }
@@ -158,24 +164,4 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
             GpsSampleCard(sample)
         }
     }
-}
-
-/** Formats calculated SI values only at the presentation boundary. */
-@Composable
-private fun StatisticsCard(statistics: TripStatistics) {
-    val metrics = stringResource(
-        R.string.trip_metrics,
-        distanceLabel(statistics.distanceMeters),
-        statistics.movingMs?.let(::formatDuration) ?: "—",
-        statistics.stoppedMs?.let(::formatDuration) ?: "—",
-        statistics.unknownMs?.let(::formatDuration) ?: "—",
-        statistics.gapMarkersNs.size,
-    )
-    val speeds = stringResource(
-        R.string.trip_speeds,
-        speedLabel(statistics.averageSpeedMps),
-        speedLabel(statistics.movingAverageSpeedMps),
-        speedLabel(statistics.maxSpeedMps),
-    )
-    InfoCard(stringResource(R.string.trip_statistics), "$metrics\n$speeds")
 }

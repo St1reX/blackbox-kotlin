@@ -1,17 +1,28 @@
 package pl.st1rex.blackbox.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
@@ -22,20 +33,60 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Composes only visible trip or sample cards and keeps the heading in the scroll area. */
 @Composable
-fun TripList(title: String, content: LazyListScope.() -> Unit) {
+fun TripList(
+    title: String,
+    state: LazyListState = rememberLazyListState(),
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
     val gap = RikkaTheme.spacing.lg
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = state,
             modifier = Modifier.widthIn(max = 552.dp).fillMaxSize(),
             contentPadding = PaddingValues(gap),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
-            item {
-                BasicText(title, style = RikkaTheme.typography.h2.copy(color = RikkaTheme.colors.onBackground))
+            item(key = "header") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (onBack != null) {
+                        TripIconButton(Symbol.BACK, stringResource(R.string.return_history), onBack)
+                    }
+                    BasicText(
+                        title,
+                        Modifier.weight(1f),
+                        style = RikkaTheme.typography.h2.copy(color = RikkaTheme.colors.onBackground),
+                    )
+                    actions()
+                }
             }
             content()
         }
     }
+}
+
+/** Leaves a full touch target around each secondary trip action. */
+@Composable
+internal fun TripIconButton(symbol: Symbol, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        InstrumentIcon(symbol, RikkaTheme.colors.onMuted)
+    }
+}
+
+/** Keeps secondary actions visually distinct from primary controls. */
+@Composable
+internal fun TripAction(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    BasicText(
+        label,
+        modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = RikkaTheme.spacing.md),
+        style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.primary),
+    )
 }
 
 private val dateTime = DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm:ss")

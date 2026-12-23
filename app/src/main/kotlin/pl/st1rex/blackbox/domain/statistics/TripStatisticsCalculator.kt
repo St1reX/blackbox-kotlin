@@ -20,6 +20,11 @@ class TripStatisticsCalculator(
     private var first: GpsSample? = null
     private var inconsistent = duration < 0
 
+    // History needs coverage information without retaining individual marker timestamps.
+    internal val hasSamples: Boolean get() = first != null
+    internal var gapCount: Int = 0
+        private set
+
     /** Checks the clock across pages and returns the accepted segment speed or null for a break. */
     fun add(sample: GpsSample): Double? {
         val reference = first ?: sample.also { first = it }
@@ -31,7 +36,10 @@ class TripStatisticsCalculator(
         ) {
             inconsistent = true
         }
-        if (totals.add(sample)) gaps?.add(sample.elapsedRealtimeNs)
+        if (totals.add(sample)) {
+            gapCount++
+            gaps?.add(sample.elapsedRealtimeNs)
+        }
         return totals.segmentSpeedMps
     }
 

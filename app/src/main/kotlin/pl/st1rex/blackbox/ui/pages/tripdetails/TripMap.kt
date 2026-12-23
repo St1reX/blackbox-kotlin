@@ -3,6 +3,8 @@ package pl.st1rex.blackbox.ui.pages.tripdetails
 import android.net.ConnectivityManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +52,7 @@ import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.maps.MapSource
 import pl.st1rex.blackbox.ui.components.ActionButton
-import pl.st1rex.blackbox.ui.components.InstrumentCard
+import pl.st1rex.blackbox.ui.components.TripAction
 import pl.st1rex.blackbox.ui.theme.blackboxColors
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -63,6 +65,7 @@ internal fun TripMap(route: MapRoute) {
     val selected = app.settings.state.collectAsStateWithLifecycle().value.mapSource
     val file by app.maps.archive.collectAsStateWithLifecycle()
     var full by rememberSaveable { mutableStateOf(false) }
+    var options by rememberSaveable { mutableStateOf(false) }
     var speed by rememberSaveable { mutableStateOf(false) }
     var background by rememberSaveable(selected) { mutableStateOf(true) }
     var failed by remember(selected) { mutableStateOf(false) }
@@ -104,12 +107,12 @@ internal fun TripMap(route: MapRoute) {
         },
     )
     if (style == null) {
-        Spacer(Modifier.height(260.dp))
+        Spacer(Modifier.height(240.dp))
         return
     }
     val online = source == MapSource.OPEN_FREE_MAP
     if (full) {
-        Spacer(Modifier.height(260.dp))
+        Spacer(Modifier.height(240.dp))
         Dialog(onDismissRequest = { full = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
                 MapSurface(route, style, speed, online, Modifier.fillMaxWidth().weight(1f)) { failed = true }
@@ -118,22 +121,28 @@ internal fun TripMap(route: MapRoute) {
             }
         }
     } else {
-        InstrumentCard(Modifier.fillMaxWidth()) {
-            MapSurface(route, style, speed, online, Modifier.fillMaxWidth().height(260.dp)) { failed = true }
-            BasicText(attribution, style = caption)
-            BasicText(stringResource(R.string.map_markers), style = caption)
-            if (speed) BasicText(stringResource(R.string.map_bands), style = caption)
-            ActionButton(stringResource(R.string.map_full), { full = true }, Modifier.fillMaxWidth())
-            val mode = if (speed) R.string.map_one_color else R.string.map_by_speed
-            ActionButton(stringResource(mode), { speed = !speed }, Modifier.fillMaxWidth())
+        Column(Modifier.fillMaxWidth()) {
+            MapSurface(route, style, speed, online, Modifier.fillMaxWidth().height(240.dp)) { failed = true }
+            BasicText(attribution, Modifier.padding(top = RikkaTheme.spacing.sm), style = caption)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TripAction(stringResource(R.string.map_full)) { full = true }
+                TripAction(stringResource(if (options) R.string.map_less else R.string.map_options)) { options = !options }
+            }
             if (failed && !offline) {
-                ActionButton(stringResource(R.string.map_retry), { failed = false }, Modifier.fillMaxWidth())
-            } else if (available) {
-                val toggle = if (background) R.string.map_hide else R.string.map_show
-                ActionButton(stringResource(toggle), {
-                    failed = false
-                    background = !background
-                }, Modifier.fillMaxWidth())
+                TripAction(stringResource(R.string.map_retry)) { failed = false }
+            }
+            if (options) {
+                BasicText(stringResource(R.string.map_markers), style = caption)
+                if (speed) BasicText(stringResource(R.string.map_bands), style = caption)
+                val mode = if (speed) R.string.map_one_color else R.string.map_by_speed
+                TripAction(stringResource(mode)) { speed = !speed }
+                if (available) {
+                    val toggle = if (background) R.string.map_hide else R.string.map_show
+                    TripAction(stringResource(toggle)) {
+                        failed = false
+                        background = !background
+                    }
+                }
             }
         }
     }
