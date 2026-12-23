@@ -14,8 +14,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.local.TripEntity
+import pl.st1rex.blackbox.tracking.recording.RecordingState
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.InfoCard
+import pl.st1rex.blackbox.ui.components.RecordingIndicator
 import pl.st1rex.blackbox.ui.components.TripList
 import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.formatTripTime
@@ -25,7 +27,8 @@ import pl.st1rex.blackbox.ui.demo.DemoTrip
 @Composable
 fun HistoryScreen(
     demo: Boolean,
-    onToggleDemo: (() -> Unit)?,
+    recording: RecordingState,
+    onToggleDemo: () -> Unit,
     completed: Flow<List<TripEntity>>,
     onOpenTrip: (UUID?) -> Unit,
 ) {
@@ -35,7 +38,7 @@ fun HistoryScreen(
     val result by results.collectAsStateWithLifecycle(initialValue = null)
     val trips = result?.getOrNull()
     TripList(stringResource(R.string.history)) {
-        if (onToggleDemo != null) {
+        if (!recording.active) {
             item {
                 ActionButton(
                     stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
@@ -44,7 +47,7 @@ fun HistoryScreen(
                 )
             }
         } else {
-            item { InfoCard(stringResource(R.string.recording), stringResource(R.string.recording_background)) }
+            item { RecordingIndicator(recording) }
         }
         when {
             demo -> item {

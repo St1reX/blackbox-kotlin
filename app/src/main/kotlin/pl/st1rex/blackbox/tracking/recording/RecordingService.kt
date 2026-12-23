@@ -26,7 +26,8 @@ class RecordingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val samples = Channel<GpsSample>(capacity = 64)
     private var subscription: Closeable? = null
-    private var outcome = RecordingState.IDLE
+    private var failure: RecordingError? = null
+    private var ownsSession = false
     private var stoppedAtUtcMs: Long? = null
 
     /** This service receives explicit commands and has no bound clients. */
@@ -35,8 +36,7 @@ class RecordingService : Service() {
     /** Never recreates a recording from an empty or replayed system intent. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when {
-            intent?.action == START && recorder.state.value == RecordingState.STARTING &&
-                subscription == null -> begin()
+            intent?.action == START && recorder.state.value == RecordingState.Starting && !ownsSession -> begin()
             intent?.action == STOP && subscription != null -> stopReceiving()
             !recorder.state.value.active -> stopSelf()
         }
@@ -45,7 +45,8 @@ class RecordingService : Service() {
 
     /** Promotes the service before opening Room or requesting the first fix. */
     private fun begin() {
-        outcome = RecordingState.INTERRUPTED
+        ownsSession = true
+        failure = RecordingError.INTERRUPTED
         try {
             ServiceCompat.startForeground(
                 this,
@@ -54,10 +55,10 @@ class RecordingService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
             )
         } catch (_: SecurityException) {
-            finishService(RecordingState.NEEDS_SETUP)
+            finishService(RecordingError.NEEDS_SETUP)
             return
         } catch (_: IllegalStateException) {
-            finishService(RecordingState.START_FAILED)
+            finishService(RecordingError.START_FAILED)
             return
         }
 
@@ -66,13 +67,13 @@ class RecordingService : Service() {
             onReading = { recorder.latest.value = it },
             onSample = { sample ->
                 if (samples.trySend(sample).isFailure) {
-                    outcome = RecordingState.WRITE_FAILED
+                    failure = RecordingError.WRITE_FAILED
                     stopReceiving()
                 }
             },
         )
         if (subscription == null) {
-            finishService(RecordingState.NEEDS_SETUP)
+            finishService(RecordingError.NEEDS_SETUP)
             return
         }
         scope.launch { recordTrip() }
@@ -88,23 +89,23 @@ class RecordingService : Service() {
             trips.closeInterruptedTrip()
             trips.start(id, started)
             recorder.report(progress)
-            if (subscription != null) recorder.update(RecordingState.RECORDING)
+            recorder.started(::stopReceiving)
             for (sample in samples) {
                 val inserted = trips.append(id, listOf(sample))
                 progress = progress.copy(savedSamples = progress.savedSamples + inserted)
                 recorder.report(progress)
             }
-            if (outcome == RecordingState.WRITE_FAILED) {
-                finishService(RecordingState.WRITE_FAILED)
+            if (failure == RecordingError.WRITE_FAILED) {
+                finishService(RecordingError.WRITE_FAILED)
                 return
             }
             trips.finish(id, checkNotNull(stoppedAtUtcMs))
-            finishService(RecordingState.IDLE)
+            finishService(null)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             // Keep the durable prefix and leave an interrupted trip available for recovery.
-            finishService(RecordingState.WRITE_FAILED)
+            finishService(RecordingError.WRITE_FAILED)
         }
     }
 
@@ -112,19 +113,19 @@ class RecordingService : Service() {
     private fun stopReceiving() {
         if (stoppedAtUtcMs != null) return
         stoppedAtUtcMs = System.currentTimeMillis()
-        recorder.update(RecordingState.STOPPING)
+        recorder.stopping()
         subscription?.close()
         subscription = null
         samples.close()
     }
 
     /** Retains the result until Android releases this instance. */
-    private fun finishService(result: RecordingState) {
-        outcome = result
+    private fun finishService(error: RecordingError?) {
+        failure = error
         stopReceiving()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
-        if (result == RecordingState.WRITE_FAILED) notification.reportWriteFailure()
+        if (error == RecordingError.WRITE_FAILED) notification.reportWriteFailure()
     }
 
     /** Releases GPS even if the system destroys the service outside the normal stop path. */
@@ -132,7 +133,7 @@ class RecordingService : Service() {
         subscription?.close()
         samples.close()
         scope.cancel()
-        recorder.update(outcome)
+        if (ownsSession) recorder.finished(failure)
         super.onDestroy()
     }
 

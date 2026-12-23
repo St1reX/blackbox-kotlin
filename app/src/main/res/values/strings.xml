@@ -93,4 +93,9 @@
     <string name="gnss_report_age">Raport satelitów · %1$d s temu</string>
     <string name="gnss_wait_time">Oczekiwanie na pozycję w diagnostyce · %1$d s</string>
     <string name="gnss_fix_age">Ostatnia pozycja · %1$.1f s temu</string>
+    <string name="recording_idle">Rejestracja wyłączona</string>
+    <string name="power_connected">Zasilanie zewnętrzne</string>
+    <string name="power_battery">Zasilanie z baterii</string>
+    <string name="power_unknown">Źródło zasilania nieznane</string>
+    <string name="space_available">Wolne miejsce · %1$s</string>
 </resources>

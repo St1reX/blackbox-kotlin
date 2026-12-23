@@ -100,14 +100,14 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satel
                 val progress by recorder.progress.collectAsStateWithLifecycle()
                 DashboardScreen(status, reading, demo, toggleDemo, recording, progress) {
                     when {
-                        recording == RecordingState.RECORDING -> recorder.stop()
+                        recording == RecordingState.Recording -> recorder.stop()
                         status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup()
                         else -> if (!demo) recorder.start()
                     }
                 }
             }
             composable(Tab.HISTORY.name) {
-                HistoryScreen(demo, if (recording.active) null else toggleDemo, app.trips.completedTrips) { id ->
+                HistoryScreen(demo, recording, toggleDemo, app.trips.completedTrips) { id ->
                     val route = if (id == null) DEMO_DETAILS else "history/trip/$id"
                     controller.navigate(route) { launchSingleTop = true }
                 }
@@ -120,7 +120,7 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satel
                 TripDetailsScreen(id, app.trips) { controller.navigateUp() }
             }
             composable(Tab.DIAGNOSTICS.name) {
-                DiagnosticsScreen(status, reading, satellites, app.trips.counts, openSetup)
+                DiagnosticsScreen(status, reading, satellites, recording, app.trips.counts, openSetup)
             }
             composable(Tab.SETTINGS.name) {
                 SettingsScreen(demo, if (recording.active) null else toggleDemo, openSetup)

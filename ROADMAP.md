@@ -7,22 +7,22 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 9/18 etapów ukończonych. Zakończono implementację ręcznego nagrywania GPS v0.2.
+- **Postęp** — 10/18 etapów ukończonych. Trwa faza v0.3 — niezawodność rejestratora.
 - **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
-  Sprawdzono diff i zapytania Room. Po dodaniu diagnostyki GNSS sprawdzono kompilację i diff.
-  Nie uruchamiano aplikacji, testów ani migracji. Odczyty GNSS wymagają sprawdzenia na A56.
+  Sprawdzono diff i ścieżki zmian stanu w kodzie. Nie uruchamiano aplikacji, testów ani migracji.
+  Na A56 użytkownik zaobserwował dwa widoczne satelity przy oknie. Odbiór na otwartej przestrzeni pozostaje do sprawdzenia.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
-  Diagnostyka pokazuje satelity GNSS widoczne i użyte do ostatniej pozycji.
+  Diagnostyka pokazuje stan sesji, satelity GNSS, źródło zasilania i dostępne miejsce.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas sesji i liczbę zapisanych próbek, a historia udostępnia zakończone
   przejazdy i ich pomiary. Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 10, stany rejestratora i przejścia między nimi.
+- **Następny krok** — etap 11, odzyskiwanie przerwanych przejazdów po awarii lub restarcie.
 
 ### Urządzenie do testów
 
@@ -220,8 +220,16 @@ Na A56 porównać liczniki i wiek raportu przy słabym odbiorze i pod otwartym n
 
 ### 10. Stany rejestratora
 
-- [ ] Kontrolować ręczne przejścia `IDLE → STARTING → RECORDING → STOPPING → IDLE`, stan `ERROR` i ponowienie po błędzie.
-- [ ] Raportować jakość GPS, zasilanie i stan pamięci niezależnie od stanu sesji.
+- [x] Kontrolować ręczne przejścia `Idle → Starting → Recording → Stopping → Idle`, stan `Error` i ponowienie po błędzie.
+- [x] Raportować jakość GPS, zasilanie i stan pamięci niezależnie od stanu sesji.
+
+`tracking/recording/Recorder.kt` przyjmuje START tylko z `Idle` lub `Error`.
+Po otwarciu sesji w Room przechodzi do `Recording`. STOP z powiadomienia może
+przerwać już `Starting`. W trakcie `Stopping` ponowny START jest zablokowany
+do zakończenia zapisu i zwolnienia usługi. Przyczynę błędu przechowuje `RecordingError`.
+Diagnostyka odświeża zasilanie i miejsce na dane co 10 s podczas wyświetlania.
+Na urządzeniu sprawdzić szybkie powtórzenie START/STOP, utratę GPS, odłączenie
+zasilania i ponowienie po błędzie.
 
 ### 11. Odzyskiwanie przerwanych przejazdów
 
