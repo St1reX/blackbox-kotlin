@@ -22,7 +22,6 @@ enum class Symbol(data: String) {
     GPS("M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 1V6M12 18V23M1 12H6M18 12H23M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0"),
     CLOCK("M4 14a8 8 0 1 0 16 0a8 8 0 1 0-16 0M9 2H15M12 2V6M12 14L15 10"),
     RECORD("M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0"),
-    CHART("M2 17Q5 17 7 10T12 12T17 13T22 5M3 21H21"),
     ROUTE("M7 6H17A3 3 0 0 1 17 12H7A3 3 0 0 0 7 18H17M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0");
 
     internal val path = PathParser().parsePathString(data).toPath()

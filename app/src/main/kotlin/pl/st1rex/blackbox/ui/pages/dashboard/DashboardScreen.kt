@@ -1,6 +1,5 @@
 package pl.st1rex.blackbox.ui.pages.dashboard
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -17,22 +16,18 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.tracking.gps.GpsReading
-import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.gps.displaySpeedMps
 import pl.st1rex.blackbox.tracking.recording.RecordingState
@@ -41,16 +36,14 @@ import pl.st1rex.blackbox.tracking.recording.messageId
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
-import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.TrendChart
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
-import pl.st1rex.blackbox.ui.components.powerLabel
 import pl.st1rex.blackbox.ui.demo.DemoTrip
-import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro
+import pl.st1rex.blackbox.ui.pages.launch.BrandHeader
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Keeps synthetic readings separate from the current GPS fix. */
@@ -73,7 +66,6 @@ fun DashboardScreen(
     val stopped = !demo && recording == RecordingState.Recording && sample != null &&
         live?.progress?.stoppedAtFixNs == sample.elapsedRealtimeNs
     val warning = live?.resources?.warning
-    var details by rememberSaveable(recording) { mutableStateOf(false) }
     if (settings.keepScreenOn && recording == RecordingState.Recording) KeepDashboardAwake()
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = gap.lg), contentAlignment = Alignment.Center) {
@@ -82,24 +74,13 @@ fun DashboardScreen(
         val showChart = maxHeight >= 580.dp * scale && warning == null && recording !is RecordingState.Error
         val showMetrics = maxHeight >= (if (landscape) 300.dp else 410.dp) * scale
         val headerLimit = maxHeight * 0.37f
+        val breathingRoom = if (maxHeight >= 580.dp) gap.md else gap.xs
         val content: @Composable () -> Unit = {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Box(Modifier.weight(1f)) { LaunchIntro(recording.active) }
-                BasicText(
-                    if (demo || scale > 1.25f) stringResource(R.string.dashboard_more) else {
-                        val battery = live?.resources?.batteryPercent?.let { stringResource(R.string.battery_level, it) }
-                        listOfNotNull(battery, stringResource(R.string.dashboard_more)).joinToString("  ·  ")
-                    },
-                    Modifier.clickable { details = true }.padding(vertical = gap.lg, horizontal = gap.sm),
-                    style = RikkaTheme.typography.small.copy(color = colors.primary),
-                )
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                BrandHeader()
             }
             FlowRow(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(top = breathingRoom),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(gap.xs),
             ) {
@@ -109,16 +90,16 @@ fun DashboardScreen(
                     demo || status != GpsStatus.ENABLED -> GpsIndicator(status)
                     sample != null && sample.horizontalAccuracyMeters?.let { it.isFinite() && it >= 0 } == true ->
                         StatusLight(stringResource(R.string.dashboard_gps, sample.horizontalAccuracyMeters), colors.success, Symbol.GPS)
-                    else -> GpsReadingLabel(reading)
+                    else -> GpsReadingLabel(reading ?: GpsReading.Waiting)
                 }
             }
             if (warning != null) StatusLight(stringResource(warning.messageId()), colors.warning)
             if (sample != null && speed == null) StatusLight(stringResource(R.string.dashboard_no_speed), colors.warning)
         }
         val controls: @Composable () -> Unit = {
-            val button = Modifier.widthIn(max = 280.dp).fillMaxWidth()
+            val button = Modifier.padding(vertical = breathingRoom).widthIn(max = 212.dp).fillMaxWidth()
             if (demo) ActionButton(stringResource(R.string.hide_demo), onToggleDemo, button)
-            else RecordingControls(recording, recovery, status, reading, settings.confirmStop, onRecordingAction, button)
+            else RecordingControls(recording, recovery, status, reading, settings.confirmStop, live, onRecordingAction, button)
         }
         if (landscape) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -146,32 +127,16 @@ fun DashboardScreen(
             }
         }
     }
-
-    if (details) {
-        Dialog(onDismissRequest = { details = false }) {
-            InstrumentCard(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                TripMetrics(live, demo)
-                DashboardChart(reading, live, demo)
-                if (!demo && live != null) MeasurementDetails(sample, live)
-                if (!recording.active) {
-                    ActionButton(stringResource(if (demo) R.string.hide_demo else R.string.show_demo), {
-                        details = false
-                        onToggleDemo()
-                    }, Modifier.fillMaxWidth())
-                }
-                ActionButton(stringResource(R.string.dashboard_close), { details = false }, Modifier.fillMaxWidth(), inverse = true)
-            }
-        }
-    }
 }
 
 /** Uses the latest preview window even while a lost fix leaves a gap at the right edge. */
 @Composable
 private fun DashboardChart(reading: GpsReading?, live: DashboardUiState?, demo: Boolean) {
     Column(Modifier.fillMaxWidth()) {
-        MetricLabel(Symbol.CHART, stringResource(R.string.speed_window))
-        if (demo) TrendChart(DemoTrip.trend)
-        else if (live != null) {
+        if (demo) {
+            val title = stringResource(R.string.speed_window)
+            TrendChart(DemoTrip.trend, Modifier.semantics { contentDescription = title })
+        } else if (live != null) {
             val points = when (reading) {
                 is GpsReading.Fix -> reading.history
                 is GpsReading.Lost -> reading.history
@@ -182,41 +147,9 @@ private fun DashboardChart(reading: GpsReading?, live: DashboardUiState?, demo: 
     }
 }
 
-/** Keeps power, course, altitude and saved sample counts accessible at every screen size. */
-@Composable
-private fun MeasurementDetails(sample: GpsSample?, live: DashboardUiState) {
-    val progress = live.progress
-    val resources = live.resources
-    val level = resources?.batteryPercent?.let { stringResource(R.string.battery_level, it) } ?: "—"
-    BasicText(
-        stringResource(R.string.dashboard_power, level, powerLabel(resources?.power)),
-        style = RikkaTheme.typography.small.copy(color = RikkaTheme.colors.onMuted),
-    )
-    BasicText(
-        stringResource(
-            R.string.dashboard_details,
-            sample?.altitudeMeters?.takeIf { it.isFinite() }?.let { stringResource(R.string.gps_value, it, "m") } ?: "—",
-            bearingLabel(sample),
-            sample?.horizontalAccuracyMeters?.takeIf { it.isFinite() && it >= 0f }
-                ?.let { stringResource(R.string.accuracy_meters, it) } ?: "—",
-            progress?.savedSamples?.toString() ?: "—",
-        ),
-        style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.onSurface),
-    )
-}
-
-private val compass = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-
-/** Maps GPS course to the nearest compass sector, including the wrap at north. */
-@Composable
-private fun bearingLabel(sample: GpsSample?): String {
-    val degrees = sample?.bearingDegrees?.takeIf { it in 0f..360f } ?: return "—"
-    return stringResource(R.string.dashboard_bearing, degrees.roundToInt() % 360, compass[(degrees / 45).roundToInt() % 8])
-}
-
 /** Lays out elapsed time and committed distance on a shared baseline. */
 @Composable
-private fun TripMetrics(live: DashboardUiState?, demo: Boolean) {
+internal fun TripMetrics(live: DashboardUiState?, demo: Boolean) {
     val progress = live?.progress
     val distance = if (demo) DemoTrip.distance else distanceLabel(progress?.distanceMeters)
     val time = if (demo) DemoTrip.duration else if (progress != null) {

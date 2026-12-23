@@ -27,7 +27,7 @@ Wersja 1.0 nie wysyła danych do domu.
   kosz i pulpit wymagają weryfikacji na telefonie.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
-  BLACKBOX na RikkaUI. Animacja znaku i napisu w nagłówku trwa 1640 ms.
+  BLACKBOX na RikkaUI. Osobna animacja rysowania „B” przy świeżym starcie trwa 1640 ms.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
@@ -35,7 +35,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Pokazuje też kolejkę zapisu, ostatni błąd procesu i liczniki Room. DataStore
   przechowuje preferencje, w tym domyślnie włączone potwierdzenie STOP.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
-  Pulpit pokazuje czas, dystans, zapisane próbki, zasilanie i wykres ostatniej minuty.
+  Pulpit pokazuje czas, dystans i wykres ostatniej minuty. Licznik próbek i zasilanie są w diagnostyce.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły pokazują mapę, statystyki, wykresy, postoje i surowe pomiary z oznaczeniami przerw.
@@ -516,14 +516,14 @@ obsługę offline, ręczny START/STOP i pomiary GPS 1 Hz niezależne od animacji
 
 Projekt ekranów do realizacji w etapach 20–24
 
-- **Pulpit pionowy** — u góry marka i bateria, poniżej osobno stan zapisu i GPS.
+- **Pulpit pionowy** — u góry sama marka, poniżej osobno stan zapisu i GPS.
   W centrum lekka tarcza Satyny z subtelnym pierścieniem i miejscem na trzy cyfry.
   Dalej dystans i czas obok siebie, wykres ostatnich 60 s z Południka, stały
   START/STOP oraz pływający pasek czterech zakładek z podpisem aktywnej.
-  Próbki, kurs, wysokość i szczegóły zasilania w widoku dodatkowym.
+  Próbki, kurs, wysokość i szczegóły zasilania w diagnostyce.
 - **Poziom i małe ekrany** — w poziomie tarcza po lewej, statusy, metryki
   i sterowanie po prawej. Przy braku miejsca najpierw ograniczyć podziałkę
-  i przenieść wykres do widoku dodatkowego. Prędkość, stan zapisu, GPS i akcja
+  i ukryć wykres. Prędkość, stan zapisu, GPS i akcja
   pozostają dostępne bez przewijania. Ostrzeżenie zajmuje miejsce danych pomocniczych.
 - **Historia** — nagłówek z filtrem dnia i wejściem do kosza, pod nim grupy dni
   z sumą dystansu i czasu. Wiersz przejazdu zawiera godzinę, dystans, czas,
@@ -567,12 +567,15 @@ czytelność w słońcu i nocą, blokady, pojedyncze punkty, luki GPS oraz odczy
 ### 20. Ikonografia i start aplikacji
 
 - [x] Przygotować autorskie ikony nawigacji, telemetrii i stanów oraz ikonę aplikacji.
-- [x] Dopracować animację BLACKBOX i przejście do pierwszego ekranu bez opóźniania dostępu do sterowania sesją.
+- [x] Dopracować animację BLACKBOX i przejście do pierwszego ekranu bez opóźniania dostępu do aktywnej sesji.
 
 Znak „Podpis” występuje w ikonie adaptacyjnej, powiadomieniu i nagłówku.
-Ikony „Pętla” korzystają ze wspólnej siatki 24 × 24. Nawigacja dostępna jest od
-pierwszej klatki. Odsłonięcie znaku i napisu trwa 1640 ms (2 × 820 ms makiety)
-przy standardowej skali animacji. Podczas aktywnej sesji znak wyświetla się od razu.
+Ikony „Pętla” korzystają ze wspólnej siatki 24 × 24. Po korekcie projektu świeży
+start przy bezczynnym rejestratorze najpierw rysuje „B” w dwóch ruchach przez
+1640 ms przy standardowej skali animacji. Po ostatnim ruchu otwiera się nawigacja.
+Odtworzenie ekranu i aktywna sesja pomijają intro. Nagłówek jest statyczny.
+Od Androida 12 systemowy ekran startowy ma jednolite tło i przezroczystą ikonę.
+Właściwy znak pojawia się dopiero podczas rysowania w Compose.
 Sprawdzono kompilację Kotlin, KSP, zasoby, manifest, diff i odwołania.
 Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić maski ikon,
 powiadomienie, obrót, zimny start, wyłączone animacje i powrót podczas zapisu.
@@ -589,8 +592,23 @@ Pulpit używa tarczy 270° z zakresem 0–240 km/h i niezależnym od skali odczy
 liczbowym. Rozmiar cyfr zależy od miejsca na instrument. Podziałka i etykiety
 są buforowane. Na małych ekranach priorytet mają cyfry i sterowanie sesją.
 W szerokim układzie tarcza zajmuje lewą stronę, informacje i akcja prawą.
-„Pomiary” otwierają metryki, wykres ostatniej minuty, zasilanie i szczegóły GPS
-oraz dostęp do demo poza sesją. Aktywna zakładka ma podpis, pozostałe opis dostępności.
+Usunięto z nagłówka wskaźnik baterii i przycisk wraz z oknem „Pomiary”.
+Ostrzeżenia pozostają na pulpicie. Demo można włączyć w historii lub ustawieniach.
+Aktywna zakładka ma podpis, pozostałe opis dostępności.
+
+Podczas nagrywania pulsuje tylko otoczka ametystowej kropki. Wykres na żywo
+zachowuje stałą wysokość. Tytuł, zakres i informację o braku pomiarów przekazuje
+czytnikowi ekranu. Pusty wykres nie rysuje osi, linia na poziomie zera
+oznacza rzeczywiste odczyty. Rząd statusów jest odsunięty od nagłówka.
+START/STOP ma maksymalnie 212 dp szerokości i dodatkowe odstępy. Aktywną
+zakładkę wyróżniają kolor i podpis bez drugiego tła. Tło okna sięga pod pasek gestów.
+Potwierdzenie STOP pokazuje aktywny zapis, bieżący czas i dystans, główną akcję
+„Potwierdź STOP” i osobne „Nagrywaj dalej”. Zamknięcie okna nie kończy sesji.
+Sprawdzono kompilację Kotlin, KSP, zasoby, diff i importy bez uruchamiania
+aplikacji, testów i migracji. Na A56 sprawdzić przebieg rysowania, przejście do
+pulpitu, ostrzeżenia baterii, pulsowanie i wykres przed pierwszym pomiarem.
+Po korekcie sprawdzić na A56 zimny start bez podwójnego logo oraz odstępy
+przy nawigacji gestami i przyciskami.
 
 „Postój” wymaga zgodności czasu monotonicznego ostatniego zatwierdzonego
 pomiaru zaklasyfikowanego jako postój z bieżącą pozycją. Przy opóźnieniu

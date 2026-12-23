@@ -6,8 +6,6 @@
     <string name="dashboard_recording">Nagrywanie</string>
     <string name="dashboard_stopped">Postój</string>
     <string name="dashboard_no_speed">Brak prędkości</string>
-    <string name="dashboard_more">Pomiary</string>
-    <string name="dashboard_close">Wróć do pulpitu</string>
     <string name="dashboard_gps">GPS ±%1$.0f m</string>
     <string name="gps_checking">Sprawdzanie GPS…</string>
     <string name="gps_enabled">GPS włączony</string>
@@ -46,7 +44,7 @@
     <string name="confirm_stop">Potwierdzenie STOP na pulpicie i w powiadomieniu</string>
     <string name="keep_screen">Nie wygaszaj pulpitu podczas nagrywania</string>
     <string name="stop_question">Zatrzymać rejestrację?</string>
-    <string name="stop_note">Do potwierdzenia przejazd jest nadal nagrywany.</string>
+    <string name="stop_note">Po zatrzymaniu przejazd znajdziesz w historii.</string>
     <string name="stop_confirm">Potwierdź STOP</string>
     <string name="stop_cancel">Nagrywaj dalej</string>
     <string name="warning_title">Ostrzeżenia</string>
@@ -130,9 +128,6 @@
     <string name="gps_source">Lokalizacja</string>
     <string name="gps_frequency">Żądana częstotliwość · 1 Hz\nZmierzona częstotliwość · %1$s</string>
     <string name="gps_hz">%1$.2f Hz</string>
-    <string name="dashboard_details">Wysokość · %1$s\nKierunek ruchu · %2$s\nDokładność pozycji · %3$s\nZapisane próbki · %4$s</string>
-    <string name="dashboard_power">%1$s · %2$s</string>
-    <string name="dashboard_bearing">%1$d° %2$s</string>
     <string name="gps_note">Bieżące pomiary GPS trafiają do bazy tylko po uruchomieniu rejestracji na pulpicie.</string>
     <string name="gps_waiting">Oczekiwanie na pozycję</string>
     <string name="gps_permission_required">Wymagana dokładna lokalizacja</string>
@@ -140,7 +135,6 @@
     <string name="gps_lost">Utracono sygnał GPS</string>
     <string name="gps_live">GPS na żywo</string>
     <string name="gps_accuracy">Dokładność pozycji</string>
-    <string name="accuracy_meters">± %1$.1f m</string>
     <string name="gps_coordinates">%1$.6f°, %2$.6f°</string>
     <string name="gps_altitude">Wysokość</string>
     <string name="gps_bearing">Kierunek ruchu</string>

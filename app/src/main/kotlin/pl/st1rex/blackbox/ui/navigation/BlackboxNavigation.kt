@@ -185,7 +185,7 @@ private fun TabBar(current: String, onSelect: (Tab) -> Unit) {
             val tint = if (selected) colors.primary else colors.onMuted
             Row(
                 Modifier.weight(if (selected) 2.4f else 1f).heightIn(min = 48.dp)
-                    .clip(shape).background(if (selected) colors.secondary else colors.surface)
+                    .clip(shape)
                     .selectable(selected, role = Role.Tab) { onSelect(tab) }
                     .semantics { if (!selected) contentDescription = title }
                     .padding(gap.xs),
@@ -196,7 +196,7 @@ private fun TabBar(current: String, onSelect: (Tab) -> Unit) {
                 if (selected) {
                     BasicText(
                         title,
-                        style = RikkaTheme.typography.small.copy(color = colors.onSurface),
+                        style = RikkaTheme.typography.small.copy(color = tint),
                         autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
                         maxLines = 1,
                     )

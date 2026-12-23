@@ -1,5 +1,7 @@
 <resources>
-    <style name="Theme.Blackbox" parent="android:style/Theme.NoTitleBar">
+    <style name="Theme.Blackbox.Base" parent="android:style/Theme.NoTitleBar">
         <item name="android:windowBackground">@color/brand_background</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
+    <style name="Theme.Blackbox" parent="Theme.Blackbox.Base" />
 </resources>
