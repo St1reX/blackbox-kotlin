@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import pl.st1rex.blackbox.MainActivity
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.tracking.resources.ResourceWarning
 
 /** Uses the same explanation on the dashboard and in the shutdown notification. */
 internal fun RecordingError.messageId(): Int = when (this) {
@@ -21,24 +23,57 @@ internal fun RecordingError.messageId(): Int = when (this) {
     RecordingError.OVERHEATED -> R.string.recording_overheated
 }
 
-internal class RecordingNotification(private val context: Context) {
+/** Names advisory alerts without suggesting the session has ended. */
+internal fun ResourceWarning.messageId(): Int = when (this) {
+    ResourceWarning.BATTERY -> R.string.warning_battery
+    ResourceWarning.STORAGE -> R.string.warning_space
+    ResourceWarning.BOTH -> R.string.warning_both
+}
+
+internal class RecordingNotification(private val context: Context, private val session: Uri) {
     private val manager = checkNotNull(context.getSystemService(NotificationManager::class.java))
     private val channel = "gps_recording"
     private val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-    /** Creates the ongoing notification with a direct, immutable stop command. */
+    /** Creates the foreground channel and clears only the previous session failure. */
     fun ongoing(): Notification {
         manager.createNotificationChannel(
             NotificationChannel(channel, context.getString(R.string.recording), NotificationManager.IMPORTANCE_LOW),
         )
         manager.cancel(ERROR_ID)
-        val stop = Intent(context, RecordingService::class.java).setAction(RecordingService.STOP)
-        return builder(R.string.recording_background)
+        return active(false, null)
+    }
+
+    /** Updates actions in place without restarting the service or opening an activity. */
+    fun update(confirming: Boolean, warning: ResourceWarning?) {
+        if (!manager.areNotificationsEnabled()) return
+        try {
+            manager.notify(ACTIVE_ID, active(confirming, warning))
+        } catch (_: SecurityException) {
+            // The dashboard still provides stop controls after permission revocation.
+        }
+    }
+
+    /** Offers a second explicit action while keeping the notification tied to this session. */
+    private fun active(confirming: Boolean, warning: ResourceWarning?): Notification {
+        val message = if (confirming) R.string.stop_question else warning?.messageId() ?: R.string.recording_background
+        val builder = builder(message)
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .addAction(0, context.getString(R.string.stop_recording), PendingIntent.getService(context, 0, stop, flags))
-            .build()
+        if (confirming) {
+            builder.addAction(0, context.getString(R.string.stop_cancel), command(RecordingService.CANCEL_STOP))
+            builder.addAction(0, context.getString(R.string.stop_confirm), command(RecordingService.CONFIRM_STOP))
+        } else {
+            builder.addAction(0, context.getString(R.string.stop_recording), command(RecordingService.STOP))
+        }
+        return builder.build()
+    }
+
+    /** Separates pending intents across commands and successive recordings. */
+    private fun command(action: String): PendingIntent {
+        val intent = Intent(context, RecordingService::class.java).setAction(action).setData(session)
+        return PendingIntent.getService(context, 0, intent, flags)
     }
 
     /** Leaves the reason for an unexpected stop visible after the service exits. */

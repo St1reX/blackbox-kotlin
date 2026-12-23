@@ -40,11 +40,10 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Keeps the network option explicit and the offline archive independent of the selection. */
 @Composable
-internal fun MapSettings() {
+internal fun MapSettings(selected: MapSource) {
     val context = LocalContext.current
     val app = context.applicationContext as BlackboxApplication
     val maps = app.maps
-    val selected by maps.source.collectAsStateWithLifecycle()
     val archive by maps.archive.collectAsStateWithLifecycle()
     val recording by app.recorder.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -100,7 +99,7 @@ internal fun MapSettings() {
                         .selectable(active, enabled = !busy, role = Role.RadioButton) {
                             confirm = false
                             failed = false
-                            maps.select(option)
+                            app.settings.selectMap(option)
                         }.padding(RikkaTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm),

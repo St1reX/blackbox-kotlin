@@ -7,7 +7,13 @@ import androidx.room.Query
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 
-data class StorageCounts(val trips: Long, val samples: Long, val events: Long)
+data class StorageCounts(
+    val trips: Long,
+    val samples: Long,
+    val events: Long,
+    val interrupted: Long,
+    val trashed: Long,
+)
 
 data class CompletedTrip(
     val id: UUID,
@@ -19,13 +25,15 @@ data class CompletedTrip(
 
 @Dao
 internal interface TripDao {
-    /** Reports all three counters from one consistent SQLite snapshot. */
+    /** Reports all counters from one consistent SQLite snapshot. */
     @Query(
         """SELECT (SELECT COUNT(*) FROM trips) AS trips,
                   (SELECT COUNT(*) FROM gps_samples) AS samples,
-                  (SELECT COUNT(*) FROM events) AS events""",
+                  (SELECT COUNT(*) FROM events) AS events,
+                  (SELECT COUNT(DISTINCT tripId) FROM events WHERE type = :interruption) AS interrupted,
+                  (SELECT COUNT(DISTINCT tripId) FROM events WHERE type = :trash) AS trashed""",
     )
-    fun observeCounts(): Flow<StorageCounts>
+    suspend fun counts(interruption: String, trash: String): StorageCounts
 
     /** Marks interrupted sessions without loading their samples or duplicating list rows. */
     @Query(

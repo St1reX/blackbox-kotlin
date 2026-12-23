@@ -11,9 +11,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.resources.observeResources
@@ -22,10 +25,17 @@ data class SessionProgress(
     val startedElapsedMs: Long,
     val savedSamples: Long = 0,
     val distanceMeters: Double? = null,
+    val lastWriteElapsedMs: Long? = null,
 )
 
+data class RecorderFailure(val error: RecordingError, val timeUtcMs: Long)
+
 /** Process-local bridge between the foreground service and recreated activities. */
-class Recorder(private val context: Context, private val recoverTrips: suspend () -> Boolean) {
+class Recorder(
+    private val context: Context,
+    settings: StateFlow<AppSettings>,
+    private val recoverTrips: suspend () -> Boolean,
+) {
     private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val recoveryStatus = MutableStateFlow(RecoveryState.READY)
     val recovery = recoveryStatus.asStateFlow()
@@ -35,7 +45,13 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
     val reading = latest.asStateFlow()
     private val session = MutableStateFlow<SessionProgress?>(null)
     val progress = session.asStateFlow()
-    val resources = context.observeResources().stateIn(
+    private val queued = MutableStateFlow(0)
+    val queueSize = queued.asStateFlow()
+    private val failure = MutableStateFlow<RecorderFailure?>(null)
+    val lastFailure = failure.asStateFlow()
+    val resources = context.observeResources().combine(settings) { resources, options ->
+        resources.withWarnings(options)
+    }.stateIn(
         scope = processScope,
         started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
         initialValue = null,
@@ -49,7 +65,12 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
         recoveryStatus.value = RecoveryState.CHECKING
         processScope.launch {
             recoveryStatus.value = try {
-                if (recoverTrips()) RecoveryState.RECOVERED else RecoveryState.READY
+                if (recoverTrips()) {
+                    if (failure.value == null) {
+                        failure.value = RecorderFailure(RecordingError.INTERRUPTED, System.currentTimeMillis())
+                    }
+                    RecoveryState.RECOVERED
+                } else RecoveryState.READY
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -61,6 +82,11 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
     /** Publishes only progress acknowledged by the database writer. */
     internal fun report(progress: SessionProgress) {
         session.value = progress
+    }
+
+    /** Publishes buffered fixes excluding the transaction in progress. */
+    internal fun reportQueue(size: Int) {
+        queued.value = size
     }
 
     /** Accepts a manual start only from idle or after a previous failure. */
@@ -95,9 +121,10 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
         current.value = RecordingState.Recording
     }
 
-    /** Signals the running service directly, without starting another service instance. */
-    fun stop() {
-        stopAction?.invoke()
+    /** Binds a pending dashboard confirmation to the service that opened this session. */
+    fun stopForCurrentSession(): () -> Unit {
+        val action = stopAction
+        return { if (action === stopAction) action?.invoke() }
     }
 
     /** A notification can request shutdown even while Room is opening the trip. */
@@ -113,11 +140,13 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
         stopAction = null
         latest.value = GpsReading.Waiting
         session.value = null
+        queued.value = 0
         val result = when {
             error != null -> RecordingState.Error(error)
             current.value == RecordingState.Stopping -> RecordingState.Idle
             else -> RecordingState.Error(RecordingError.INTERRUPTED)
         }
+        if (result is RecordingState.Error) failure.value = RecorderFailure(result.reason, System.currentTimeMillis())
         current.value = result
         if (result is RecordingState.Error &&
             (result.reason == RecordingError.WRITE_FAILED || result.reason == RecordingError.INTERRUPTED)

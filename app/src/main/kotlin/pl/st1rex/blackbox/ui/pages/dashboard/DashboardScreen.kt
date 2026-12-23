@@ -23,18 +23,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.gps.displaySpeedMps
 import pl.st1rex.blackbox.tracking.recording.RecordingState
 import pl.st1rex.blackbox.tracking.recording.RecoveryState
+import pl.st1rex.blackbox.tracking.recording.messageId
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
 import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
+import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.TrendChart
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
@@ -52,6 +55,7 @@ fun DashboardScreen(
     recording: RecordingState,
     live: DashboardUiState?,
     recovery: RecoveryState,
+    settings: AppSettings,
     onRecordingAction: () -> Unit,
 ) {
     val gap = RikkaTheme.spacing
@@ -73,7 +77,9 @@ fun DashboardScreen(
                 TrendChart(DemoTrip.trend)
             }
         } else {
-            RecordingControls(recording, recovery, status, reading, onRecordingAction, panel)
+            if (settings.keepScreenOn && recording == RecordingState.Recording) KeepDashboardAwake()
+            RecordingControls(recording, recovery, status, reading, settings.confirmStop, onRecordingAction, panel)
+            live?.resources?.warning?.let { StatusLight(stringResource(it.messageId()), colors.warning) }
             if (live != null) LiveTelemetry(reading, live, panel)
         }
         if (!recording.active) {

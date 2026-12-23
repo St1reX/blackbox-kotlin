@@ -58,7 +58,7 @@ private const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[{"id":"da
 @Composable
 internal fun TripMap(route: MapRoute) {
     val app = LocalContext.current.applicationContext as BlackboxApplication
-    val selected by app.maps.source.collectAsStateWithLifecycle()
+    val selected = app.settings.state.collectAsStateWithLifecycle().value.mapSource
     val file by app.maps.archive.collectAsStateWithLifecycle()
     var full by rememberSaveable { mutableStateOf(false) }
     var speed by rememberSaveable { mutableStateOf(false) }

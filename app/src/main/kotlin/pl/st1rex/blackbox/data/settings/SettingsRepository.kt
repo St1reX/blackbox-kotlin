@@ -1,0 +1,107 @@
+package pl.st1rex.blackbox.data.settings
+
+import android.content.Context
+import androidx.datastore.preferences.SharedPreferencesMigration
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.data.maps.MapSource
+
+private val Context.settingsStore by preferencesDataStore(
+    name = "blackbox_settings",
+    produceMigrations = { context ->
+        listOf(
+            SharedPreferencesMigration(context, "onboarding", setOf("setupShown")),
+            SharedPreferencesMigration(context, "maps", setOf("source")),
+        )
+    },
+)
+
+/** Owns one process-wide settings stream and finishes accepted writes across screen changes. */
+class SettingsRepository(context: Context) {
+    private val store = context.settingsStore
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val setup = booleanPreferencesKey("setupShown")
+    private val source = stringPreferencesKey("source")
+    private val confirm = booleanPreferencesKey("confirmStop")
+    private val screen = booleanPreferencesKey("keepScreenOn")
+    private val battery = intPreferencesKey("batteryWarningPercent")
+    private val storage = intPreferencesKey("storageWarningMb")
+    private val failure = MutableStateFlow(false)
+    val failed = failure.asStateFlow()
+    val state = store.data.map { preferences ->
+        failure.value = false
+        decode(preferences)
+    }.retryWhen { error, _ ->
+        if (error !is IOException) return@retryWhen false
+        failure.value = true
+        delay(5_000)
+        true
+    }.stateIn(scope, SharingStarted.Eagerly, AppSettings())
+
+    /** Treats unknown sources as local and rejects unsupported alert thresholds. */
+    private fun decode(values: Preferences): AppSettings {
+        val defaults = AppSettings()
+        return AppSettings(
+            setupShown = values[setup] ?: false,
+            mapSource = MapSource.entries.find { it.name == values[source] } ?: defaults.mapSource,
+            confirmStop = values[confirm] ?: defaults.confirmStop,
+            keepScreenOn = values[screen] ?: defaults.keepScreenOn,
+            batteryWarningPercent = values[battery]?.takeIf { it in AppSettings.batteryOptions }
+                ?: defaults.batteryWarningPercent,
+            storageWarningMb = values[storage]?.takeIf { it in AppSettings.storageOptions }
+                ?: defaults.storageWarningMb,
+        )
+    }
+
+    /** Updates only the requested key so concurrent edits cannot overwrite other settings. */
+    private fun <T> save(key: Preferences.Key<T>, value: T) {
+        scope.launch {
+            try {
+                store.edit { it[key] = value }
+                failure.value = false
+            } catch (_: IOException) {
+                failure.value = true
+            }
+        }
+    }
+
+    /** Records that initial device setup has been presented. */
+    fun markSetupShown() = save(setup, true)
+
+    /** Changes the basemap without modifying the installed archive. */
+    fun selectMap(value: MapSource) = save(source, value.name)
+
+    /** Controls confirmation for manual stops on both surfaces. */
+    fun confirmStop(enabled: Boolean) = save(confirm, enabled)
+
+    /** Enables the awake flag only for an active dashboard. */
+    fun keepScreenOn(enabled: Boolean) = save(screen, enabled)
+
+    /** Changes the advisory battery level without modifying the shutdown threshold. */
+    fun warnAtBattery(percent: Int) {
+        require(percent in AppSettings.batteryOptions)
+        save(battery, percent)
+    }
+
+    /** Changes the advisory storage level in decimal megabytes. */
+    fun warnAtStorage(mb: Int) {
+        require(mb in AppSettings.storageOptions)
+        save(storage, mb)
+    }
+}

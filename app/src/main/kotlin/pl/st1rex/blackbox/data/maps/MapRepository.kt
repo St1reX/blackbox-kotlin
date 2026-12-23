@@ -22,23 +22,12 @@ import pl.st1rex.blackbox.tracking.RecorderConfig
 
 enum class MapSource { LOCAL, OPEN_FREE_MAP, NONE }
 
-/** Stores the presentation preference separately from the private local map copy. */
+/** Manages the private map copy independently of presentation preferences. */
 class MapRepository(private val context: Context) {
-    private val preferences = context.getSharedPreferences("maps", Context.MODE_PRIVATE)
-    private val selected = MutableStateFlow(
-        MapSource.entries.find { it.name == preferences.getString("source", null) } ?: MapSource.LOCAL,
-    )
-    val source = selected.asStateFlow()
     private val file = File(context.filesDir, "basemap.pmtiles")
     private val installed = MutableStateFlow(file.takeIf { it.isFile })
     val archive = installed.asStateFlow()
     private val lock = Mutex()
-
-    /** Saves an explicit choice without opening a connection or modifying the archive. */
-    fun select(value: MapSource) {
-        preferences.edit().putString("source", value.name).apply()
-        selected.value = value
-    }
 
     /** Stages a cancellable copy and preserves the existing map until validation succeeds. */
     suspend fun install(uri: Uri, onProgress: (Long) -> Unit) = withContext(Dispatchers.IO) {

@@ -1,6 +1,5 @@
 package pl.st1rex.blackbox.ui.navigation
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,6 +79,7 @@ fun BlackboxNavigation(
     var demo by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val app = context.applicationContext as BlackboxApplication
+    val settings by app.settings.state.collectAsStateWithLifecycle()
     val recorder = app.recorder
     val recording by recorder.state.collectAsStateWithLifecycle()
     val recovery by recorder.recovery.collectAsStateWithLifecycle()
@@ -99,11 +99,10 @@ fun BlackboxNavigation(
         null
     }
 
-    LaunchedEffect(controller) {
-        val preferences = context.getSharedPreferences("onboarding", Context.MODE_PRIVATE)
-        if (!preferences.getBoolean("setupShown", false)) {
+    LaunchedEffect(controller, settings.setupShown) {
+        if (settings.setupShown == false) {
             openSetup()
-            preferences.edit().putBoolean("setupShown", true).apply()
+            app.settings.markSetupShown()
         }
     }
 
@@ -113,14 +112,13 @@ fun BlackboxNavigation(
                 val live = if (demo) null else dashboard.collectAsStateWithLifecycle(
                     minActiveState = Lifecycle.State.RESUMED,
                 ).value
-                DashboardScreen(status, reading, demo, toggleDemo, recording, live, recovery) {
-                    when {
-                        recording == RecordingState.Recording -> recorder.stop()
-                        recovery == RecoveryState.FAILED -> recorder.recover()
-                        status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup()
-                        else -> if (!demo) recorder.start()
-                    }
+                val action: () -> Unit = when {
+                    recording == RecordingState.Recording -> recorder.stopForCurrentSession()
+                    recovery == RecoveryState.FAILED -> recorder::recover
+                    status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup
+                    else -> { -> if (!demo) recorder.start() }
                 }
+                DashboardScreen(status, reading, demo, toggleDemo, recording, live, recovery, settings, action)
             }
             composable(Tab.HISTORY.name) {
                 HistoryScreen(demo, recording, recovery, toggleDemo, app.trips) { id ->
@@ -137,10 +135,12 @@ fun BlackboxNavigation(
             }
             composable(Tab.DIAGNOSTICS.name) {
                 val resources by recorder.resources.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-                DiagnosticsScreen(status, reading, satellites, recording, resources, app.trips.counts, openSetup)
+                DiagnosticsScreen(status, reading, satellites, recording, resources, openSetup)
             }
             composable(Tab.SETTINGS.name) {
                 SettingsScreen(
+                    settings = settings,
+                    repository = app.settings,
                     demo = demo,
                     onToggleDemo = if (recording.active) null else toggleDemo,
                     onSetup = openSetup,

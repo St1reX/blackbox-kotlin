@@ -7,6 +7,7 @@ import pl.st1rex.blackbox.data.local.BlackboxDatabase
 import pl.st1rex.blackbox.data.local.CompletedTrip
 import pl.st1rex.blackbox.data.local.EventEntity
 import pl.st1rex.blackbox.data.local.GpsSampleEntity
+import pl.st1rex.blackbox.data.local.StorageCounts
 import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 
@@ -16,8 +17,10 @@ private const val PAGE_SIZE = 512
 
 class TripRepository internal constructor(private val database: BlackboxDatabase) {
     private val dao = database.trips()
-    val counts = dao.observeCounts()
     val completedTrips = dao.observeCompletedTrips(INTERRUPTION, TRASH).distinctUntilChanged()
+
+    /** Reads diagnostic counters on demand instead of counting every time a sample arrives. */
+    suspend fun counts(): StorageCounts = dao.counts(INTERRUPTION, TRASH)
 
     /** Changes history visibility atomically without deleting telemetry or interruption events. */
     suspend fun setTrashed(id: UUID, trashed: Boolean) = database.withTransaction {

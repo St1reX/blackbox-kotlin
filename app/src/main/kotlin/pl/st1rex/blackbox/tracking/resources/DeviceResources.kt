@@ -8,10 +8,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.recording.RecordingError
 
 enum class PowerState { BATTERY, CONNECTED, NOT_CHARGING, CHARGING, FULL, UNKNOWN }
+
+enum class ResourceWarning { BATTERY, STORAGE, BOTH }
 
 data class DeviceResources(
     val power: PowerState,
@@ -19,14 +22,28 @@ data class DeviceResources(
     val temperatureCelsius: Double?,
     val overheated: Boolean,
     val availableBytes: Long?,
+    val warning: ResourceWarning? = null,
 ) {
+    private val draining = power == PowerState.BATTERY || power == PowerState.NOT_CHARGING
     val criticalError = when {
         overheated -> RecordingError.OVERHEATED
         availableBytes != null && availableBytes <= RecorderConfig.STORAGE_RESERVE_BYTES ->
             RecordingError.LOW_STORAGE
-        batteryPercent != null && batteryPercent <= RecorderConfig.MIN_BATTERY_PERCENT &&
-            (power == PowerState.BATTERY || power == PowerState.NOT_CHARGING) -> RecordingError.LOW_BATTERY
+        batteryPercent != null && batteryPercent <= RecorderConfig.MIN_BATTERY_PERCENT && draining -> RecordingError.LOW_BATTERY
         else -> null
+    }
+    /** Keeps configurable warnings separate from immutable recording safeguards. */
+    fun withWarnings(settings: AppSettings): DeviceResources {
+        val lowBattery = draining && batteryPercent != null && batteryPercent <= settings.batteryWarningPercent
+        val lowSpace = availableBytes != null && availableBytes <= settings.storageWarningMb * 1_000_000L
+        val alert = when {
+            criticalError != null -> null
+            lowBattery && lowSpace -> ResourceWarning.BOTH
+            lowBattery -> ResourceWarning.BATTERY
+            lowSpace -> ResourceWarning.STORAGE
+            else -> null
+        }
+        return copy(warning = alert)
     }
 }
 

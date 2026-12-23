@@ -3,6 +3,7 @@ package pl.st1rex.blackbox.tracking.recording
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.IBinder
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
@@ -11,21 +12,29 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.domain.statistics.TripStatisticsAccumulator
+import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsSample
+import pl.st1rex.blackbox.tracking.resources.ResourceWarning
 
 class RecordingService : Service() {
     private val app get() = application as BlackboxApplication
     private val recorder get() = app.recorder
-    private val notification by lazy { RecordingNotification(this) }
+    private val session = Uri.fromParts("blackbox", UUID.randomUUID().toString(), null)
+    private val notification by lazy { RecordingNotification(this, session) }
+    private var confirmation: Job? = null
+    private var warning: ResourceWarning? = null
+    private var queued = 0
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val samples = Channel<GpsSample>(capacity = 64)
+    private val samples = Channel<GpsSample>(capacity = RecorderConfig.QUEUE_CAPACITY)
     private var subscription: Closeable? = null
     private var failure: RecordingError? = null
     private var resourceError: RecordingError? = null
@@ -39,12 +48,37 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when {
             intent?.action == START && recorder.state.value == RecordingState.Starting && !ownsSession -> begin()
-            intent?.action == STOP && ownsSession && stoppedAtUtcMs == null -> {
-                if (subscription == null) finishService(null) else stopReceiving()
-            }
+            ownsSession && stoppedAtUtcMs == null && intent?.data == session -> handleAction(intent.action)
             !recorder.state.value.active -> stopSelf()
         }
         return START_NOT_STICKY
+    }
+
+    /** Accepts confirmation only during a pending request for the current foreground session. */
+    private fun handleAction(action: String?) {
+        when (action) {
+            STOP -> {
+                if (app.settings.state.value.confirmStop) {
+                    if (confirmation != null) return
+                    notification.update(true, warning)
+                    confirmation = scope.launch {
+                        delay(15_000L)
+                        confirmation = null
+                        notification.update(false, warning)
+                    }
+                    return
+                }
+            }
+            CONFIRM_STOP -> if (confirmation == null) return
+            CANCEL_STOP -> {
+                confirmation?.cancel()
+                confirmation = null
+                notification.update(false, warning)
+                return
+            }
+            else -> return
+        }
+        if (subscription == null) finishService(null) else stopReceiving()
     }
 
     /** Promotes the service before opening Room or requesting the first fix. */
@@ -69,6 +103,10 @@ class RecordingService : Service() {
         scope.launch {
             recorder.resources.filterNotNull().collect { resources ->
                 if (stoppedAtUtcMs != null) return@collect
+                if (warning != resources.warning) {
+                    warning = resources.warning
+                    notification.update(confirmation != null, warning)
+                }
                 val error = resources.criticalError
                 when {
                     subscription == null && error != null -> finishService(error)
@@ -88,10 +126,14 @@ class RecordingService : Service() {
             scope,
             onReading = { recorder.latest.value = it },
             onSample = { sample ->
+                // Main.immediate can hand the item to the consumer before trySend returns.
+                queued++
                 if (samples.trySend(sample).isFailure) {
+                    queued--
                     failure = RecordingError.WRITE_FAILED
                     stopReceiving()
                 }
+                recorder.reportQueue(queued)
             },
         )
         if (subscription == null) {
@@ -113,12 +155,14 @@ class RecordingService : Service() {
             recorder.report(progress)
             recorder.started(::stopReceiving)
             for (sample in samples) {
+                recorder.reportQueue(--queued)
                 val inserted = trips.append(id, listOf(sample))
                 if (inserted == 0) continue
                 statistics.add(sample)
                 progress = progress.copy(
                     savedSamples = progress.savedSamples + inserted,
                     distanceMeters = statistics.distanceMeters,
+                    lastWriteElapsedMs = SystemClock.elapsedRealtime(),
                 )
                 recorder.report(progress)
             }
@@ -140,6 +184,8 @@ class RecordingService : Service() {
     private fun stopReceiving() {
         if (stoppedAtUtcMs != null) return
         stoppedAtUtcMs = System.currentTimeMillis()
+        confirmation?.cancel()
+        confirmation = null
         recorder.stopping()
         subscription?.close()
         subscription = null
@@ -170,6 +216,8 @@ class RecordingService : Service() {
 
     companion object {
         internal const val START = "pl.st1rex.blackbox.START_RECORDING"
+        internal const val CONFIRM_STOP = "pl.st1rex.blackbox.CONFIRM_STOP"
+        internal const val CANCEL_STOP = "pl.st1rex.blackbox.CANCEL_STOP"
         internal const val STOP = "pl.st1rex.blackbox.STOP_RECORDING"
     }
 }

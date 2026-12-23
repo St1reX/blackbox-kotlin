@@ -32,6 +32,7 @@ fun RecorderCard(state: RecordingState, resources: DeviceResources?) {
         BasicText(powerLabel(resources?.power), style = detail)
         BasicText(stringResource(R.string.battery_readings, level, temperature), style = detail)
         BasicText(stringResource(R.string.space_available, space), style = detail)
+        resources?.warning?.let { StatusLight(stringResource(it.messageId()), colors.warning) }
         val critical = resources?.criticalError
         if (critical != null && critical != (state as? RecordingState.Error)?.reason) {
             StatusLight(stringResource(critical.messageId()), colors.destructive)

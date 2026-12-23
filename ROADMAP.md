@@ -8,8 +8,11 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 16/27 etapów ukończonych. Zakończono implementację v0.4 — historia i wizualizacja.
+- **Postęp** — 16/27 etapów ukończonych. W v0.5 zaimplementowano część 17A.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
+- **Weryfikacja 17A** — kompilacja Kotlin, KSP, zasoby, scalanie assets i bibliotek
+  natywnych oraz kontrola diffu, importów i odwołań. Bez uruchamiania aplikacji,
+  testów i migracji. Sprawdzenia na A56 pozostają otwarte.
 - **Weryfikacja etapu 16** — kompilacja Kotlin, KSP, przetworzenie zasobów, scalanie
   plików assets i bibliotek natywnych. Sprawdzono diff, importy, oba style JSON
   i scalony manifest. Archiwum Polski sprawdzono przy wdrożeniu PMTiles przez `pmtiles verify`.
@@ -22,6 +25,8 @@ Wersja 1.0 nie wysyła danych do domu.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
   Diagnostyka pokazuje stan sesji, satelity GNSS, ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
+  Pokazuje też kolejkę zapisu, ostatni błąd procesu i liczniki Room. DataStore
+  przechowuje preferencje, w tym domyślnie włączone potwierdzenie STOP.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas, dystans, zapisane próbki, zasilanie i wykres ostatniej minuty.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
@@ -32,7 +37,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 17, diagnostyka, ustawienia, lokalny eksport GPX/CSV i kopia danych.
+- **Następny krok** — 17B, lokalny eksport pojedynczego przejazdu do GPX i CSV.
 
 ### Urządzenie do testów
 
@@ -73,7 +78,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
   Interfejs bez Material 3. Komponenty RikkaUI dodawać w miarę potrzeb od etapu 03.
 - Identyfikator `pl.st1rex.blackbox`, compileSdk i targetSdk 37, roboczo minSdk 26
   (Android 8.0). Zweryfikować minimum po wyborze docelowego telefonu.
-- MVVM, Coroutines, Flow, Navigation Compose i Room/SQLite. DataStore pozostaje w planach.
+- MVVM, Coroutines, Flow, Navigation Compose, Room/SQLite i Preferences DataStore.
 - GPS przez Android LocationManager, rejestracja w Foreground Service typu
   `location`. Interfejs można zamknąć bez kończenia sesji.
 - Dane źródłowe zachowujemy oddzielnie od wyników analizy. Czas UTC, jednostki SI,
@@ -400,7 +405,7 @@ zużycie pamięci i stronicowanie na długim przejeździe.
 - [x] Zapamiętać w ustawieniach wybór między lokalnym PMTiles, OpenFreeMap online i trasą bez podkładu.
 - [x] Zachować niezależną rejestrację offline i lokalne warstwy trasy, postojów oraz przerw GPS.
 
-`MapRepository` zapisuje wybór w SharedPreferences. Pierwsze uruchomienie i aktualizacja
+Od 17A `SettingsRepository` zapisuje wybór w DataStore. Pierwsze uruchomienie i aktualizacja
 bez zapisanej preferencji wybierają PMTiles. Brak pliku oznacza samą trasę.
 Zmiana źródła nie usuwa pliku. Ukrycie podkładu w szczegółach nie zmienia preferencji.
 
@@ -421,8 +426,37 @@ zachowanie pliku po przełączeniu oraz nagrywanie w trybie samolotowym.
 
 ### 17. Diagnostyka, ustawienia i eksport
 
-- [ ] Rozszerzyć ustawienia rejestracji i uzupełnić diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
-- [ ] Umożliwić lokalny eksport GPX i CSV oraz utworzenie spójnej kopii danych.
+#### 17A. Ustawienia i diagnostyka
+
+- [x] Dodać DataStore z przeniesieniem źródła mapy i stanu pierwszej konfiguracji
+  z SharedPreferences przy pierwszym odczycie. Schemat Room pozostaje w wersji 1.
+- [x] Domyślnie potwierdzać ręczny STOP na pulpicie i w powiadomieniu.
+  W powiadomieniu prośba wygasa po 15 s. Anulowanie pozostawia zapis aktywny.
+- [x] Dodać opcjonalne podtrzymanie ekranu na widocznym pulpicie podczas
+  nagrywania (domyślnie wyłączone) oraz progi ostrzeżeń (15% baterii i 500 MB).
+  Zabezpieczenia krytyczne pozostają niezależne od preferencji i potwierdzania STOP.
+- [x] Pokazać liczbę zapisanych próbek, kolejkę, czas od ostatniego zapisu,
+  ostatni błąd w bieżącym procesie, rozmiary bazy i mapy, wersje oraz licencje.
+  Diagnostyka odczytuje liczniki Room co 10 s podczas wyświetlania, w tym
+  liczbę przerwanych przejazdów i zawartość kosza.
+
+Na A56 sprawdzić zachowanie preferencji po aktualizacji i restarcie, oba tryby
+STOP, anulowanie, wygaśnięcie potwierdzenia, przejście w tło, ostrzeżenia
+i zgodność liczników z historią. Migracji preferencji jeszcze nie uruchamiano.
+
+#### 17B. Eksport pojedynczego przejazdu
+
+- [ ] Zapisać GPX 1.1 z podziałem przy przerwach GPS oraz CSV z pełnymi surowymi próbkami.
+- [ ] Dodać systemowy wybór miejsca zapisu, postęp i obsługę błędów.
+
+#### 17C. Kopia, przywracanie i kosz
+
+- [ ] Utworzyć wersjonowane archiwum ZIP z manifestem, ustawieniami, przejazdami
+  (także z kosza), zdarzeniami i surowymi próbkami.
+- [ ] W tym samym etapie wdrożyć przywracanie z kontrolą wersji i integralności
+  przed zapisem. Do ustalenia pozostaje obsługa konfliktów identyfikatorów UUID.
+- [ ] Umożliwić trwałe opróżnienie kosza wyłącznie po osobnym potwierdzeniu
+  użytkownika. Bez automatycznego kasowania.
 
 ## v0.6 — Sprint UI/UX BLACKBOX
 
