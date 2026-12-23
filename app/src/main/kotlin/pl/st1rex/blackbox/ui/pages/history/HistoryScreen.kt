@@ -3,16 +3,23 @@ package pl.st1rex.blackbox.ui.pages.history
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import pl.st1rex.blackbox.R
+import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.local.CompletedTrip
 import pl.st1rex.blackbox.tracking.recording.RecordingState
 import pl.st1rex.blackbox.tracking.recording.RecoveryState
@@ -21,8 +28,6 @@ import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.RecordingIndicator
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.TripList
-import pl.st1rex.blackbox.ui.components.formatTripTime
-import pl.st1rex.blackbox.ui.components.tripDurationLabel
 import pl.st1rex.blackbox.ui.demo.DemoTrip
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -33,15 +38,30 @@ fun HistoryScreen(
     recording: RecordingState,
     recovery: RecoveryState,
     onToggleDemo: () -> Unit,
-    completed: Flow<List<CompletedTrip>>,
+    repository: TripRepository,
     onOpenTrip: (UUID?) -> Unit,
 ) {
-    val results = remember(completed, recovery) {
-        completed.map { Result.success(it) }.catch { emit(Result.failure(it)) }
+    val summaries = remember(repository) { HistorySummaries(repository) }
+    var trash by rememberSaveable { mutableStateOf(false) }
+    var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pending by remember { mutableStateOf<CompletedTrip?>(null) }
+    val results = remember(repository, recovery) {
+        repository.completedTrips.map { Result.success(it) }.catch { emit(Result.failure(it)) }
     }
-    val result by results.collectAsStateWithLifecycle(initialValue = null)
+    val result = if (demo) null else results.collectAsStateWithLifecycle(initialValue = null).value
     val trips = result?.getOrNull()
-    TripList(stringResource(R.string.history)) {
+    val zone = ZoneId.systemDefault()
+    val days = remember(trips, trash, zone) {
+        trips.orEmpty().filter { it.trashed == trash }.groupBy {
+            Instant.ofEpochMilli(it.startedAtUtcMs).atZone(zone).toLocalDate()
+        }
+    }
+    val selected = selectedDay?.let(LocalDate::ofEpochDay)?.takeIf { it in days }
+    LaunchedEffect(days, selectedDay, trips != null) {
+        if (trips != null && selected == null) selectedDay = null
+    }
+    pending?.let { trip -> MoveTripDialog(trip, repository) { pending = null } }
+    TripList(stringResource(if (trash && !demo) R.string.history_trash else R.string.history)) {
         if (!recording.active) {
             item {
                 ActionButton(
@@ -72,16 +92,39 @@ fun HistoryScreen(
                 val message = if (result == null) R.string.storage_loading else R.string.storage_failed
                 InfoCard(stringResource(R.string.storage_title), stringResource(message))
             }
-            trips.isEmpty() -> item {
-                InfoCard(stringResource(R.string.no_trips), stringResource(R.string.empty_history))
-            }
-            else -> items(trips, key = { it.id.toString() }) { trip ->
-                val duration = tripDurationLabel(trip.endedAtUtcMs - trip.startedAtUtcMs, trip.interrupted)
-                InfoCard(formatTripTime(trip.startedAtUtcMs), duration) {
-                    if (trip.interrupted) {
-                        StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning)
+            else -> {
+                item {
+                    HistoryAction(stringResource(if (trash) R.string.return_history else R.string.history_trash)) {
+                        trash = !trash
+                        selectedDay = null
                     }
-                    ActionButton(stringResource(R.string.view_trip), { onOpenTrip(trip.id) }, Modifier.fillMaxWidth())
+                    if (days.isNotEmpty()) {
+                        DateFilter(days.keys.toList(), selected) { selectedDay = it?.toEpochDay() }
+                    }
+                }
+                when {
+                    days.isEmpty() -> item {
+                        val title = if (trash) R.string.history_trash else R.string.no_trips
+                        val note = if (trash) R.string.history_trash_empty else R.string.empty_history
+                        InfoCard(stringResource(title), stringResource(note))
+                    }
+                    else -> for ((date, group) in days) {
+                        if (selected != null && selected != date) continue
+                        item(key = "day-$date") {
+                            if (trash) {
+                                InfoCard(historyDate.format(date), stringResource(R.string.history_trashed_count, group.size))
+                            } else {
+                                DayCard(date, group, summaries)
+                            }
+                        }
+                        items(group, key = { it.id.toString() }) { trip ->
+                            HistoryTripCard(
+                                trip, zone, summaries,
+                                onOpen = { onOpenTrip(trip.id) },
+                                onMove = { pending = trip },
+                            )
+                        }
+                    }
                 }
             }
         }

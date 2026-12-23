@@ -36,6 +36,7 @@ import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TrendChart
+import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.powerLabel
 import pl.st1rex.blackbox.ui.demo.DemoTrip
@@ -104,7 +105,7 @@ private fun LiveTelemetry(reading: GpsReading?, live: DashboardUiState, panel: M
     )
     SpeedReading(sample?.displaySpeedMps?.let { (it * 3.6).roundToInt() })
     TripMetrics(
-        progress?.distanceMeters?.let { stringResource(R.string.trip_distance_km, it / 1_000) } ?: "—",
+        distanceLabel(progress?.distanceMeters),
         progress?.let { formatDuration(live.nowMs - it.startedElapsedMs) } ?: "—:—:—",
         panel,
     )

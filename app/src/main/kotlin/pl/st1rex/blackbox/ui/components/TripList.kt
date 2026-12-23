@@ -40,6 +40,16 @@ fun TripList(title: String, content: LazyListScope.() -> Unit) {
 
 private val dateTime = DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm:ss")
 
+/** Converts measured or derived speed to km/h while preserving missing values. */
+@Composable
+fun speedLabel(mps: Double?): String =
+    mps?.let { stringResource(R.string.trip_speed_kmh, it * 3.6) } ?: "—"
+
+/** Uses the same distance precision throughout the trip UI. */
+@Composable
+fun distanceLabel(meters: Double?): String =
+    meters?.let { stringResource(R.string.trip_distance_km, it / 1_000) } ?: "—"
+
 /** Converts stored UTC timestamps to the current device time zone for display. */
 fun formatTripTime(utcMs: Long): String =
     dateTime.format(Instant.ofEpochMilli(utcMs).atZone(ZoneId.systemDefault()))

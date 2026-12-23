@@ -21,8 +21,10 @@ import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.TripList
+import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.formatTripTime
+import pl.st1rex.blackbox.ui.components.speedLabel
 import pl.st1rex.blackbox.ui.components.tripDurationLabel
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -36,13 +38,14 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         value = try {
             val details = withContext(Dispatchers.Default) {
                 val snapshot = repository.read(id) ?: return@withContext null
-                val statistics = TripStatisticsCalculator.calculate(
+                val calculator = TripStatisticsCalculator(
                     snapshot.trip.startedAtUtcMs,
                     checkNotNull(snapshot.trip.endedAtUtcMs),
                     snapshot.interrupted,
-                    snapshot.samples,
+                    collectGapMarkers = true,
                 )
-                TripDetails(snapshot, statistics)
+                snapshot.samples.forEach(calculator::add)
+                TripDetails(snapshot, calculator.finish())
             }
             Result.success(details)
         } catch (cancelled: CancellationException) {
@@ -112,7 +115,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
 private fun StatisticsCard(statistics: TripStatistics) {
     val metrics = stringResource(
         R.string.trip_metrics,
-        statistics.distanceMeters?.let { stringResource(R.string.trip_distance_km, it / 1_000) } ?: "—",
+        distanceLabel(statistics.distanceMeters),
         statistics.movingMs?.let(::formatDuration) ?: "—",
         statistics.stoppedMs?.let(::formatDuration) ?: "—",
         statistics.unknownMs?.let(::formatDuration) ?: "—",
@@ -126,8 +129,3 @@ private fun StatisticsCard(statistics: TripStatistics) {
     )
     InfoCard(stringResource(R.string.trip_statistics), "$metrics\n$speeds")
 }
-
-/** Converts measured or derived speed to km/h while preserving missing values. */
-@Composable
-private fun speedLabel(mps: Double?): String =
-    mps?.let { stringResource(R.string.trip_speed_kmh, it * 3.6) } ?: "—"

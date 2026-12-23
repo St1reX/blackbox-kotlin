@@ -123,7 +123,7 @@ fun BlackboxNavigation(
                 }
             }
             composable(Tab.HISTORY.name) {
-                HistoryScreen(demo, recording, recovery, toggleDemo, app.trips.completedTrips) { id ->
+                HistoryScreen(demo, recording, recovery, toggleDemo, app.trips) { id ->
                     val route = if (id == null) DEMO_DETAILS else "history/trip/$id"
                     controller.navigate(route) { launchSingleTop = true }
                 }

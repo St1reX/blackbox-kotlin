@@ -14,6 +14,7 @@ data class CompletedTrip(
     val startedAtUtcMs: Long,
     val endedAtUtcMs: Long,
     val interrupted: Boolean,
+    val trashed: Boolean,
 )
 
 @Dao
@@ -29,11 +30,16 @@ internal interface TripDao {
     /** Marks interrupted sessions without loading their samples or duplicating list rows. */
     @Query(
         """SELECT t.id, t.startedAtUtcMs, t.endedAtUtcMs,
-                  EXISTS(SELECT 1 FROM events e WHERE e.tripId = t.id AND e.type = :interruption) AS interrupted
+                  EXISTS(SELECT 1 FROM events e WHERE e.tripId = t.id AND e.type = :interruption) AS interrupted,
+                  EXISTS(SELECT 1 FROM events e WHERE e.tripId = t.id AND e.type = :trash) AS trashed
            FROM trips t WHERE t.endedAtUtcMs IS NOT NULL
            ORDER BY t.startedAtUtcMs DESC, t.id""",
     )
-    fun observeCompletedTrips(interruption: String): Flow<List<CompletedTrip>>
+    fun observeCompletedTrips(interruption: String, trash: String): Flow<List<CompletedTrip>>
+
+    /** Removes only the visibility marker when restoring a trip. */
+    @Query("DELETE FROM events WHERE tripId = :id AND type = :marker")
+    suspend fun removeTrashMarker(id: UUID, marker: String)
 
     /** Finds unfinished sessions without relying on the device clock after a reboot. */
     @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NULL")
@@ -66,6 +72,13 @@ internal interface TripDao {
     /** Reads raw fixes in acquisition order regardless of wall clock corrections. */
     @Query("SELECT * FROM gps_samples WHERE tripId = :id ORDER BY elapsedRealtimeNs")
     suspend fun samples(id: UUID): List<GpsSampleEntity>
+
+    /** Streams a closed trip in bounded pages using its composite primary key. */
+    @Query(
+        """SELECT * FROM gps_samples WHERE tripId = :id AND elapsedRealtimeNs > :afterNs
+           ORDER BY elapsedRealtimeNs LIMIT :pageSize""",
+    )
+    suspend fun samplePage(id: UUID, afterNs: Long, pageSize: Int): List<GpsSampleEntity>
 
     /** Leaves an existing event untouched when its ID is reused. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

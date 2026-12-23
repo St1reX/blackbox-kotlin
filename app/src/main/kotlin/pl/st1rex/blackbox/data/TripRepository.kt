@@ -2,6 +2,7 @@ package pl.st1rex.blackbox.data
 
 import androidx.room.withTransaction
 import java.util.UUID
+import kotlinx.coroutines.flow.distinctUntilChanged
 import pl.st1rex.blackbox.data.local.BlackboxDatabase
 import pl.st1rex.blackbox.data.local.EventEntity
 import pl.st1rex.blackbox.data.local.GpsSampleEntity
@@ -9,6 +10,8 @@ import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 
 private const val INTERRUPTION = "recording_interrupted"
+private const val TRASH = "trip_trashed"
+private const val PAGE_SIZE = 512
 
 data class TripSnapshot(
     val trip: TripEntity,
@@ -21,7 +24,30 @@ data class TripSnapshot(
 class TripRepository internal constructor(private val database: BlackboxDatabase) {
     private val dao = database.trips()
     val counts = dao.observeCounts()
-    val completedTrips = dao.observeCompletedTrips(INTERRUPTION)
+    val completedTrips = dao.observeCompletedTrips(INTERRUPTION, TRASH).distinctUntilChanged()
+
+    /** Changes history visibility atomically without deleting telemetry or interruption events. */
+    suspend fun setTrashed(id: UUID, trashed: Boolean) = database.withTransaction {
+        check(dao.trip(id)?.endedAtUtcMs != null) { "Only closed trips can be moved" }
+        if (trashed) {
+            if (dao.events(id).none { it.type == TRASH }) {
+                val marker = EventEntity(UUID.randomUUID(), id, System.currentTimeMillis(), TRASH)
+                check(dao.insertEvent(marker) != -1L)
+            }
+        } else {
+            dao.removeTrashMarker(id, TRASH)
+        }
+    }
+
+    /** Reads immutable fixes in small batches without holding a transaction across analysis. */
+    internal suspend fun forEachSample(id: UUID, consume: (GpsSample) -> Unit) {
+        var after = Long.MIN_VALUE
+        do {
+            val page = dao.samplePage(id, after, PAGE_SIZE)
+            for (row in page) consume(row.sample)
+            after = page.lastOrNull()?.sample?.elapsedRealtimeNs ?: break
+        } while (page.size == PAGE_SIZE)
+    }
 
     /** Seals orphaned sessions atomically while the recorder is idle. Safe to repeat after process death. */
     internal suspend fun recoverInterruptedTrips(): Boolean = database.withTransaction {

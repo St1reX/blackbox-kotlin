@@ -7,11 +7,11 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 14/27 etapów ukończonych. W fazie v0.4 gotowe są statystyki przejazdu i pulpit na żywo.
+- **Postęp** — 15/27 etapów ukończonych. W fazie v0.4 gotowe są statystyki, pulpit i historia przejazdów.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
-- **Weryfikacja etapu 14** — Gradle offline `:app:processDebugResources` i `:app:compileDebugKotlin`
+- **Weryfikacja etapu 15** — Gradle offline `:app:processDebugResources` i `:app:compileDebugKotlin`
   wraz z KSP zakończone powodzeniem. Sprawdzono diff, importy i użycia zmienionych funkcji.
-  Nie uruchamiano aplikacji, testów ani migracji. Pulpit i tryb 4 Hz wymagają weryfikacji na telefonie.
+  Nie uruchamiano aplikacji, testów ani migracji. Historia, kosz, pulpit i tryb 4 Hz wymagają weryfikacji na telefonie.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
@@ -22,13 +22,14 @@ Wersja 1.0 nie wysyła danych do domu.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas, dystans, zapisane próbki, zasilanie i wykres ostatniej minuty.
   Ustawienia zapamiętują częstotliwość GPS (domyślnie 1 Hz, opcjonalnie 4 Hz). Historia udostępnia zakończone
-  przejazdy, statystyki w szczegółach i surowe pomiary z oznaczeniami przerw.
+  przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
+  Szczegóły pokazują statystyki i surowe pomiary z oznaczeniami przerw.
   Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 15, historia przejazdów. Zaplanować grupowanie według dat,
-  filtrowanie i podsumowania dzienne bez ładowania całej historii próbek do pamięci.
+- **Następny krok** — etap 16, szczegóły i mapa offline. Ustalić źródło oraz obszar
+  lokalnego podkładu, zapewnić też podgląd trasy bez podkładu.
 
 ### Urządzenie do testów
 
@@ -305,7 +306,7 @@ ruch można wyznaczyć z przemieszczenia przekraczającego niepewność pozycji.
 Czas sesji wynika z UTC, a odcinki z zegara monotonicznego. Czas bez danych
 obejmuje też oczekiwanie na pozycję i odcinki bez rozpoznanego stanu ruchu.
 Przy wykrytej niespójności zegarów szczegóły ukrywają czas sesji i czas bez danych.
-Historia nadal korzysta tylko z metadanych. Zmiana zegara poza zakresem próbek
+Od etapu 15 historia stosuje tę samą kontrolę czasu. Zmiana zegara poza zakresem próbek
 może pozostać niewykryta.
 
 Według relacji użytkownika BLACKBOX wskazał 4,12 km przy trasie około 4 km w Google Maps.
@@ -344,8 +345,28 @@ dystansu z historią. Porównać zużycie baterii oraz rozmiar danych przy 1 i 4
 
 ### 15. Historia przejazdów
 
-- [ ] Wyświetlić przejazdy według dat, godziny, dystans, czas i prędkości oraz oznaczyć przerwane sesje.
-- [ ] Dodać filtrowanie dat, podsumowania dzienne i przejście do szczegółów.
+- [x] Wyświetlić przejazdy według dat, godziny, dystans, czas i prędkości oraz oznaczyć przerwane sesje.
+- [x] Dodać filtrowanie dat, podsumowania dzienne i przejście do szczegółów.
+- [x] Umożliwić usunięcie z historii i przywrócenie zakończonego przejazdu po potwierdzeniu.
+
+`ui/pages/history` grupuje sesje według lokalnej daty rozpoczęcia. Przejazd przez
+północ w całości należy do dnia startu. Filtr pozwala wybrać jeden dzień lub wszystkie.
+Podsumowanie podaje liczbę przejazdów, sumę znanych dystansów i czasów sesji.
+Braki danych są oznaczane. Karty pokazują też średnią z postojami i maksimum.
+
+`HistorySummaries` oblicza wyniki dla widocznych kart i podsumowań poza głównym
+wątkiem. `TripRepository` pobiera po 512 próbek w kolejności monotonicznej.
+Lista i szczegóły używają tego samego `TripStatisticsCalculator`. Pamięć podręczna
+ekranu przechowuje do 256 wyników bez próbek i znaczników przerw.
+
+Kosz wyklucza przejazd z historii i podsumowań. Transakcja Room dodaje znacznik
+`trip_trashed` w `events`, a przywrócenie usuwa wyłącznie ten znacznik.
+Aktywnej sesji ani demo nie można przenieść do kosza. Surowe dane pozostają
+na urządzeniu i w licznikach diagnostyki. Brak trwałego kasowania i zmian schematu v1.
+
+Na A56 sprawdzić długie trasy przy 4 Hz, zmianę dnia, filtry, zgodność kart ze
+szczegółami, sesje przerwane i bez pozycji, anulowanie, ponowne otwarcie kosza
+po restarcie i przywrócenie przejazdu wraz z aktualizacją sum.
 
 ### 16. Szczegóły i mapa offline
 
