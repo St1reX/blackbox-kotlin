@@ -7,10 +7,12 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 12/18 etapów ukończonych. Zakończono fazę v0.3 — niezawodność rejestratora.
-- **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
-  Sprawdzono diff, importy, obsługę STOP i zamykanie sesji w kodzie. Nie uruchamiano aplikacji, testów ani migracji.
-  Na A56 użytkownik zaobserwował dwa widoczne satelity przy oknie. Odbiór na otwartej przestrzeni pozostaje do sprawdzenia.
+- **Postęp** — 13/27 etapów ukończonych. W fazie v0.4 gotowe są statystyki przejazdu.
+  Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
+- **Weryfikacja etapu 13** — Gradle offline `:app:processDebugResources` i `:app:compileDebugKotlin`
+  wraz z KSP zakończone powodzeniem. Sprawdzono diff, importy i użycia zmienionych funkcji.
+  Nie uruchamiano aplikacji, testów ani migracji. Wyniki obliczeń wymagają weryfikacji.
+  Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
@@ -19,11 +21,13 @@ Wersja 1.0 nie wysyła danych do domu.
   Diagnostyka pokazuje stan sesji, satelity GNSS, ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas sesji i liczbę zapisanych próbek, a historia udostępnia zakończone
-  przejazdy i ich pomiary. Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
+  przejazdy, statystyki w szczegółach i surowe pomiary z oznaczeniami przerw.
+  Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 13, statystyki przejazdu. Ustalić kryteria ruchu, przerw i odrzucania niewiarygodnych pozycji.
+- **Następny krok** — etap 14, pulpit na żywo. Zaplanować przyrostowe liczenie dystansu
+  bez ponownego odczytywania całej trasy i oddzielić rzeczywistą telemetrię od demo.
 
 ### Urządzenie do testów
 
@@ -44,6 +48,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Weryfikacja progów 3% i 50 MiB na urządzeniu docelowym | Rezerwa energii i miejsca potrzebna do zakończenia zapisu |
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
 | Język interfejsu | Teksty i zasoby aplikacji |
+| Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
 | Źródło i obszar map offline | Rozmiar danych i sposób instalacji podkładu w etapie 16 |
 
 ### Jak aktualizować ten dokument
@@ -69,8 +74,8 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 - Dane źródłowe zachowujemy oddzielnie od wyników analizy. Czas UTC, jednostki SI,
   współrzędne w stopniach. Brakujące wartości pozostają nieznane.
 - Bez automatycznego usuwania przejazdów. Eksport lokalny nie potwierdza synchronizacji.
-- Proponowany wygląd — ciemny kokpit, duże cyfry, stała szerokość cyfr telemetrycznych,
-  subtelne animacje i własne wskaźniki Compose Canvas. Stany opisane również tekstem.
+- Do końca etapu 17 priorytetem są funkcjonalność i niezawodność. Obliczenia i stan
+  rejestratora pozostają niezależne od wyglądu ekranów. Docelowy interfejs powstanie w sprincie UI/UX.
 - Paleta robocza — tło `#090B0E`, karty `#11151B`, obramowania `#232A34`,
   tekst `#F4F6F8` i `#A0AAB8`, akcent `#FF762B`, stany `#51E6AC`, `#FFBF47`, `#FF6066`.
 
@@ -95,7 +100,7 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 | `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
 | `tracking/recording` | Sterowanie rejestracją, usługa pierwszoplanowa i powiadomienia. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
-| `domain` (etap 13) | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
+| `domain/statistics` | Obliczenia na zapisanych próbkach bez zależności od UI i bez nadpisywania źródeł. |
 | `ui/pages/<nazwa>` | Każdy ekran ma własny katalog wraz z komponentami używanymi tylko na tej stronie. |
 | `ui/components` | Wyłącznie elementy współdzielone przez ekrany. Motyw, nawigacja i dane demo pozostają odpowiednio w `ui/theme`, `ui/navigation` i `ui/demo`. |
 | `ui/navigation` | `GpsViewModel` udostępnia stan GPS pulpitowi, diagnostyce i konfiguracji. |
@@ -274,14 +279,41 @@ W razie błędu zapisu obowiązuje odzyskiwanie z etapu 11.
 
 Na A56 sprawdzić odczyty podczas ładowania, STOP w trakcie startu, zatrzymanie
 przy zasymulowanych progach, oznaczenie w historii i ponowny ręczny START.
-Pomiary zużycia energii pozostają w etapie 18.
+Pomiary zużycia energii pozostają w etapie 27.
 
 ## v0.4 — Historia i wizualizacja
 
 ### 13. Statystyki przejazdu
 
-- [ ] Obliczać dystans, czas całkowity, czas ruchu i postoju oraz średnią i maksymalną prędkość.
-- [ ] Oznaczać przerwy i pomijać niewiarygodne pomiary w obliczeniach bez modyfikowania źródła.
+- [x] Obliczać dystans, czas całkowity, czas ruchu i postoju oraz średnią i maksymalną prędkość.
+- [x] Oznaczać przerwy i pomijać niewiarygodne pomiary w obliczeniach bez modyfikowania źródła.
+
+`TripDetailsScreen` po odczycie z Room wywołuje `TripStatisticsCalculator` na `Dispatchers.Default`.
+Wyniki są liczone przy otwarciu szczegółów. Schemat v1 i surowe próbki pozostają bez zmian.
+Dystans to suma odległości po powierzchni Ziemi między kolejnymi wiarygodnymi pozycjami
+w ruchu. Średnia obejmuje ruch i potwierdzony postój, druga średnia tylko ruch.
+Maksimum pochodzi z odczytów prędkości zaakceptowanych na odcinkach.
+
+`StatisticsConfig` ustala robocze progi ruchu ≥ 3 km/h i postoju ≤ 1 km/h przez 5 s.
+Przerwa od 5 s lub odrzucony odcinek przerywa ciągłość. Sąsiednie odrzucone odcinki
+tworzą jedną przerwę. Limity błędu pozycji i prędkości to 30 m i 2 m/s.
+Filtr sprawdza też zgodność przemieszczenia z prędkością, limit 100 m/s i zmianę
+prędkości do 12 m/s² z uwzględnieniem dokładności. Przy braku wiarygodnej prędkości
+ruch można wyznaczyć z przemieszczenia przekraczającego niepewność pozycji.
+
+Czas sesji wynika z UTC, a odcinki z zegara monotonicznego. Czas bez danych
+obejmuje też oczekiwanie na pozycję i odcinki bez rozpoznanego stanu ruchu.
+Przy wykrytej niespójności zegarów szczegóły ukrywają czas sesji i czas bez danych.
+Historia nadal korzysta tylko z metadanych. Zmiana zegara poza zakresem próbek
+może pozostać niewykryta.
+
+Według relacji użytkownika BLACKBOX wskazał 4,12 km przy trasie około 4 km w Google Maps.
+Wskazania prędkości były zgodne, ale przy mocnym przyspieszaniu odczyt narastał powoli.
+W etapie 14 rozróżnić opóźnienie pomiaru GPS od czasu animacji tarczy.
+Porównanie jednego przejazdu nie rozstrzyga o dokładności dystansu.
+
+Do sprawdzenia pozostają sesje bez próbek i z jedną próbką, jazda w korku, dryf
+na postoju, skoki pozycji, utrata GPS, zmiana zegara i odzyskane sesje na A56.
 
 ### 14. Pulpit na żywo
 
@@ -306,14 +338,66 @@ Pomiary zużycia energii pozostają w etapie 18.
 - [ ] Zapisywać ustawienia rejestracji i pokazać diagnostykę GPS, pamięci, bazy, próbek oraz błędów.
 - [ ] Umożliwić lokalny eksport GPX i CSV oraz utworzenie spójnej kopii danych.
 
+## v0.6 — Sprint UI/UX BLACKBOX
+
+Autorski ciemny kokpit z pomarańczowym akcentem. Inspiracje to czytelność
+Porsche Digital Cockpit, prezentacja aktywności w Apple Fitness i precyzja
+profesjonalnej telemetrii motorsportowej. Zachowujemy obsługę offline i ręczny START/STOP.
+
+### 18. Tożsamość wizualna i układ ekranów
+
+- [ ] Zaprojektować charakterystyczny dla BLACKBOX układ pulpitu, historii i szczegółów.
+- [ ] Ustalić hierarchię odczytów i komunikatów dla nagrywania, oczekiwania na GPS, utraty sygnału i błędu.
+
+### 19. System projektowy na RikkaUI
+
+- [ ] Ujednolicić kolory, kontrast, odstępy, kształty i typografię w `ui/theme`. Zapewnić stałą szerokość cyfr telemetrycznych.
+- [ ] Dopracować współdzielone komponenty w `ui/components`, w tym stany dotyku, blokady i braku danych.
+
+### 20. Ikonografia i start aplikacji
+
+- [ ] Przygotować autorskie ikony nawigacji, telemetrii i stanów oraz ikonę aplikacji.
+- [ ] Dopracować animację BLACKBOX i przejście do pierwszego ekranu bez opóźniania dostępu do sterowania sesją.
+
+### 21. Kokpit i wskaźniki telemetryczne
+
+- [ ] Zbudować zegary, skale i wskaźniki w Compose Canvas. Zachować czytelność przy zmianie liczby cyfr.
+- [ ] Wyróżnić START/STOP i stan zapisu. Pokazać brak sygnału również tekstem i odróżnić go od postoju.
+
+### 22. Historia i podsumowanie przejazdu
+
+- [ ] Dopracować przegląd dni, filtry, karty przejazdów i hierarchię statystyk w szczegółach.
+- [ ] Wyróżnić niepełne sesje i przerwy w danych. Zachować pozycję listy po powrocie ze szczegółów.
+
+### 23. Interaktywne wykresy i mapa offline
+
+- [ ] Dodać powiększanie, przesuwanie i wybór chwili przejazdu na wykresach prędkości i wysokości.
+- [ ] Powiązać zaznaczenie na wykresach z pozycją na trasie, także bez podkładu. Nie interpolować przez luki GPS.
+
+### 24. Konfiguracja, diagnostyka i eksport
+
+- [ ] Ujednolicić pierwszą konfigurację, ustawienia i diagnostykę. Przy blokadach wyjaśnić przyczynę i dostępny krok naprawczy.
+- [ ] Dopracować wybór formatu eksportu oraz komunikaty o postępie, wyniku i błędach.
+
+### 25. Animacje, mikrointerakcje i haptyka
+
+- [ ] Ujednolicić przejścia między ekranami, reakcje na dotyk i animacje wskaźników.
+- [ ] Powiązać haptykę z potwierdzonymi zmianami stanu sesji. Uwzględnić systemowe ustawienia animacji i wibracji.
+
+### 26. Płynność, dostępność i starsze urządzenia
+
+- [ ] Zmierzyć czasy klatek na pulpicie, wykresach i mapie podczas zapisu. Cel to płynne 60/120 Hz zależnie od ekranu.
+- [ ] Sprawdzić A56 i starszy telefon. Ograniczyć koszt rysowania i animacji bez zmiany częstotliwości zapisu GPS.
+- [ ] Zweryfikować kontrast, skalowanie tekstu, opisy dla czytnika ekranu i rozmiary pól dotykowych.
+
 ## v1.0 — Wersja do samochodu
 
-### 18. Weryfikacja na telefonie i wydanie
+### 27. Weryfikacja na telefonie i wydanie
 
 - [ ] Sprawdzić rzeczywiste przejazdy offline z wygaszonym ekranem, postoje, korki i utratę GPS.
 - [ ] Sprawdzić restart, przerwanie procesu, zmiany zasilania oraz integralność sesji i próbek.
 - [ ] Zmierzyć zużycie energii i przyrost bazy podczas pomiarów oraz po zatrzymaniu zapisu. Zapisać wyniki dla docelowego telefonu.
-- [ ] Dopracować płynność UI, ikonę i ekran startowy. Przygotować podpisany APK i sprawdzić wersję wydaniową.
+- [ ] Przygotować podpisany APK i sprawdzić wersję wydaniową, w tym start aplikacji i płynność interfejsu podczas rejestracji.
 
 ## Poza zakresem v1.0
 

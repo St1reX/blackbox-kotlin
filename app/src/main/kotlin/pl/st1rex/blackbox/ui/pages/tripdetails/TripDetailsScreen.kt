@@ -9,36 +9,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.TripSnapshot
+import pl.st1rex.blackbox.domain.statistics.TripStatistics
+import pl.st1rex.blackbox.domain.statistics.TripStatisticsCalculator
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.TripList
+import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.formatTripTime
 import pl.st1rex.blackbox.ui.components.tripDurationLabel
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-/** Loads one closed session by ID, including its raw GPS fixes in acquisition order. */
+private data class TripDetails(val snapshot: TripSnapshot, val statistics: TripStatistics)
+
+/** Loads one closed session and analyses it off the main thread after the read transaction. */
 @Composable
 fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) {
-    val result by produceState<Result<TripSnapshot?>?>(null, id, repository) {
+    val result by produceState<Result<TripDetails?>?>(null, id, repository) {
+        value = null
         value = try {
-            Result.success(repository.read(id))
+            val details = withContext(Dispatchers.Default) {
+                val snapshot = repository.read(id) ?: return@withContext null
+                val statistics = TripStatisticsCalculator.calculate(
+                    snapshot.trip.startedAtUtcMs,
+                    checkNotNull(snapshot.trip.endedAtUtcMs),
+                    snapshot.interrupted,
+                    snapshot.samples,
+                )
+                TripDetails(snapshot, statistics)
+            }
+            Result.success(details)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             Result.failure(error)
         }
     }
-    val snapshot = result?.getOrNull()
+    val details = result?.getOrNull()
     TripList(stringResource(R.string.trip_details)) {
         item {
             ActionButton(stringResource(R.string.return_history), onBack, Modifier.fillMaxWidth())
         }
-        if (snapshot == null) {
+        if (details == null) {
             item {
                 val message = when {
                     result == null -> R.string.storage_loading
@@ -49,14 +67,18 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
             }
             return@TripList
         }
+        val (snapshot, statistics) = details
         if (snapshot.interrupted) {
             item { StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning) }
+        }
+        if (statistics.inconsistentClock) {
+            item { StatusLight(stringResource(R.string.trip_clock_warning), RikkaTheme.colors.warning) }
         }
         item {
             val start = snapshot.trip.startedAtUtcMs
             val end = checkNotNull(snapshot.trip.endedAtUtcMs)
             InfoCard(
-                tripDurationLabel(start, end, snapshot.interrupted),
+                tripDurationLabel(statistics.durationMs, snapshot.interrupted),
                 when {
                     !snapshot.interrupted -> stringResource(R.string.trip_times, formatTripTime(start), formatTripTime(end))
                     snapshot.samples.isEmpty() -> stringResource(R.string.trip_start_only, formatTripTime(start))
@@ -68,6 +90,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
                 },
             )
         }
+        item { StatisticsCard(statistics) }
         item {
             val count = snapshot.samples.size
             InfoCard(
@@ -76,7 +99,35 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
             )
         }
         items(snapshot.samples, key = { it.elapsedRealtimeNs }) { sample ->
+            if (sample.elapsedRealtimeNs in statistics.gapMarkersNs) {
+                StatusLight(stringResource(R.string.trip_gap), RikkaTheme.colors.warning)
+            }
             GpsSampleCard(sample)
         }
     }
 }
+
+/** Formats calculated SI values only at the presentation boundary. */
+@Composable
+private fun StatisticsCard(statistics: TripStatistics) {
+    val metrics = stringResource(
+        R.string.trip_metrics,
+        statistics.distanceMeters?.let { stringResource(R.string.trip_distance_km, it / 1_000) } ?: "—",
+        statistics.movingMs?.let(::formatDuration) ?: "—",
+        statistics.stoppedMs?.let(::formatDuration) ?: "—",
+        statistics.unknownMs?.let(::formatDuration) ?: "—",
+        statistics.gapMarkersNs.size,
+    )
+    val speeds = stringResource(
+        R.string.trip_speeds,
+        speedLabel(statistics.averageSpeedMps),
+        speedLabel(statistics.movingAverageSpeedMps),
+        speedLabel(statistics.maxSpeedMps),
+    )
+    InfoCard(stringResource(R.string.trip_statistics), "$metrics\n$speeds")
+}
+
+/** Converts measured or derived speed to km/h while preserving missing values. */
+@Composable
+private fun speedLabel(mps: Double?): String =
+    mps?.let { stringResource(R.string.trip_speed_kmh, it * 3.6) } ?: "—"

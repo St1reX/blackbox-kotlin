@@ -46,10 +46,12 @@ fun formatTripTime(utcMs: Long): String =
 
 /** Never presents a recovered trip's last sample as a manual stop time. */
 @Composable
-fun tripDurationLabel(start: Long, end: Long, interrupted: Boolean): String {
-    if (interrupted && end <= start) return stringResource(R.string.trip_duration_unknown)
+fun tripDurationLabel(durationMs: Long?, interrupted: Boolean): String {
+    if (durationMs == null || durationMs < 0 || (interrupted && durationMs == 0L)) {
+        return stringResource(R.string.trip_duration_unknown)
+    }
     val label = if (interrupted) R.string.trip_partial_duration else R.string.trip_duration
-    return stringResource(label, formatDuration(end - start))
+    return stringResource(label, formatDuration(durationMs))
 }
 
 /** Preserves hours beyond a day and flags inconsistent wall-clock timestamps. */

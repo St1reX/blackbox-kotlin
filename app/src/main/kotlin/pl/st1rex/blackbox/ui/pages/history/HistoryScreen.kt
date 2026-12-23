@@ -76,7 +76,7 @@ fun HistoryScreen(
                 InfoCard(stringResource(R.string.no_trips), stringResource(R.string.empty_history))
             }
             else -> items(trips, key = { it.id.toString() }) { trip ->
-                val duration = tripDurationLabel(trip.startedAtUtcMs, trip.endedAtUtcMs, trip.interrupted)
+                val duration = tripDurationLabel(trip.endedAtUtcMs - trip.startedAtUtcMs, trip.interrupted)
                 InfoCard(formatTripTime(trip.startedAtUtcMs), duration) {
                     if (trip.interrupted) {
                         StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning)

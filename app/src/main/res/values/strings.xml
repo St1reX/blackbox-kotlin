@@ -17,6 +17,13 @@
     <string name="diagnostics">Diagnostyka</string>
     <string name="settings">Ustawienia</string>
     <string name="trip_details">Szczegóły przejazdu</string>
+    <string name="trip_statistics">Statystyki przejazdu</string>
+    <string name="trip_metrics">Dystans · %1$s\nW ruchu · %2$s\nPostój · %3$s\nBez wiarygodnych danych · %4$s\nPrzerwy w danych GPS · %5$d</string>
+    <string name="trip_speeds">Średnia z postojami · %1$s\nŚrednia w ruchu · %2$s\nMaksymalna · %3$s</string>
+    <string name="trip_distance_km">%1$.2f km</string>
+    <string name="trip_speed_kmh">%1$.1f km/h</string>
+    <string name="trip_gap">Przerwa w danych GPS</string>
+    <string name="trip_clock_warning">Niespójne znaczniki czasu. Czas sesji i czas bez danych są nieznane.</string>
     <string name="return_history">Wróć do historii</string>
     <string name="no_trips">Brak zakończonych przejazdów</string>
     <string name="empty_history">Po zatrzymaniu rejestracji przejazd pojawi się tutaj.</string>
