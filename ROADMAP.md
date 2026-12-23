@@ -7,9 +7,9 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 10/18 etapów ukończonych. Trwa faza v0.3 — niezawodność rejestratora.
+- **Postęp** — 11/18 etapów ukończonych. Trwa faza v0.3 — niezawodność rejestratora.
 - **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
-  Sprawdzono diff i ścieżki zmian stanu w kodzie. Nie uruchamiano aplikacji, testów ani migracji.
+  Sprawdzono diff i ścieżki odzyskiwania w kodzie. Nie uruchamiano aplikacji, testów ani migracji.
   Na A56 użytkownik zaobserwował dwa widoczne satelity przy oknie. Odbiór na otwartej przestrzeni pozostaje do sprawdzenia.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
@@ -19,10 +19,11 @@ Wersja 1.0 nie wysyła danych do domu.
   Diagnostyka pokazuje stan sesji, satelity GNSS, źródło zasilania i dostępne miejsce.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas sesji i liczbę zapisanych próbek, a historia udostępnia zakończone
-  przejazdy i ich pomiary. Sam podgląd GPS i demo nie zapisują próbek.
+  przejazdy i ich pomiary. Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
+  Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 11, odzyskiwanie przerwanych przejazdów po awarii lub restarcie.
+- **Następny krok** — etap 12, energia i zasoby. Do ustalenia progi i reakcje na krytyczny stan urządzenia.
 
 ### Urządzenie do testów
 
@@ -186,8 +187,7 @@ zamknięciem sesji. Tryb demo jest niedostępny w czasie rejestracji.
 
 Błąd zapisu lub przepełnienie kolejki (64 próbki) zatrzymuje usługę i zgłasza problem.
 Przy zabiciu procesu niezapisane próbki mogą przepaść. Usługa nie startuje automatycznie.
-Kolejny ręczny start zamyka przerwaną sesję na ostatnim zapisanym pomiarze lub czasie
-startu, dodając zdarzenie `recording_interrupted`. Pełne odzyskiwanie pozostaje w etapie 11.
+Odzyskiwanie przerwanych sesji opisuje etap 11.
 Do sprawdzenia na urządzeniu pozostają zmiana zakładek, wygaszenie ekranu, brak GPS,
 zatrzymanie z powiadomienia, awaria zapisu i ponowne wejście po przerwaniu procesu.
 
@@ -233,8 +233,23 @@ zasilania i ponowienie po błędzie.
 
 ### 11. Odzyskiwanie przerwanych przejazdów
 
-- [ ] Rozpoznać przerwaną sesję po awarii procesu i zapobiec utworzeniu drugiej aktywnej sesji.
-- [ ] Zachować próbki i oznaczyć niepełną trasę po restarcie. Obsłużyć zmianę zasilania bez automatycznego startu nowej sesji.
+- [x] Rozpoznać przerwaną sesję po awarii procesu i zapobiec utworzeniu drugiej aktywnej sesji.
+- [x] Zachować próbki i oznaczyć niepełną trasę po restarcie. Obsłużyć zmianę zasilania bez automatycznego startu nowej sesji.
+
+`BlackboxApplication.onCreate` uruchamia odzyskiwanie raz na proces, także przy
+pierwszym otwarciu po restarcie telefonu. Ponowne utworzenie ekranu nie zamyka
+aktywnej sesji. Zmiany zasilania aktualizują diagnostykę bez sterowania zapisem.
+Po błędzie zapisu lub przerwaniu usługi odzyskiwanie następuje również przy jej zwolnieniu.
+
+Room w jednej transakcji oznacza niedomknięte sesje zdarzeniem `recording_interrupted`
+i zamyka je na ostatnim utrwalonym pomiarze, najwcześniej na czasie startu.
+Historia i szczegóły oznaczają niepełny przejazd. Gdy nie ma pomiarów, czas pozostaje
+nieznany w UI. START jest zablokowany do udanego sprawdzenia bazy. Po błędzie
+można ponowić odzyskiwanie na pulpicie. Nie zmieniono schematu v1.
+
+Do sprawdzenia na urządzeniu pozostają przerwanie procesu z próbkami i bez nich,
+restart telefonu, ponowne otwarcie bez duplikatów, obrót ekranu w trakcie zapisu,
+odłączenie ładowarki oraz ponowienie po błędzie bazy.
 
 ### 12. Energia i zasoby
 

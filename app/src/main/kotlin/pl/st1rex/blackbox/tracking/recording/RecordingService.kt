@@ -86,7 +86,6 @@ class RecordingService : Service() {
         var progress = SessionProgress(SystemClock.elapsedRealtime())
         try {
             val trips = app.trips
-            trips.closeInterruptedTrip()
             trips.start(id, started)
             recorder.report(progress)
             recorder.started(::stopReceiving)

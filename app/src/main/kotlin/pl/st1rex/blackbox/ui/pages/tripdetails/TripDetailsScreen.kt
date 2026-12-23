@@ -17,8 +17,8 @@ import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.TripList
-import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.formatTripTime
+import pl.st1rex.blackbox.ui.components.tripDurationLabel
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Loads one closed session by ID, including its raw GPS fixes in acquisition order. */
@@ -49,15 +49,23 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
             }
             return@TripList
         }
-        if (snapshot.events.any { it.type == "recording_interrupted" }) {
-            item { StatusLight(stringResource(R.string.recording_interrupted), RikkaTheme.colors.warning) }
+        if (snapshot.interrupted) {
+            item { StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning) }
         }
         item {
             val start = snapshot.trip.startedAtUtcMs
             val end = checkNotNull(snapshot.trip.endedAtUtcMs)
             InfoCard(
-                stringResource(R.string.trip_duration, formatDuration(end - start)),
-                stringResource(R.string.trip_times, formatTripTime(start), formatTripTime(end)),
+                tripDurationLabel(start, end, snapshot.interrupted),
+                when {
+                    !snapshot.interrupted -> stringResource(R.string.trip_times, formatTripTime(start), formatTripTime(end))
+                    snapshot.samples.isEmpty() -> stringResource(R.string.trip_start_only, formatTripTime(start))
+                    else -> stringResource(
+                        R.string.trip_recovered_times,
+                        formatTripTime(start),
+                        formatTripTime(snapshot.samples.last().timestampUtcMs),
+                    )
+                },
             )
         }
         item {

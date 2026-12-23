@@ -42,6 +42,7 @@ import pl.st1rex.blackbox.tracking.gps.GnssReport
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.recording.RecordingState
+import pl.st1rex.blackbox.tracking.recording.RecoveryState
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.pages.dashboard.DashboardScreen
@@ -75,6 +76,7 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satel
     val app = context.applicationContext as BlackboxApplication
     val recorder = app.recorder
     val recording by recorder.state.collectAsStateWithLifecycle()
+    val recovery by recorder.recovery.collectAsStateWithLifecycle()
     val toggleDemo = { if (!recorder.state.value.active) demo = !demo }
     val openSetup = { controller.navigate(SETUP) { launchSingleTop = true } }
     val showLive = entry != null &&
@@ -98,16 +100,17 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satel
         NavHost(controller, startDestination = Tab.DASHBOARD.name, modifier = Modifier.weight(1f)) {
             composable(Tab.DASHBOARD.name) {
                 val progress by recorder.progress.collectAsStateWithLifecycle()
-                DashboardScreen(status, reading, demo, toggleDemo, recording, progress) {
+                DashboardScreen(status, reading, demo, toggleDemo, recording, progress, recovery) {
                     when {
                         recording == RecordingState.Recording -> recorder.stop()
+                        recovery == RecoveryState.FAILED -> recorder.recover()
                         status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup()
                         else -> if (!demo) recorder.start()
                     }
                 }
             }
             composable(Tab.HISTORY.name) {
-                HistoryScreen(demo, recording, toggleDemo, app.trips.completedTrips) { id ->
+                HistoryScreen(demo, recording, recovery, toggleDemo, app.trips.completedTrips) { id ->
                     val route = if (id == null) DEMO_DETAILS else "history/trip/$id"
                     controller.navigate(route) { launchSingleTop = true }
                 }

@@ -7,7 +7,13 @@ import pl.st1rex.blackbox.data.local.BlackboxDatabase
 import pl.st1rex.blackbox.tracking.recording.Recorder
 
 class BlackboxApplication : Application() {
-    val recorder = Recorder(this)
+    val recorder = Recorder(this) { trips.recoverInterruptedTrips() }
+
+    /** Check for orphaned sessions once per process, never on an activity recreation. */
+    override fun onCreate() {
+        super.onCreate()
+        recorder.recover()
+    }
 
     /** Shares one database across screens and the recorder for the process lifetime. */
     val trips: TripRepository by lazy {

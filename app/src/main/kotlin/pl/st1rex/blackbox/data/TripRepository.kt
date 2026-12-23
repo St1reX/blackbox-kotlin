@@ -8,34 +8,44 @@ import pl.st1rex.blackbox.data.local.GpsSampleEntity
 import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 
+private const val INTERRUPTION = "recording_interrupted"
+
 data class TripSnapshot(
     val trip: TripEntity,
     val samples: List<GpsSample>,
     val events: List<EventEntity>,
-)
+) {
+    val interrupted = events.any { it.type == INTERRUPTION }
+}
 
 class TripRepository internal constructor(private val database: BlackboxDatabase) {
     private val dao = database.trips()
     val counts = dao.observeCounts()
-    val completedTrips = dao.observeCompletedTrips()
+    val completedTrips = dao.observeCompletedTrips(INTERRUPTION)
 
-    /** Seals an interrupted session at its last durable fix before a new explicit start. */
-    suspend fun closeInterruptedTrip() = database.withTransaction {
-        val trip = dao.openTrip() ?: return@withTransaction
-        val end = maxOf(dao.lastFixTime(trip.id) ?: trip.startedAtUtcMs, trip.startedAtUtcMs)
-        val interruption = EventEntity(UUID.randomUUID(), trip.id, end, "recording_interrupted")
-        check(dao.insertEvent(interruption) != -1L)
-        check(dao.closeTrip(trip.id, end) == 1)
+    /** Seals orphaned sessions atomically while the recorder is idle. Safe to repeat after process death. */
+    internal suspend fun recoverInterruptedTrips(): Boolean = database.withTransaction {
+        val unfinished = dao.openTrips()
+        for (trip in unfinished) {
+            val lastFix = dao.lastFixTime(trip.id)
+            val end = maxOf(lastFix ?: trip.startedAtUtcMs, trip.startedAtUtcMs)
+            val interruption = EventEntity(UUID.randomUUID(), trip.id, end, INTERRUPTION)
+            check(dao.insertEvent(interruption) != -1L)
+            check(dao.closeTrip(trip.id, end) == 1)
+        }
+        unfinished.isNotEmpty()
     }
 
     /** Starts a single session. Callers must reuse the same UUID and time on retry. */
     suspend fun start(id: UUID, startedAtUtcMs: Long) = database.withTransaction {
         val existing = dao.trip(id)
         if (existing != null) {
-            check(existing.startedAtUtcMs == startedAtUtcMs) { "Trip ID conflict" }
+            check(existing.startedAtUtcMs == startedAtUtcMs && existing.endedAtUtcMs == null) {
+                "Trip ID conflict or session already closed"
+            }
             return@withTransaction
         }
-        check(dao.openTrip() == null) { "Another trip is still open" }
+        check(dao.openTrips().isEmpty()) { "Another trip is still open" }
         dao.insertTrip(TripEntity(id, startedAtUtcMs))
     }
 

@@ -5,15 +5,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 
 data class SessionProgress(val startedElapsedMs: Long, val savedSamples: Long = 0)
 
 /** Process-local bridge between the foreground service and recreated activities. */
-class Recorder(private val context: Context) {
+class Recorder(private val context: Context, private val recoverTrips: suspend () -> Boolean) {
+    private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val recoveryStatus = MutableStateFlow(RecoveryState.READY)
+    val recovery = recoveryStatus.asStateFlow()
     private val current = MutableStateFlow<RecordingState>(RecordingState.Idle)
     val state = current.asStateFlow()
     internal val latest = MutableStateFlow<GpsReading>(GpsReading.Waiting)
@@ -23,6 +31,21 @@ class Recorder(private val context: Context) {
 
     private var stopAction: (() -> Unit)? = null
 
+    /** Serializes startup and retries with manual commands on the main thread. */
+    internal fun recover() {
+        if (current.value.active || recoveryStatus.value == RecoveryState.CHECKING) return
+        recoveryStatus.value = RecoveryState.CHECKING
+        processScope.launch {
+            recoveryStatus.value = try {
+                if (recoverTrips()) RecoveryState.RECOVERED else RecoveryState.READY
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                RecoveryState.FAILED
+            }
+        }
+    }
+
     /** Publishes only progress acknowledged by the database writer. */
     internal fun report(progress: SessionProgress) {
         session.value = progress
@@ -31,7 +54,9 @@ class Recorder(private val context: Context) {
     /** Accepts a manual start only from idle or after a previous failure. */
     fun start() {
         if (current.value.active) return
+        if (recoveryStatus.value == RecoveryState.CHECKING || recoveryStatus.value == RecoveryState.FAILED) return
         current.value = RecordingState.Starting
+        recoveryStatus.value = RecoveryState.READY
         try {
             val manager = context.getSystemService(LocationManager::class.java)
             if (context.checkSelfPermission(ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
@@ -76,10 +101,16 @@ class Recorder(private val context: Context) {
         stopAction = null
         latest.value = GpsReading.Waiting
         session.value = null
-        current.value = when {
+        val result = when {
             error != null -> RecordingState.Error(error)
             current.value == RecordingState.Stopping -> RecordingState.Idle
             else -> RecordingState.Error(RecordingError.INTERRUPTED)
+        }
+        current.value = result
+        if (result is RecordingState.Error &&
+            (result.reason == RecordingError.WRITE_FAILED || result.reason == RecordingError.INTERRUPTED)
+        ) {
+            recover()
         }
     }
 }

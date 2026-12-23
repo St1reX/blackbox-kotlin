@@ -10,3 +10,5 @@ sealed class RecordingState(val active: Boolean) {
 }
 
 enum class RecordingError { NEEDS_SETUP, START_FAILED, WRITE_FAILED, INTERRUPTED }
+
+enum class RecoveryState { CHECKING, READY, RECOVERED, FAILED }

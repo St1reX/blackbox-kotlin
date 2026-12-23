@@ -9,6 +9,13 @@ import kotlinx.coroutines.flow.Flow
 
 data class StorageCounts(val trips: Long, val samples: Long, val events: Long)
 
+data class CompletedTrip(
+    val id: UUID,
+    val startedAtUtcMs: Long,
+    val endedAtUtcMs: Long,
+    val interrupted: Boolean,
+)
+
 @Dao
 internal interface TripDao {
     /** Reports all three counters from one consistent SQLite snapshot. */
@@ -19,13 +26,18 @@ internal interface TripDao {
     )
     fun observeCounts(): Flow<StorageCounts>
 
-    /** Lists completed sessions without loading their GPS samples. */
-    @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NOT NULL ORDER BY startedAtUtcMs DESC, id")
-    fun observeCompletedTrips(): Flow<List<TripEntity>>
+    /** Marks interrupted sessions without loading their samples or duplicating list rows. */
+    @Query(
+        """SELECT t.id, t.startedAtUtcMs, t.endedAtUtcMs,
+                  EXISTS(SELECT 1 FROM events e WHERE e.tripId = t.id AND e.type = :interruption) AS interrupted
+           FROM trips t WHERE t.endedAtUtcMs IS NOT NULL
+           ORDER BY t.startedAtUtcMs DESC, t.id""",
+    )
+    fun observeCompletedTrips(interruption: String): Flow<List<CompletedTrip>>
 
-    /** Finds the session left open by the recorder, including after process death. */
-    @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NULL LIMIT 1")
-    suspend fun openTrip(): TripEntity?
+    /** Finds unfinished sessions without relying on the device clock after a reboot. */
+    @Query("SELECT * FROM trips WHERE endedAtUtcMs IS NULL")
+    suspend fun openTrips(): List<TripEntity>
 
     /** Looks up a trip by its stable identifier. */
     @Query("SELECT * FROM trips WHERE id = :id")

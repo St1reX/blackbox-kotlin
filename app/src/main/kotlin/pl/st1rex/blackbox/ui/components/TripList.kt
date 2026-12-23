@@ -11,11 +11,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import pl.st1rex.blackbox.R
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Composes only visible trip or sample cards and keeps the heading in the scroll area. */
@@ -41,6 +43,14 @@ private val dateTime = DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm:ss")
 /** Converts stored UTC timestamps to the current device time zone for display. */
 fun formatTripTime(utcMs: Long): String =
     dateTime.format(Instant.ofEpochMilli(utcMs).atZone(ZoneId.systemDefault()))
+
+/** Never presents a recovered trip's last sample as a manual stop time. */
+@Composable
+fun tripDurationLabel(start: Long, end: Long, interrupted: Boolean): String {
+    if (interrupted && end <= start) return stringResource(R.string.trip_duration_unknown)
+    val label = if (interrupted) R.string.trip_partial_duration else R.string.trip_duration
+    return stringResource(label, formatDuration(end - start))
+}
 
 /** Preserves hours beyond a day and flags inconsistent wall-clock timestamps. */
 fun formatDuration(milliseconds: Long): String {

@@ -32,6 +32,7 @@ import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.recording.RecordingState
+import pl.st1rex.blackbox.tracking.recording.RecoveryState
 import pl.st1rex.blackbox.tracking.recording.SessionProgress
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
@@ -53,6 +54,7 @@ fun DashboardScreen(
     onToggleDemo: () -> Unit,
     recording: RecordingState,
     progress: SessionProgress?,
+    recovery: RecoveryState,
     onRecordingAction: () -> Unit,
 ) {
     val gap = RikkaTheme.spacing
@@ -66,7 +68,7 @@ fun DashboardScreen(
         val panel = Modifier.widthIn(max = 520.dp).fillMaxWidth()
         DashboardHeader(status, panel)
         if (!demo) {
-            RecordingControls(recording, status, reading, onRecordingAction, panel)
+            RecordingControls(recording, recovery, status, reading, onRecordingAction, panel)
         }
         if (demo) {
             BasicText(stringResource(R.string.demo), style = RikkaTheme.typography.muted.copy(color = colors.primary))
