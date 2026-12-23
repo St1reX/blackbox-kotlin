@@ -160,7 +160,8 @@ fun BlackboxNavigation(
                 )
             }
             composable(SETUP) {
-                SetupScreen(status) { controller.navigateUp() }
+                val fromDashboard = controller.previousBackStackEntry?.destination?.route == Tab.DASHBOARD.name
+                SetupScreen(status, fromDashboard) { controller.navigateUp() }
             }
         }
         if (Tab.entries.any { it.name == current }) {

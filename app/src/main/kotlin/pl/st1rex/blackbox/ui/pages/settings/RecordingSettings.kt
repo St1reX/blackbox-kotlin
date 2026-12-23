@@ -1,83 +1,83 @@
 package pl.st1rex.blackbox.ui.pages.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.data.settings.SettingsRepository
-import pl.st1rex.blackbox.ui.components.InfoCard
+import pl.st1rex.blackbox.ui.components.Caption
+import pl.st1rex.blackbox.ui.components.RowDivider
+import pl.st1rex.blackbox.ui.components.SatinGroup
+import pl.st1rex.blackbox.ui.components.SatinRow
+import pl.st1rex.blackbox.ui.components.Symbol
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-/** Changes manual controls and advisory alerts without exposing critical shutdown limits. */
+/** Summarizes the advisory thresholds without changing critical stop limits. */
+internal fun warningSummary(settings: AppSettings) = "${settings.batteryWarningPercent}% · ${settings.storageWarningMb} MB"
+
+/** Keeps both manual recording preferences in a single switch group. */
 @Composable
 internal fun RecordingSettings(settings: AppSettings, repository: SettingsRepository) {
-    InfoCard(stringResource(R.string.recording), stringResource(R.string.recording_note)) {
-        ToggleRow(stringResource(R.string.confirm_stop), settings.confirmStop, repository::confirmStop)
-        ToggleRow(stringResource(R.string.keep_screen), settings.keepScreenOn, repository::keepScreenOn)
+    SatinGroup {
+        SatinRow(Symbol.RECORD, stringResource(R.string.confirm_stop), checked = settings.confirmStop) {
+            repository.confirmStop(!settings.confirmStop)
+        }
+        RowDivider()
+        SatinRow(Symbol.PHONE, stringResource(R.string.keep_screen), checked = settings.keepScreenOn) {
+            repository.keepScreenOn(!settings.keepScreenOn)
+        }
     }
-    InfoCard(stringResource(R.string.warning_title), stringResource(R.string.warning_note)) {
-        Threshold(
-            R.string.battery_warning, R.string.battery_level, AppSettings.batteryOptions,
-            settings.batteryWarningPercent, repository::warnAtBattery,
-        )
-        Threshold(
-            R.string.space_warning, R.string.megabytes, AppSettings.storageOptions,
-            settings.storageWarningMb, repository::warnAtStorage,
-        )
-    }
+    Caption(stringResource(R.string.recording_note))
 }
 
-/** Exposes the whole setting row as one accessible switch. */
+/** Presents only the supported alert values. */
 @Composable
-private fun ToggleRow(label: String, enabled: Boolean, change: (Boolean) -> Unit) {
-    val colors = RikkaTheme.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(enabled, role = Role.Switch, onValueChange = change),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.md),
-    ) {
-        BasicText(label, Modifier.weight(1f), style = RikkaTheme.typography.p.copy(color = colors.onSurface))
-        BasicText(
-            stringResource(if (enabled) R.string.option_on else R.string.option_off),
-            style = RikkaTheme.typography.p.copy(color = if (enabled) colors.primary else colors.onMuted),
-        )
-    }
+internal fun AlertSettings(settings: AppSettings, repository: SettingsRepository) {
+    Caption(stringResource(R.string.warning_note))
+    Threshold(stringResource(R.string.battery_warning), AppSettings.batteryOptions, settings.batteryWarningPercent, repository::warnAtBattery)
+    Threshold(stringResource(R.string.space_mb), AppSettings.storageOptions, settings.storageWarningMb, repository::warnAtStorage)
 }
 
-/** Wraps mutually exclusive warning values on narrow displays. */
+/** Lets large text wrap to another row while keeping each choice tappable. */
 @Composable
-private fun Threshold(label: Int, format: Int, options: List<Int>, selected: Int, change: (Int) -> Unit) {
+private fun Threshold(title: String, options: List<Int>, selected: Int, change: (Int) -> Unit) {
     val colors = RikkaTheme.colors
-    BasicText(stringResource(label), style = RikkaTheme.typography.p.copy(color = colors.onSurface))
+    Caption(title, Modifier.padding(top = 20.dp, bottom = 8.dp))
     FlowRow(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm),
+        Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(17.dp)).padding(4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (value in options) {
             val active = value == selected
-            BasicText(
-                stringResource(format, value),
-                Modifier.background(if (active) colors.primary else colors.background, RikkaTheme.shapes.md)
-                    .selectable(active, role = Role.RadioButton) { change(value) }
-                    .padding(14.dp),
-                style = RikkaTheme.typography.p.copy(color = if (active) colors.onPrimary else colors.onSurface),
-            )
+            val fill by animateColorAsState(if (active) colors.secondary else Color.Transparent, tween(150), label = "Threshold")
+            Box(
+                Modifier.widthIn(min = 48.dp).weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                    .background(fill).selectable(active, role = Role.RadioButton) { change(value) },
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(value.toString(), style = RikkaTheme.typography.small.copy(color = if (active) colors.onSurface else colors.onMuted))
+            }
         }
     }
 }

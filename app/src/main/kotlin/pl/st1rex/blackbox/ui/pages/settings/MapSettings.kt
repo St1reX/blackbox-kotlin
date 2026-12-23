@@ -1,30 +1,23 @@
 package pl.st1rex.blackbox.ui.pages.settings
 
+import android.content.ActivityNotFoundException
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
@@ -32,15 +25,15 @@ import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.maps.MapSource
-import pl.st1rex.blackbox.ui.components.ActionButton
-import pl.st1rex.blackbox.ui.components.InfoCard
-import pl.st1rex.blackbox.ui.components.InstrumentCard
-import pl.st1rex.blackbox.ui.components.StatusLight
-import zed.rainxch.rikkaui.foundation.RikkaTheme
+import pl.st1rex.blackbox.ui.components.Caption
+import pl.st1rex.blackbox.ui.components.Notice
+import pl.st1rex.blackbox.ui.components.SatinAction
+import pl.st1rex.blackbox.ui.components.SatinChoice
+import pl.st1rex.blackbox.ui.components.Symbol
 
 /** Keeps the network option explicit and the offline archive independent of the selection. */
 @Composable
-internal fun MapSettings(selected: MapSource) {
+internal fun ColumnScope.MapSettings(selected: MapSource, back: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as BlackboxApplication
     val maps = app.maps
@@ -51,9 +44,10 @@ internal fun MapSettings(selected: MapSource) {
     var copied by remember { mutableStateOf(0L) }
     var failed by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Int?>(null) }
 
     /** Serializes file actions and reports errors without touching trip storage. */
-    fun change(action: suspend () -> Unit) {
+    fun change(success: Int, action: suspend () -> Unit) {
         if (busy || app.recorder.state.value.active) return
         busy = true
         copied = 0L
@@ -62,6 +56,7 @@ internal fun MapSettings(selected: MapSource) {
         scope.launch {
             try {
                 action()
+                result = success
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -73,64 +68,54 @@ internal fun MapSettings(selected: MapSource) {
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) change { maps.install(uri) { copied = it } }
+        if (uri != null) change(R.string.map_imported) { maps.install(uri) { copied = it } }
     }
-    val description = archive?.let {
-        stringResource(R.string.map_installed, Formatter.formatFileSize(context, it.length()))
-    } ?: stringResource(R.string.map_import_note)
-    InstrumentCard(Modifier.fillMaxWidth()) {
-        val colors = RikkaTheme.colors
-        BasicText(stringResource(R.string.map_settings), style = RikkaTheme.typography.large.copy(color = colors.onSurface))
-        BasicText(stringResource(R.string.map_privacy), style = RikkaTheme.typography.small.copy(color = colors.onMuted))
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm)) {
-            for (option in MapSource.entries) {
-                val label = when (option) {
-                    MapSource.LOCAL -> R.string.map_local
-                    MapSource.OPEN_FREE_MAP -> R.string.map_online
-                    MapSource.NONE -> R.string.map_none
-                }
-                val active = option == selected
-                val tint = if (active) colors.primary else colors.onMuted
-                val shape = RikkaTheme.shapes.md
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .background(if (active) colors.primary.copy(alpha = 0.1f) else colors.surface, shape)
-                        .border(1.dp, if (active) tint else colors.border, shape)
-                        .selectable(active, enabled = !busy, role = Role.RadioButton) {
-                            confirm = false
-                            failed = false
-                            app.settings.selectMap(option)
-                        }.padding(RikkaTheme.spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm),
-                ) {
-                    BasicText(if (active) "●" else "○", style = RikkaTheme.typography.p.copy(color = tint))
-                    BasicText(stringResource(label), style = RikkaTheme.typography.p.copy(color = tint))
-                }
+    result?.let {
+        MaintenanceResult(stringResource(it), null, false, back)
+        return
+    }
+    val size = archive?.let { Formatter.formatFileSize(context, it.length()) }
+    val enabled = !busy && !recording.active
+    if (recording.active) Notice(stringResource(R.string.map_locked))
+    Column(Modifier.selectableGroup()) {
+        for (option in MapSource.entries) {
+            val (icon, label, note) = when (option) {
+                MapSource.LOCAL -> Triple(Symbol.MAP, "PMTiles",
+                    if (size == null) stringResource(R.string.map_missing) else stringResource(R.string.map_installed, size))
+                MapSource.OPEN_FREE_MAP -> Triple(Symbol.GPS, "OpenFreeMap", stringResource(R.string.map_network))
+                MapSource.NONE -> Triple(Symbol.ROUTE, stringResource(R.string.map_route_only), stringResource(R.string.map_none))
+            }
+            SatinChoice(icon, label, note, selected == option, enabled) {
+                confirm = false
+                failed = false
+                app.settings.selectMap(option)
             }
         }
     }
-    if (selected != MapSource.LOCAL) return
-    InfoCard(stringResource(R.string.map_local), description) {
-        val colors = RikkaTheme.colors
-        if (failed) StatusLight(stringResource(R.string.map_file_error), colors.destructive)
-        when {
-            busy -> StatusLight(
-                stringResource(R.string.map_busy, Formatter.formatFileSize(context, copied)),
-                colors.primary,
-            )
-            recording.active -> StatusLight(stringResource(R.string.map_locked), colors.onMuted)
-            confirm -> {
-                ActionButton(stringResource(R.string.history_cancel), { confirm = false }, Modifier.fillMaxWidth())
-                ActionButton(stringResource(R.string.map_confirm), { change { maps.remove() } }, Modifier.fillMaxWidth())
-            }
-            else -> {
-                val label = if (archive == null) R.string.map_import else R.string.map_replace
-                ActionButton(stringResource(label), { picker.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth())
-                if (archive != null) {
-                    ActionButton(stringResource(R.string.map_remove), { confirm = true }, Modifier.fillMaxWidth())
+    if (selected == MapSource.OPEN_FREE_MAP) Notice(stringResource(R.string.map_privacy))
+    if (failed) Notice(stringResource(R.string.map_file_error), error = true)
+    if (archive == null && selected == MapSource.LOCAL) Caption(stringResource(R.string.map_import_note))
+    Spacer(Modifier.weight(1f))
+    when {
+        busy -> Notice(stringResource(R.string.map_busy, Formatter.formatFileSize(context, copied)))
+        !enabled -> return
+        confirm -> {
+            Notice(stringResource(R.string.map_remove_note))
+            SatinAction(stringResource(R.string.map_confirm)) { change(R.string.map_removed) { maps.remove() } }
+            SatinAction(stringResource(R.string.history_cancel), primary = false) { confirm = false }
+        }
+        else -> {
+            SatinAction(stringResource(if (archive == null) R.string.map_import else R.string.map_replace)) {
+                try {
+                    picker.launch(arrayOf("*/*"))
+                } catch (_: ActivityNotFoundException) {
+                    failed = true
+                } catch (_: SecurityException) {
+                    failed = true
                 }
             }
+            if (archive != null) SatinAction(stringResource(R.string.map_remove), primary = false) { confirm = true }
         }
     }
+    Spacer(Modifier.height(12.dp))
 }

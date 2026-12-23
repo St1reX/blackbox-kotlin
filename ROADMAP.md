@@ -8,9 +8,13 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 23/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
-  ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek
-  oraz historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem.
+- **Postęp** — 24/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
+  ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek,
+  historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
+  konfigurację i eksport Orbity oraz ustawienia i diagnostykę w stylu Satyny.
+- **Weryfikacja 24** — kompilacja Kotlin offline z KSP i zasobami, przegląd
+  diffu, importów, odwołań i tekstów. Bez uruchamiania aplikacji, testów i migracji.
+  Zgodność wizualna z podglądami i zachowanie na A56 pozostają do sprawdzenia.
 - **Weryfikacja 23** — kompilacja Kotlin offline z KSP i zasobami, przegląd
   diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
   Gesty, wygląd i płynność na A56 pozostają do sprawdzenia.
@@ -54,7 +58,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 24, konfiguracja, diagnostyka i eksport.
+- **Następny krok** — etap 25, animacje, mikrointerakcje i haptyka.
 
 ### Urządzenie do testów
 
@@ -78,6 +82,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
 | Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
 | Gesty Atlasu na A56 | Ocenić strefę chwytania kursora 24 dp oraz minimalny zakres 5 s i maksymalne powiększenie 512× |
+| Układ diagnostyki na A56 | Ocenić czytelność dwóch kolumn kafelków przy dużym tekście i widoczność komunikatów o blokadach |
 
 ### Jak aktualizować ten dokument
 
@@ -690,8 +695,42 @@ postój, granice luk, pojedynczą pozycję i brak wysokości. Pomiar klatek w et
 
 ### 24. Konfiguracja, diagnostyka i eksport
 
-- [ ] Ujednolicić pierwszą konfigurację, ustawienia i diagnostykę. Przy blokadach wyjaśnić przyczynę i dostępny krok naprawczy.
-- [ ] Dopracować wybór formatu eksportu oraz komunikaty o postępie, wyniku i błędach.
+- [x] Ujednolicić pierwszą konfigurację, ustawienia i diagnostykę. Przy blokadach wyjaśnić przyczynę i dostępny krok naprawczy.
+- [x] Dopracować wybór formatu eksportu oraz komunikaty o postępie, wyniku i błędach.
+
+Orbita prowadzi przez cztery kroki konfiguracji. Pierścień pokazuje liczbę
+spełnionych warunków. Dostęp do dokładnej lokalizacji i włączony GPS są wymagane
+do korzystania z GPS. Powiadomienia i praca w tle mają osobne zalecenia.
+Po odmowie można przejść do ustawień Androida. Powrót odświeża stan telefonu.
+Panel z przyciskiem ponownie przylega do dołu ekranu konfiguracji.
+
+Satyna grupuje ustawienia rejestrowania i ostrzeżeń, mapy, kopii ZIP i danych
+lokalnych oraz konfigurację, demo i informacje o aplikacji. Błąd DataStore
+pozwala ponowić odczyt. Przywracanie rozróżnia pełny wynik i błąd ustawień.
+Ostrzeżenia i kopia ZIP mają osobne wejścia na liście ustawień bez dodatkowych
+skrótów w podstronach. Dane lokalne pokazują w osobnych wierszach wszystkie
+przejazdy, niepełne i w koszu. Dwie ostatnie grupy mogą się pokrywać.
+
+Diagnostyka pokazuje pierścień GNSS Orbity nad czterema kafelkami. Liczby
+satelitów użytych i widocznych pochodzą z raportu, a brak raportu pozostaje
+nieznany. Kafelki otwierają pomiar GPS, rejestrator, urządzenie i pamięć.
+Rejestrator pokazuje parametry zapisu i stan aktywnej sesji bez skrótu do bazy.
+Ostatni wykryty błąd widać w przeglądzie diagnostyki, gdy nie ma bieżącego alarmu krytycznego.
+
+Eksport w szczegółach otwiera podsumowanie i dolny panel Orbity z GPX i CSV.
+Brak trasy pozostawia CSV, a przy braku próbek akcja jest ukryta.
+Android wybiera lokalny dokument. Pierścień pokazuje postęp zapisu, sukces
+jest zgłaszany po zamknięciu strumienia, a nazwa pochodzi od dostawcy pliku,
+jeśli jest dostępna. Po błędzie lub anulowaniu można wybrać nowy dokument.
+Animowane są przejścia, panele, wskaźniki i reakcje na dotyk. Wartości
+telemetrii nie są interpolowane. Haptyka pozostaje w etapie 25.
+
+Sprawdzono `:app:compileDebugKotlin --offline`, KSP, zasoby, diff i odwołania.
+Na A56 porównać ekrany z podglądami, odstęp pod ikonami i animację pierścienia
+przy zmianach liczby satelitów. Zweryfikować odmowę i powrót z ustawień,
+duży tekst, obrót, brak raportu GNSS, utratę GPS, blokady rejestratora,
+import mapy, przywracanie ZIP oraz eksport z przerwaniem, odmową dostępu,
+brakiem miejsca i ponownym wyborem pliku. Tych scenariuszy nie uruchamiano.
 
 ### 25. Animacje, mikrointerakcje i haptyka
 

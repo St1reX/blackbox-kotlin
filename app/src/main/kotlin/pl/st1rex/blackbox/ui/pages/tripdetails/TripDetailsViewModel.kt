@@ -2,6 +2,7 @@ package pl.st1rex.blackbox.ui.pages.tripdetails
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.UUID
@@ -42,7 +43,7 @@ internal class TripDetails(val trip: CompletedTrip, val analysis: TripAnalysis) 
 
 internal sealed interface ExportState {
     data class Writing(val percent: Int) : ExportState
-    data class Saved(val format: ExportFormat) : ExportState
+    data class Saved(val format: ExportFormat, val fileName: String?) : ExportState
     data object PickerFailed : ExportState
     data object Failed : ExportState
     data object Cancelled : ExportState
@@ -74,14 +75,20 @@ internal class TripDetailsViewModel(id: UUID, repository: TripRepository) : View
         exportJob = viewModelScope.launch {
             try {
                 val details = checkNotNull(state.filterNotNull().first().getOrThrow())
-                withContext(Dispatchers.IO) {
+                val fileName = withContext(Dispatchers.IO) {
                     checkNotNull(resolver.openOutputStream(uri, "w")).use { stream ->
                         exporter.write(stream, format, details.trip.id, details.analysis) {
                             exportStatus.value = ExportState.Writing(it)
                         }
                     }
+                    // A provider can rename the document or omit its display name.
+                    runCatching {
+                        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                    }.getOrNull()
                 }
-                exportStatus.value = ExportState.Saved(format)
+                exportStatus.value = ExportState.Saved(format, fileName)
             } catch (cancelled: CancellationException) {
                 exportStatus.value = ExportState.Cancelled
                 throw cancelled

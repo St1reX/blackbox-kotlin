@@ -20,7 +20,7 @@ import java.util.Locale
 import pl.st1rex.blackbox.R
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-private val tripDate = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("pl-PL"))
+internal val tripDate = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("pl-PL"))
 private val tripHour = DateTimeFormatter.ofPattern("HH:mm")
 private val laterDay = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
@@ -31,16 +31,7 @@ internal fun TripHeading(details: TripDetails, place: String?) {
     val stats = details.analysis.statistics
     val zone = ZoneId.systemDefault()
     val start = Instant.ofEpochMilli(trip.startedAtUtcMs).atZone(zone)
-    val endMs = if (trip.interrupted) details.analysis.lastUtcMs else trip.endedAtUtcMs
-    val end = endMs?.let { Instant.ofEpochMilli(it).atZone(zone) }
-    val startText = tripHour.format(start)
-    val hours = if (stats.inconsistentClock || end == null) {
-        stringResource(R.string.trip_clock_start, startText)
-    } else {
-        val endText = if (end.toLocalDate() == start.toLocalDate()) tripHour.format(end) else laterDay.format(end)
-        val pattern = if (trip.interrupted) R.string.trip_recovered_times else R.string.trip_times
-        stringResource(pattern, startText, endText)
-    }
+    val hours = tripHours(details)
     val colors = RikkaTheme.colors
     val type = RikkaTheme.typography
     val caption = type.muted.copy(color = colors.onMuted, letterSpacing = 0.sp, lineHeight = 17.sp)
@@ -70,5 +61,24 @@ internal fun TripHeading(details: TripDetails, place: String?) {
                 style = caption,
             )
         }
+    }
+}
+
+/** Reuses the same rules for incomplete trips and midnight crossings in the export summary. */
+@Composable
+internal fun tripHours(details: TripDetails): String {
+    val trip = details.trip
+    val stats = details.analysis.statistics
+    val zone = ZoneId.systemDefault()
+    val start = Instant.ofEpochMilli(trip.startedAtUtcMs).atZone(zone)
+    val endMs = if (trip.interrupted) details.analysis.lastUtcMs else trip.endedAtUtcMs
+    val end = endMs?.let { Instant.ofEpochMilli(it).atZone(zone) }
+    val startText = tripHour.format(start)
+    return if (stats.inconsistentClock || end == null) {
+        stringResource(R.string.trip_clock_start, startText)
+    } else {
+        val endText = if (end.toLocalDate() == start.toLocalDate()) tripHour.format(end) else laterDay.format(end)
+        val pattern = if (trip.interrupted) R.string.trip_recovered_times else R.string.trip_times
+        stringResource(pattern, startText, endText)
     }
 }

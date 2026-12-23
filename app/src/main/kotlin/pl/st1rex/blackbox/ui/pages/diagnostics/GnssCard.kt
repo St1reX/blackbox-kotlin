@@ -1,16 +1,18 @@
 package pl.st1rex.blackbox.ui.pages.diagnostics
 
 import android.os.SystemClock
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -20,45 +22,51 @@ import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.gps.GnssReport
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
-import pl.st1rex.blackbox.ui.components.InstrumentCard
-import zed.rainxch.rikkaui.foundation.RikkaTheme
+import pl.st1rex.blackbox.ui.components.Caption
+import pl.st1rex.blackbox.ui.components.GpsIndicator
+import pl.st1rex.blackbox.ui.components.GpsReadingLabel
+import pl.st1rex.blackbox.ui.components.OrbitRing
 
-/** Shows satellite counts independently of the first position fix. */
+/** Keeps one receiver subscription during animated changes of the selected panel. */
 @Composable
-fun GnssCard(status: GpsStatus, reading: GpsReading?, reports: Flow<GnssReport>) {
-    val colors = RikkaTheme.colors
-    val report = when {
+internal fun currentReport(status: GpsStatus, reading: GpsReading?, reports: Flow<GnssReport>): GnssReport =
+    when {
         status != GpsStatus.ENABLED -> GnssReport.Waiting
         reading == GpsReading.PermissionRequired -> GnssReport.PermissionRequired
         reading == GpsReading.Unavailable -> GnssReport.Unavailable
         else -> reports.collectAsStateWithLifecycle(GnssReport.Waiting, minActiveState = Lifecycle.State.RESUMED).value
     }
+
+/** Shows satellite counts independently of the first position fix. */
+@Composable
+internal fun GnssCard(status: GpsStatus, reading: GpsReading?, report: GnssReport, detailed: Boolean) {
     val satellites = report as? GnssReport.Satellites
-    InstrumentCard(Modifier.fillMaxWidth()) {
-        BasicText(stringResource(R.string.gnss_title), style = RikkaTheme.typography.large.copy(color = colors.onSurface))
-        SatelliteCount(stringResource(R.string.gnss_visible), satellites?.visible)
-        SatelliteCount(stringResource(R.string.gnss_used), satellites?.used)
+    val measured = (reading as? GpsReading.Fix)?.measuredHz
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                if (status == GpsStatus.ENABLED) GpsReadingLabel(reading) else GpsIndicator(status)
+            }
+            Caption(measured?.let { stringResource(R.string.gps_hz, it) } ?: "— Hz")
+        }
+        OrbitRing(
+            value = satellites?.used?.toString() ?: "—",
+            fraction = satellites?.takeIf { it.visible > 0 }?.let { it.used.toFloat() / it.visible },
+            caption = stringResource(R.string.diag_satellites),
+            total = satellites?.visible?.toString() ?: "—",
+        )
         val note = when {
             status == GpsStatus.DISABLED -> stringResource(R.string.gps_disabled)
             status == GpsStatus.CHECKING -> stringResource(R.string.gps_checking)
             report == GnssReport.PermissionRequired -> stringResource(R.string.gps_permission_required)
             report == GnssReport.Unavailable -> stringResource(R.string.gnss_unavailable)
-            else -> reportTiming(satellites, reading)
+            detailed || satellites == null -> reportTiming(satellites, reading)
+            else -> null
         }
-        BasicText(note, style = RikkaTheme.typography.small.copy(color = colors.onMuted))
-    }
-}
-
-/** Uses a dash until the receiver actually reports a numeric value. */
-@Composable
-private fun SatelliteCount(label: String, count: Int?) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(label, Modifier.weight(1f), style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.onSurface))
-        BasicText(count?.toString() ?: "—", style = RikkaTheme.typography.h2.copy(color = RikkaTheme.colors.primary))
+        if (note != null) Caption(note, centered = true)
     }
 }
 
@@ -94,5 +102,5 @@ private fun reportTiming(satellites: GnssReport.Satellites?, reading: GpsReading
         }
         else -> return reportText
     }
-    return "$reportText\n$timing"
+    return "$reportText   ·   $timing"
 }

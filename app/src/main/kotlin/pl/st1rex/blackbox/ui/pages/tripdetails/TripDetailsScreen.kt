@@ -21,6 +21,7 @@ import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
+import pl.st1rex.blackbox.ui.components.SatinAction
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripList
@@ -33,7 +34,6 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) {
     val model = viewModel<TripDetailsViewModel>(key = id.toString()) { TripDetailsViewModel(id, repository) }
     val result by model.state.collectAsStateWithLifecycle()
-    val export = rememberTripExport(id, model)
     var stops by rememberSaveable(id) { mutableStateOf(false) }
     var raw by rememberSaveable(id) { mutableStateOf(false) }
     var pages by remember(id) { mutableStateOf(listOf(Long.MIN_VALUE)) }
@@ -51,6 +51,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
     }
     val details = result?.getOrNull()
     var place by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    val export = rememberTripExport(id, model, details, place)
     TripList(
         title = stringResource(R.string.trip_details),
         onBack = onBack,
@@ -82,7 +83,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         item(key = "breakdown") { TripBreakdown(statistics) }
         if (analysis.sampleCount > 0) {
             item(key = "export") {
-                TripExportCard(model, analysis.points.isNotEmpty()) { format -> export(format, trip.startedAtUtcMs) }
+                SatinAction(stringResource(R.string.export_title), symbol = Symbol.EXPORT, onClick = export)
             }
         }
         if (analysis.stops.isNotEmpty()) {

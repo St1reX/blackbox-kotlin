@@ -12,7 +12,7 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 fun RecordingIndicator(state: RecordingState) {
     val colors = RikkaTheme.colors
     val (label, tint) = when (state) {
-        RecordingState.Idle -> R.string.recording_idle to colors.onMuted
+        RecordingState.Idle -> return
         RecordingState.Starting -> R.string.recording_starting to colors.primary
         RecordingState.Recording -> R.string.recording_background to colors.success
         RecordingState.Stopping -> R.string.recording_stopping to colors.primary

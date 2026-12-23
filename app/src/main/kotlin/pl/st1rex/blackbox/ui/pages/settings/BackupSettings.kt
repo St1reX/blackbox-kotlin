@@ -7,10 +7,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,12 +27,18 @@ import java.time.LocalDate
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.recording.RecoveryState
-import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.InfoCard
+import pl.st1rex.blackbox.ui.components.Notice
+import pl.st1rex.blackbox.ui.components.RowDivider
+import pl.st1rex.blackbox.ui.components.SatinAction
+import pl.st1rex.blackbox.ui.components.SatinGroup
+import pl.st1rex.blackbox.ui.components.SatinRow
+import pl.st1rex.blackbox.ui.components.Symbol
+import pl.st1rex.blackbox.ui.components.storageReport
 
 /** Offers only local documents and requests separate consent for restoring preferences. */
 @Composable
-internal fun BackupSettings() {
+internal fun ColumnScope.BackupSettings(back: () -> Unit) {
     val app = LocalContext.current.applicationContext as BlackboxApplication
     val model = viewModel<BackupViewModel> { BackupViewModel(app) }
     val state by model.state.collectAsStateWithLifecycle()
@@ -74,48 +81,62 @@ internal fun BackupSettings() {
         }
     }
 
-    InfoCard(stringResource(R.string.backup_title), stringResource(R.string.backup_note)) {
-        val enabled = available && opening == null
-        ActionButton(stringResource(R.string.backup_create), { choose(false) }, Modifier.fillMaxWidth(), enabled)
-        ActionButton(stringResource(R.string.backup_restore), { choose(true) }, Modifier.fillMaxWidth(), enabled)
-        if (!available) {
-            InfoCard(stringResource(R.string.backup_unavailable), stringResource(R.string.backup_idle))
+    val status = state
+    val restored = (status as? BackupState.Restored)?.result
+    if (status is BackupState.Created || restored != null) {
+        DisposableEffect(model) {
+            onDispose { model.prepare() }
         }
+        val summary = if (status is BackupState.Created) stringResource(R.string.backup_created, status.count)
+            else with(requireNotNull(restored)) { stringResource(R.string.restore_done, added, skipped) }
+        val partial = restored?.settingsFailed == true
+        MaintenanceResult(
+            if (partial) stringResource(R.string.restore_partial) else stringResource(R.string.backup_result),
+            if (partial) summary + "\n" + stringResource(R.string.restore_settings_failed) else summary,
+            partial, back,
+        )
+        return
     }
+    val totals = storageReport(true)?.getOrNull()?.counts
+    SatinGroup {
+        SatinRow(Symbol.ROUTE, stringResource(R.string.zip_trips), totals?.trips?.toString() ?: "—")
+        RowDivider()
+        SatinRow(Symbol.PIN, stringResource(R.string.saved_samples), totals?.samples?.toString() ?: "—")
+        RowDivider()
+        SatinRow(Symbol.SLIDERS, stringResource(R.string.settings), stringResource(R.string.option_on))
+        RowDivider()
+        SatinRow(Symbol.MAP, stringResource(R.string.map_settings), stringResource(R.string.option_off))
+    }
+    Notice(stringResource(R.string.backup_note))
+    if (!available) Notice(stringResource(R.string.backup_idle))
+    val enabled = available && opening == null && state !is BackupState.Running
+    SatinAction(stringResource(R.string.backup_create), enabled = enabled) { choose(false) }
+    SatinAction(stringResource(R.string.backup_restore), primary = false, enabled = enabled) { choose(true) }
     selected?.let { uri ->
         Dialog(onDismissRequest = { selected = null }) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                InfoCard(stringResource(R.string.backup_restore), stringResource(R.string.restore_note)) {
-                    ActionButton(stringResource(R.string.history_cancel), { selected = null }, Modifier.fillMaxWidth())
-                    ActionButton(stringResource(R.string.restore_data), {
+                SatinGroup {
+                    Notice(stringResource(R.string.restore_note))
+                    SatinAction(stringResource(R.string.history_cancel), primary = false) { selected = null }
+                    SatinAction(stringResource(R.string.restore_data), enabled = available) {
                         selected = null
                         model.runBackup(uri, restoring = true)
-                    }, Modifier.fillMaxWidth())
-                    ActionButton(stringResource(R.string.restore_all), {
+                    }
+                    SatinAction(stringResource(R.string.restore_all), enabled = available) {
                         selected = null
                         model.runBackup(uri, restoring = true, includeSettings = true)
-                    }, Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
     }
-    state?.let { status ->
-        val message = when (status) {
-            is BackupState.Running -> stringResource(if (status.restoring) R.string.restore_busy else R.string.backup_busy)
-            is BackupState.Created -> stringResource(R.string.backup_created, status.count)
-            is BackupState.Restored -> with(status.result) {
-                stringResource(R.string.restore_done, added, skipped) +
-                    if (settingsFailed) "\n" + stringResource(R.string.restore_settings_failed) else ""
-            }
-            is BackupState.Failed -> stringResource(if (status.restoring) R.string.restore_failed else R.string.backup_failed)
-            BackupState.PickerFailed -> stringResource(R.string.export_picker_failed)
+    when (status) {
+        is BackupState.Running -> Dialog(onDismissRequest = {}, properties = DialogProperties(false, false)) {
+            val message = stringResource(if (status.restoring) R.string.restore_busy else R.string.backup_busy)
+            InfoCard(stringResource(R.string.backup_title), message)
         }
-        if (status is BackupState.Running) {
-            Dialog(onDismissRequest = {}, properties = DialogProperties(false, false)) {
-                InfoCard(stringResource(R.string.backup_title), message)
-            }
-        } else {
-            InfoCard(stringResource(R.string.backup_result), message)
-        }
+        is BackupState.Failed -> Notice(stringResource(if (status.restoring) R.string.restore_failed else R.string.backup_failed), true)
+        BackupState.PickerFailed -> Notice(stringResource(R.string.export_picker_failed), true)
+        else -> Unit
     }
 }

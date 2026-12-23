@@ -12,7 +12,7 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import pl.st1rex.blackbox.data.maps.MapSource
 
 private val Context.settingsStore by preferencesDataStore(
@@ -44,6 +45,7 @@ class SettingsRepository(context: Context) {
     private val battery = intPreferencesKey("batteryWarningPercent")
     private val storage = intPreferencesKey("storageWarningMb")
     private val failure = MutableStateFlow(false)
+    private val retry = Channel<Unit>()
     val failed = failure.asStateFlow()
     val state = store.data.map { preferences ->
         failure.value = false
@@ -51,9 +53,22 @@ class SettingsRepository(context: Context) {
     }.retryWhen { error, _ ->
         if (error !is IOException) return@retryWhen false
         failure.value = true
-        delay(5_000)
+        withTimeoutOrNull(5_000) { retry.receive() }
         true
     }.stateIn(scope, SharingStarted.Eagerly, AppSettings())
+
+    /** Wakes a delayed read or checks storage again after a failed edit without replaying it. */
+    fun retryRead() {
+        if (retry.trySend(Unit).isSuccess) return
+        scope.launch {
+            try {
+                snapshot()
+                failure.value = false
+            } catch (_: IOException) {
+                failure.value = true
+            }
+        }
+    }
 
     /** Treats unknown sources as local and rejects unsupported alert thresholds. */
     private fun decode(values: Preferences): AppSettings {
