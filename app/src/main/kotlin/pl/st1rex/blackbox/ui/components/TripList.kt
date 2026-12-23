@@ -38,6 +38,7 @@ fun TripList(
     state: LazyListState = rememberLazyListState(),
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
+    heading: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val gap = RikkaTheme.spacing.lg
@@ -53,11 +54,10 @@ fun TripList(
                     if (onBack != null) {
                         TripIconButton(Symbol.BACK, stringResource(R.string.return_history), onBack)
                     }
-                    BasicText(
-                        title,
-                        Modifier.weight(1f),
-                        style = RikkaTheme.typography.h2.copy(color = RikkaTheme.colors.onBackground),
-                    )
+                    Box(Modifier.weight(1f)) {
+                        if (heading != null) heading()
+                        else BasicText(title, style = RikkaTheme.typography.h2.copy(color = RikkaTheme.colors.onBackground))
+                    }
                     actions()
                 }
             }

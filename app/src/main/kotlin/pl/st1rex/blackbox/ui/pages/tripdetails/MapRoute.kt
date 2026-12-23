@@ -74,12 +74,11 @@ internal fun mapRoute(analysis: TripAnalysis): MapRoute {
 /** GeoJSON uses longitude before latitude. */
 private fun RoutePoint.coordinate(): Point = Point.fromLngLat(longitude, latitude)
 
+/** Inclusive lower bounds shared by the GeoJSON line and the map legend. */
+internal val speedBands = listOf(
+    0 to "#56A6FF", 30 to "#47E19F", 50 to "#FFE35A",
+    70 to "#FF862E", 100 to "#FF525C", 140 to "#C385FF",
+)
+
 /** Uses absolute speed bands independent of posted speed limits. */
-private fun speedColor(kmh: Double): String = when {
-    kmh < 30 -> "#56A6FF"
-    kmh < 50 -> "#47E19F"
-    kmh < 70 -> "#FFE35A"
-    kmh < 100 -> "#FF862E"
-    kmh < 140 -> "#FF525C"
-    else -> "#C385FF"
-}
+private fun speedColor(kmh: Double): String = speedBands.last { kmh >= it.first }.second

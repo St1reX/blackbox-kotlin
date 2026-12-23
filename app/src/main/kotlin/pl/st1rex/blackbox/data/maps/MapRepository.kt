@@ -8,6 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.time.Instant
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -71,8 +72,20 @@ class MapRepository(private val context: Context) {
         }
     }
 
-    /** Checks PMTiles v3 offsets, MVT tile type and the layers used by the local style. */
+    /** Reads the optional OSM snapshot timestamp without depending on the imported file name. */
+    suspend fun snapshotTime(): Instant? = withContext(Dispatchers.IO) {
+        runCatching { Instant.parse(metadata(file).getString("planetiler:osm:osmosisreplicationtime")) }.getOrNull()
+    }
+
+    /** Checks the layers required by the local style before replacing the installed map. */
     private fun validate(candidate: File) {
+        val layers = metadata(candidate).getJSONArray("vector_layers")
+        val names = (0 until layers.length()).map { layers.getJSONObject(it).getString("id") }
+        require("roads" in names && "water" in names)
+    }
+
+    /** Validates PMTiles v3 offsets and MVT type before decoding the bounded metadata block. */
+    private fun metadata(candidate: File): JSONObject =
         RandomAccessFile(candidate, "r").use { input ->
             val header = ByteBuffer.wrap(ByteArray(127).also { input.readFully(it) }).order(ByteOrder.LITTLE_ENDIAN)
             require(String(header.array(), 0, 7, Charsets.US_ASCII) == "PMTiles" && header.get(7).toInt() == 3)
@@ -92,7 +105,7 @@ class MapRepository(private val context: Context) {
                 2 -> GZIPInputStream(raw)
                 else -> error("Unsupported PMTiles metadata compression")
             }
-            val json = stream.bufferedReader().use { reader ->
+            stream.bufferedReader().use { reader ->
                 val result = StringBuilder()
                 val block = CharArray(8192)
                 while (true) {
@@ -103,9 +116,5 @@ class MapRepository(private val context: Context) {
                 }
                 JSONObject(result.toString())
             }
-            val layers = json.getJSONArray("vector_layers")
-            val names = (0 until layers.length()).map { layers.getJSONObject(it).getString("id") }
-            require("roads" in names && "water" in names)
         }
-    }
 }

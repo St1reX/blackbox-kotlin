@@ -8,9 +8,12 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 22/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
+- **Postęp** — 23/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek
-  oraz nowy widok historii i szczegółów przejazdu.
+  oraz historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem.
+- **Weryfikacja 23** — kompilacja Kotlin offline z KSP i zasobami, przegląd
+  diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
+  Gesty, wygląd i płynność na A56 pozostają do sprawdzenia.
 - **Weryfikacja 22** — kompilacja Kotlin offline, KSP, zasoby i manifest,
   przegląd diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
 - **Weryfikacja 20–21** — kompilacja Kotlin, KSP, przetwarzanie zasobów i manifestu,
@@ -41,7 +44,8 @@ Wersja 1.0 nie wysyła danych do domu.
   Pulpit pokazuje czas, dystans i wykres ostatniej minuty. Licznik próbek i zasilanie są w diagnostyce.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
-  Szczegóły pokazują mapę, statystyki, wykresy, postoje i surowe pomiary z oznaczeniami przerw.
+  Szczegóły łączą mapę i interaktywne wykresy wspólnym wyborem czasu.
+  Dalej pokazują statystyki, postoje i surowe pomiary z oznaczeniami przerw.
   Z poziomu szczegółów można lokalnie wyeksportować trasę GPX lub pomiary CSV.
   Ustawienia pozwalają utworzyć i przywrócić kopię ZIP. Cały kosz można
   trwale opróżnić po osobnym potwierdzeniu w historii.
@@ -50,7 +54,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 23, interaktywne wykresy i mapa offline.
+- **Następny krok** — etap 24, konfiguracja, diagnostyka i eksport.
 
 ### Urządzenie do testów
 
@@ -73,6 +77,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
 | Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
+| Gesty Atlasu na A56 | Ocenić strefę chwytania kursora 24 dp oraz minimalny zakres 5 s i maksymalne powiększenie 512× |
 
 ### Jak aktualizować ten dokument
 
@@ -421,7 +426,7 @@ zużycie pamięci i stronicowanie na długim przejeździe.
 
 Od 17A `SettingsRepository` zapisuje wybór w DataStore. Pierwsze uruchomienie i aktualizacja
 bez zapisanej preferencji wybierają PMTiles. Brak pliku oznacza samą trasę.
-Zmiana źródła nie usuwa pliku. Ukrycie podkładu w szczegółach nie zmienia preferencji.
+Zmiana źródła nie usuwa pliku. Podkład wybiera się w ustawieniach.
 
 Tylko wybrany podkład online używa `assets/openfreemap.json` i publicznego źródła
 `https://tiles.openfreemap.org/planet` bez klucza API. Styl i glify są lokalne.
@@ -632,7 +637,7 @@ jego najnowszy dzień z trasą, a usunięcie ostatniej trasy z dnia przenosi wyb
 na najbliższy dostępny dzień. Te same zasady obowiązują w koszu. Animowany
 pasek pokazuje udział przejazdów w zmierzonym dystansie dnia. Niepełne sumy mają
 ostrzeżenie. Historia zlicza luki GPS bez przechowywania ich znaczników czasu.
-W szczegółach mapa poprzedza statystyki i wykresy. Opcje mapy można rozwinąć.
+W szczegółach mapa poprzedza statystyki i wykresy. Sterowanie mapą zmieniono w etapie 23.
 
 Do sprawdzenia na A56 pozostają czytelność przy większej czcionce, animacje,
 powrót na przewiniętą listę, filtry w koszu oraz przejazdy przerwane i z lukami GPS.
@@ -640,8 +645,48 @@ Po sprawdzeniu ocenić, czy zachować domyślny wybór najnowszego dnia.
 
 ### 23. Interaktywne wykresy i mapa offline
 
-- [ ] Dodać powiększanie, przesuwanie i wybór chwili przejazdu na wykresach prędkości i wysokości.
-- [ ] Powiązać zaznaczenie na wykresach z pozycją na trasie, także bez podkładu. Nie interpolować przez luki GPS.
+- [x] Dodać powiększanie, przesuwanie i wybór chwili przejazdu na wykresach prędkości i wysokości.
+- [x] Powiązać zaznaczenie na wykresach z pozycją na trasie, także bez podkładu. Nie interpolować przez luki GPS.
+
+Wybrano Wspólną oś w szczegółach i Atlas po rozwinięciu mapy. Oba widoki
+dzielą zaznaczenie i zakres w `TripTimeline`. Czas jest liczony od pierwszej
+zaakceptowanej pozycji zegarem monotonicznym. Dotknięcie trasy w Atlasie wybiera próbkę
+przy najbliższym odcinku lub punkcie. W luce znikają znacznik i wartości.
+Brak pojedynczej miary nie ukrywa pozostałych. Dotknięcie czasu trwania luki
+przenosi do kolejnej przerwy.
+
+Przeciągnięcie po wykresie przesuwa kursor. Dwa palce powiększają i przesuwają
+zakres. Podwójne stuknięcie przełącza przybliżenie i całość. Dostępne są też
+przyciski skali i pasek z uchwytami we Wspólnej osi. Atlas przełącza wykresy,
+a po powiększeniu przeciągnięcie poza kursorem przesuwa widoczny odcinek.
+W poziomie panel Atlasu jest obok mapy.
+
+`ChartSeries` przygotowuje poziomy szczegółowości poza wątkiem UI, zachowując
+ekstrema i przerwy. Wykresy buforują ścieżki. Odczyty korzystają z pełnych
+punktów analizy. Znacznik korzysta z projekcji MapLibre bez przebudowy GeoJSON.
+Animacje dotyczą skali, wyboru miary i legendy prędkości.
+
+Podgląd mapy otwiera Atlas. Przesuwanie mapy, powiększanie gestem i wybór
+punktu trasy są dostępne dopiero w Atlasie. Ikona prędkości przełącza kolor
+trasy bez przeładowania mapy. Przy włączonym kolorowaniu na mapie pojawia się
+skala z dolnymi progami w km/h. Pod mapą są czas, długość luki lub postój,
+sterowanie skalą, wspólna karta z zaokrąglonymi odczytami i osobny pasek zakresu.
+Po korekcie sprawdzono kompilację i diff. Na A56 ocenić przewijanie przez
+podgląd, widoczność skali kolorów i odstępy na wąskim ekranie.
+
+Po korekcie nagłówek łączy datę, godziny, stan zapisu i liczbę luk GPS.
+Miejscowość jest orientacyjna, z najbliższej etykiety w załadowanych kafelkach
+przy pierwszej pozycji. Bez pasującej nazwy pozostają godziny. Bez dodatkowych
+zapytań sieciowych. Podpis w lewym dolnym rogu mapy prowadzi do informacji
+o prawach autorskich OSM. Dla Protomaps miesiąc pochodzi z metadanych archiwum,
+jeśli są dostępne. W lokalnym pliku potwierdzono 12/2026 i etykietę Krakowa.
+Po korekcie ponownie sprawdzono kompilację offline i diff. Na A56 ocenić
+trafność nazw, długie etykiety i czytelność podpisu w obu widokach.
+
+Sprawdzono `:app:compileDebugKotlin --offline`, KSP, zasoby, diff i odwołania.
+Na A56 sprawdzić przewijanie listy, gesty wielodotykowe, obrót, przejście
+do Atlasu i powrót, mapę lokalną i samą trasę, skrzyżowania, długi przejazd,
+postój, granice luk, pojedynczą pozycję i brak wysokości. Pomiar klatek w etapie 26.
 
 ### 24. Konfiguracja, diagnostyka i eksport
 

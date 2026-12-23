@@ -23,8 +23,21 @@ import pl.st1rex.blackbox.domain.analysis.TripAnalyzer
 
 internal class TripDetails(val trip: CompletedTrip, val analysis: TripAnalysis) {
     val route = mapRoute(analysis)
-    val speed = reduceSeries(analysis.points, altitude = false)
-    val altitude = reduceSeries(analysis.points, altitude = true)
+    val speed = ChartSeries(analysis.points, altitude = false)
+    val altitude = ChartSeries(analysis.points, altitude = true)
+    val gaps = buildList {
+        val points = analysis.points
+        if (points.size < 2) return@buildList
+        val origin = points.first().elapsedNs
+        val span = (points.last().elapsedNs - origin).toDouble()
+        for (i in 1 until points.size) {
+            if (points[i].segmentSpeedMps == null) {
+                val start = (points[i - 1].elapsedNs - origin) / span
+                val width = (points[i].elapsedNs - points[i - 1].elapsedNs) / span
+                add(TimeWindow(start, width))
+            }
+        }
+    }
 }
 
 internal sealed interface ExportState {

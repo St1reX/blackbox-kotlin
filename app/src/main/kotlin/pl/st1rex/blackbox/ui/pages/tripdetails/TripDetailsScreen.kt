@@ -1,6 +1,5 @@
 package pl.st1rex.blackbox.ui.pages.tripdetails
 
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -51,7 +50,12 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         }
     }
     val details = result?.getOrNull()
-    TripList(stringResource(R.string.trip_details), onBack = onBack) {
+    var place by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    TripList(
+        title = stringResource(R.string.trip_details),
+        onBack = onBack,
+        heading = if (details == null) null else ({ TripHeading(details, place) }),
+    ) {
         if (details == null) {
             item {
                 val message = when {
@@ -66,49 +70,15 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         val trip = details.trip
         val analysis = details.analysis
         val statistics = analysis.statistics
-        if (statistics.gapMarkersNs.isNotEmpty()) {
-            item {
-                StatusLight(
-                    stringResource(R.string.trip_gaps, statistics.gapMarkersNs.size),
-                    RikkaTheme.colors.warning,
-                    Symbol.ALERT,
-                )
-            }
-        }
-        if (trip.interrupted) {
-            item { StatusLight(stringResource(R.string.trip_incomplete), RikkaTheme.colors.warning, Symbol.ALERT) }
-        }
         if (statistics.inconsistentClock) {
             item { StatusLight(stringResource(R.string.trip_clock_warning), RikkaTheme.colors.warning, Symbol.ALERT) }
         }
-        item {
-            val start = trip.startedAtUtcMs
-            val end = trip.endedAtUtcMs
-            BasicText(
-                when {
-                    statistics.inconsistentClock -> stringResource(R.string.trip_clock_start, formatTripTime(start))
-                    !trip.interrupted -> stringResource(R.string.trip_times, formatTripTime(start), formatTripTime(end))
-                    analysis.lastUtcMs == null -> stringResource(R.string.trip_start_only, formatTripTime(start))
-                    else -> stringResource(
-                        R.string.trip_recovered_times,
-                        formatTripTime(start),
-                        formatTripTime(analysis.lastUtcMs),
-                    )
-                },
-                style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.onMuted),
-            )
-        }
         if (analysis.points.isNotEmpty()) {
-            item(key = "route") { TripMap(details.route) }
+            item(key = "route") { TripMap(details) { place = it } }
         } else {
             item { InfoCard(stringResource(R.string.map_title), stringResource(R.string.map_no_points)) }
         }
         item(key = "summary") { TripOverview(statistics, trip.interrupted) }
-        if (analysis.points.isNotEmpty()) {
-            val span = (analysis.points.last().elapsedNs - analysis.points.first().elapsedNs) / 1_000_000L
-            item { TripChart(details.speed, span, altitude = false) }
-            item { TripChart(details.altitude, span, altitude = true) }
-        }
         item(key = "breakdown") { TripBreakdown(statistics) }
         if (analysis.sampleCount > 0) {
             item(key = "export") {
