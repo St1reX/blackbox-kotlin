@@ -10,6 +10,17 @@ import androidx.core.app.NotificationCompat
 import pl.st1rex.blackbox.MainActivity
 import pl.st1rex.blackbox.R
 
+/** Uses the same explanation on the dashboard and in the shutdown notification. */
+internal fun RecordingError.messageId(): Int = when (this) {
+    RecordingError.NEEDS_SETUP -> R.string.recording_needs_setup
+    RecordingError.START_FAILED -> R.string.recording_start_failed
+    RecordingError.WRITE_FAILED -> R.string.recording_write_failed
+    RecordingError.INTERRUPTED -> R.string.recording_interrupted
+    RecordingError.LOW_STORAGE -> R.string.recording_low_storage
+    RecordingError.LOW_BATTERY -> R.string.recording_low_battery
+    RecordingError.OVERHEATED -> R.string.recording_overheated
+}
+
 internal class RecordingNotification(private val context: Context) {
     private val manager = checkNotNull(context.getSystemService(NotificationManager::class.java))
     private val channel = "gps_recording"
@@ -30,11 +41,11 @@ internal class RecordingNotification(private val context: Context) {
             .build()
     }
 
-    /** Leaves a visible warning after a failed write if notifications are allowed. */
-    fun reportWriteFailure() {
+    /** Leaves the reason for an unexpected stop visible after the service exits. */
+    fun reportFailure(error: RecordingError) {
         if (!manager.areNotificationsEnabled()) return
         try {
-            manager.notify(ERROR_ID, builder(R.string.recording_write_failed).setAutoCancel(true).build())
+            manager.notify(ERROR_ID, builder(error.messageId()).setAutoCancel(true).build())
         } catch (_: SecurityException) {
             // Permission may change during shutdown. The dashboard also reports the failure.
         }

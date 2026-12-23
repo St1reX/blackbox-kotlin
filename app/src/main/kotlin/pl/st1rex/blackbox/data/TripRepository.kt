@@ -29,9 +29,7 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
         for (trip in unfinished) {
             val lastFix = dao.lastFixTime(trip.id)
             val end = maxOf(lastFix ?: trip.startedAtUtcMs, trip.startedAtUtcMs)
-            val interruption = EventEntity(UUID.randomUUID(), trip.id, end, INTERRUPTION)
-            check(dao.insertEvent(interruption) != -1L)
-            check(dao.closeTrip(trip.id, end) == 1)
+            closeSession(trip.id, end, interrupted = true)
         }
         unfinished.isNotEmpty()
     }
@@ -76,9 +74,17 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
     }
 
     /** Preserves the first end timestamp and rejects contradictory retries. */
-    suspend fun finish(id: UUID, endedAtUtcMs: Long) = database.withTransaction {
+    suspend fun finish(id: UUID, endedAtUtcMs: Long, interrupted: Boolean) = database.withTransaction {
+        closeSession(id, endedAtUtcMs, interrupted)
+    }
+
+    /** Adds the incomplete marker exactly once in the same transaction as the first close. */
+    private suspend fun closeSession(id: UUID, endedAtUtcMs: Long, interrupted: Boolean) {
         if (dao.closeTrip(id, endedAtUtcMs) == 0) {
             check(dao.trip(id)?.endedAtUtcMs == endedAtUtcMs) { "Unknown trip or conflicting end time" }
+        } else if (interrupted) {
+            val event = EventEntity(UUID.randomUUID(), id, endedAtUtcMs, INTERRUPTION)
+            check(dao.insertEvent(event) != -1L)
         }
     }
 

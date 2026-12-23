@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.tracking.gps.GpsSample
@@ -27,6 +28,7 @@ class RecordingService : Service() {
     private val samples = Channel<GpsSample>(capacity = 64)
     private var subscription: Closeable? = null
     private var failure: RecordingError? = null
+    private var resourceError: RecordingError? = null
     private var ownsSession = false
     private var stoppedAtUtcMs: Long? = null
 
@@ -37,7 +39,9 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when {
             intent?.action == START && recorder.state.value == RecordingState.Starting && !ownsSession -> begin()
-            intent?.action == STOP && subscription != null -> stopReceiving()
+            intent?.action == STOP && ownsSession && stoppedAtUtcMs == null -> {
+                if (subscription == null) finishService(null) else stopReceiving()
+            }
             !recorder.state.value.active -> stopSelf()
         }
         return START_NOT_STICKY
@@ -62,6 +66,24 @@ class RecordingService : Service() {
             return
         }
 
+        scope.launch {
+            recorder.resources.filterNotNull().collect { resources ->
+                if (stoppedAtUtcMs != null) return@collect
+                val error = resources.criticalError
+                when {
+                    subscription == null && error != null -> finishService(error)
+                    subscription == null -> startGps()
+                    error != null -> {
+                        resourceError = error
+                        stopReceiving()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Opens the GPS stream only after the initial resource check passes. */
+    private fun startGps() {
         subscription = GpsSource(this).subscribe(
             scope,
             onReading = { recorder.latest.value = it },
@@ -98,8 +120,8 @@ class RecordingService : Service() {
                 finishService(RecordingError.WRITE_FAILED)
                 return
             }
-            trips.finish(id, checkNotNull(stoppedAtUtcMs))
-            finishService(null)
+            trips.finish(id, checkNotNull(stoppedAtUtcMs), interrupted = resourceError != null)
+            finishService(resourceError)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -124,7 +146,11 @@ class RecordingService : Service() {
         stopReceiving()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
-        if (error == RecordingError.WRITE_FAILED) notification.reportWriteFailure()
+        if (error == RecordingError.WRITE_FAILED || error == RecordingError.LOW_STORAGE ||
+            error == RecordingError.LOW_BATTERY || error == RecordingError.OVERHEATED
+        ) {
+            notification.reportFailure(error)
+        }
     }
 
     /** Releases GPS even if the system destroys the service outside the normal stop path. */

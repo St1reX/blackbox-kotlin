@@ -10,10 +10,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.resources.observeResources
 
 data class SessionProgress(val startedElapsedMs: Long, val savedSamples: Long = 0)
 
@@ -28,6 +31,11 @@ class Recorder(private val context: Context, private val recoverTrips: suspend (
     val reading = latest.asStateFlow()
     private val session = MutableStateFlow<SessionProgress?>(null)
     val progress = session.asStateFlow()
+    val resources = context.observeResources().stateIn(
+        scope = processScope,
+        started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+        initialValue = null,
+    )
 
     private var stopAction: (() -> Unit)? = null
 

@@ -17,6 +17,7 @@ import pl.st1rex.blackbox.tracking.gps.GnssReport
 import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsStatus
 import pl.st1rex.blackbox.tracking.recording.RecordingState
+import pl.st1rex.blackbox.tracking.resources.DeviceResources
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
@@ -31,12 +32,13 @@ fun DiagnosticsScreen(
     reading: GpsReading?,
     satellites: Flow<GnssReport>,
     recording: RecordingState,
+    resources: DeviceResources?,
     counts: Flow<StorageCounts>,
     onSetup: () -> Unit,
 ) {
     ScreenContent(stringResource(R.string.diagnostics)) {
         GnssCard(status, reading, satellites)
-        RecorderCard(recording)
+        RecorderCard(recording, resources)
         InfoCard(
             Build.MODEL,
             stringResource(R.string.android_version, Build.VERSION.RELEASE, Build.VERSION.SDK_INT),

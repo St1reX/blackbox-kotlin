@@ -67,7 +67,7 @@ private const val SETUP = "setup"
 
 /** Shares preview mode across tabs and keeps trip details on the history back stack. */
 @Composable
-fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satellites: Flow<GnssReport>) {
+fun BlackboxNavigation(gpsStatus: StateFlow<GpsStatus>, readings: StateFlow<GpsReading>, satellites: Flow<GnssReport>) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
     val current = entry?.destination?.route ?: Tab.DASHBOARD.name
@@ -81,6 +81,11 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satel
     val openSetup = { controller.navigate(SETUP) { launchSingleTop = true } }
     val showLive = entry != null &&
         (current == Tab.DIAGNOSTICS.name || (current == Tab.DASHBOARD.name && !demo))
+    val status = if (current == Tab.DASHBOARD.name || current == Tab.DIAGNOSTICS.name || current == SETUP) {
+        gpsStatus.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
+    } else {
+        GpsStatus.CHECKING
+    }
     val reading = if (showLive && status == GpsStatus.ENABLED) {
         val source = if (recording.active) recorder.reading else readings
         source.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
@@ -123,7 +128,8 @@ fun BlackboxNavigation(status: GpsStatus, readings: StateFlow<GpsReading>, satel
                 TripDetailsScreen(id, app.trips) { controller.navigateUp() }
             }
             composable(Tab.DIAGNOSTICS.name) {
-                DiagnosticsScreen(status, reading, satellites, recording, app.trips.counts, openSetup)
+                val resources by recorder.resources.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+                DiagnosticsScreen(status, reading, satellites, recording, resources, app.trips.counts, openSetup)
             }
             composable(Tab.SETTINGS.name) {
                 SettingsScreen(demo, if (recording.active) null else toggleDemo, openSetup)

@@ -61,6 +61,9 @@
     <string name="recording_start_failed">Android nie uruchomił usługi. Spróbuj ponownie z pulpitu.</string>
     <string name="recording_write_failed">Błąd zapisu. Rejestracja zatrzymana. Ostatnie próbki mogą być niekompletne.</string>
     <string name="recording_interrupted">Rejestracja została przerwana.</string>
+    <string name="recording_low_storage">Za mało miejsca na zapis. Zwolnij miejsce i ponów START.</string>
+    <string name="recording_low_battery">Krytycznie niski poziom baterii. Podłącz ładowarkę i ponów START.</string>
+    <string name="recording_overheated">Android zgłasza przegrzanie baterii. Poczekaj, aż ostygnie.</string>
     <string name="device_setup">Konfiguracja telefonu</string>
     <string name="location_permission">Dostęp do lokalizacji</string>
     <string name="location_missing">Brak dostępu. Do odwzorowania trasy potrzebna będzie dokładna lokalizacja podczas używania aplikacji. Możesz pominąć ten krok i korzystać z demo.</string>
@@ -95,6 +98,12 @@
     <string name="gnss_fix_age">Ostatnia pozycja · %1$.1f s temu</string>
     <string name="recording_idle">Rejestracja wyłączona</string>
     <string name="power_connected">Zasilanie zewnętrzne</string>
+    <string name="power_not_charging">Brak ładowania</string>
+    <string name="power_charging">Ładowanie</string>
+    <string name="power_full">Bateria naładowana</string>
+    <string name="battery_level">%1$d%%</string>
+    <string name="battery_temperature">%1$.1f °C</string>
+    <string name="battery_readings">Bateria · %1$s · %2$s</string>
     <string name="power_battery">Zasilanie z baterii</string>
     <string name="power_unknown">Źródło zasilania nieznane</string>
     <string name="space_available">Wolne miejsce · %1$s</string>

@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.st1rex.blackbox.tracking.gps.GnssStatusSource
@@ -41,8 +40,7 @@ class MainActivity : ComponentActivity() {
                 if (showIntro) {
                     LaunchIntro { showIntro = false }
                 } else {
-                    val state by gps.uiState.collectAsStateWithLifecycle()
-                    BlackboxNavigation(state, gps.reading, gps.satellites)
+                    BlackboxNavigation(gps.uiState, gps.reading, gps.satellites)
                 }
             }
         }

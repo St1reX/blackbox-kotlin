@@ -1,6 +1,6 @@
 package pl.st1rex.blackbox.tracking.recording
 
-/** Session lifecycle is independent of GPS reception, power and available storage. */
+/** A session survives signal loss and only starts on an explicit command. */
 sealed class RecordingState(val active: Boolean) {
     data object Idle : RecordingState(false)
     data object Starting : RecordingState(true)
@@ -9,6 +9,8 @@ sealed class RecordingState(val active: Boolean) {
     data class Error(val reason: RecordingError) : RecordingState(false)
 }
 
-enum class RecordingError { NEEDS_SETUP, START_FAILED, WRITE_FAILED, INTERRUPTED }
+enum class RecordingError {
+    NEEDS_SETUP, START_FAILED, WRITE_FAILED, INTERRUPTED, LOW_STORAGE, LOW_BATTERY, OVERHEATED,
+}
 
 enum class RecoveryState { CHECKING, READY, RECOVERED, FAILED }

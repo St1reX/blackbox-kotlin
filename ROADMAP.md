@@ -7,23 +7,23 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 11/18 etapów ukończonych. Trwa faza v0.3 — niezawodność rejestratora.
+- **Postęp** — 12/18 etapów ukończonych. Zakończono fazę v0.3 — niezawodność rejestratora.
 - **Weryfikacja** — kompilacja Kotlin, przetworzenie zasobów i generowanie kodu Room przez KSP zakończone powodzeniem.
-  Sprawdzono diff i ścieżki odzyskiwania w kodzie. Nie uruchamiano aplikacji, testów ani migracji.
+  Sprawdzono diff, importy, obsługę STOP i zamykanie sesji w kodzie. Nie uruchamiano aplikacji, testów ani migracji.
   Na A56 użytkownik zaobserwował dwa widoczne satelity przy oknie. Odbiór na otwartej przestrzeni pozostaje do sprawdzenia.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Animacja startowa napisu BLACKBOX trwa 2,5 s.
   Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
-  Diagnostyka pokazuje stan sesji, satelity GNSS, źródło zasilania i dostępne miejsce.
+  Diagnostyka pokazuje stan sesji, satelity GNSS, ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas sesji i liczbę zapisanych próbek, a historia udostępnia zakończone
   przejazdy i ich pomiary. Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 12, energia i zasoby. Do ustalenia progi i reakcje na krytyczny stan urządzenia.
+- **Następny krok** — etap 13, statystyki przejazdu. Ustalić kryteria ruchu, przerw i odrzucania niewiarygodnych pozycji.
 
 ### Urządzenie do testów
 
@@ -41,6 +41,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | --- | --- |
 | Wersja Androida na Galaxy A56 oraz model i system docelowego rejestratora | Minimalne SDK, dostępne pomiary GPS i ograniczenia pracy w tle |
 | Zasilanie stałe czy po zapłonie | Zużycie energii i ostrzeżenia o niskim poziomie baterii |
+| Weryfikacja progów 3% i 50 MiB na urządzeniu docelowym | Rezerwa energii i miejsca potrzebna do zakończenia zapisu |
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Źródło i obszar map offline | Rozmiar danych i sposób instalacji podkładu w etapie 16 |
@@ -89,7 +90,8 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 
 | Pakiet | Odpowiedzialność |
 | --- | --- |
-| `tracking` | Wspólny `RecorderConfig` określa dostawcę i interwał. |
+| `tracking` | Wspólny `RecorderConfig` określa dostawcę, interwały i progi zasobów. |
+| `tracking/resources` | Stan baterii i miejsca na dane oraz warunki zatrzymania zapisu. |
 | `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
 | `tracking/recording` | Sterowanie rejestracją, usługa pierwszoplanowa i powiadomienia. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
@@ -98,8 +100,9 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 | `ui/components` | Wyłącznie elementy współdzielone przez ekrany. Motyw, nawigacja i dane demo pozostają odpowiednio w `ui/theme`, `ui/navigation` i `ui/demo`. |
 | `ui/navigation` | `GpsViewModel` udostępnia stan GPS pulpitowi, diagnostyce i konfiguracji. |
 
-`MainActivity` łączy źródło z ViewModelem i obserwuje `StateFlow` zgodnie z cyklem
-życia ekranu. Po zakończeniu obserwacji zwalniamy odbiornik zmian ustawienia GPS.
+`MainActivity` łączy źródło z ViewModelem. Nawigacja obserwuje ustawienie GPS
+tylko na pulpicie, w diagnostyce i konfiguracji w stanie RESUMED.
+Po zakończeniu obserwacji zwalniamy odbiornik zmian ustawienia GPS.
 Usługa zapisuje próbki niezależnie od obserwatorów UI.
 Stan ekranu zawiera tylko ostatnią wartość i nie służy do przesyłania próbek do bazy.
 
@@ -253,9 +256,25 @@ odłączenie ładowarki oraz ponowienie po błędzie bazy.
 
 ### 12. Energia i zasoby
 
-- [ ] Ograniczyć pobór energii poza rejestracją i widocznym podglądem GPS.
-- [ ] Monitorować ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
+- [x] Ograniczyć pobór energii poza rejestracją i widocznym podglądem GPS.
+- [x] Monitorować ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Obsłużyć stany krytyczne bez kasowania danych.
+
+Usługa i widoczna diagnostyka współdzielą odczyt co 10 s poza głównym wątkiem.
+Po odejściu ostatniego obserwatora odczyty ustają. Samo podłączenie lub odłączenie
+kabla nie steruje sesją. Robocze warunki krytyczne to bateria ≤ 3% przy braku
+ładowania, wolne miejsce ≤ 50 MiB lub zgłoszenie przegrzania baterii przez Androida.
+Temperatura w °C jest informacyjna. Nieznane odczyty pokazujemy jako brak danych.
+
+Usługa sprawdza zasoby przed otwarciem sesji. W trakcie zapisu stan krytyczny
+zatrzymuje odbiór GPS, a po opróżnieniu kolejki Room zamyka przejazd i oznacza
+go jako niepełny w jednej transakcji. Przyczyna jest widoczna na pulpicie
+i w powiadomieniu, jeśli dozwolone. Brak automatycznego wznowienia i kasowania danych.
+W razie błędu zapisu obowiązuje odzyskiwanie z etapu 11.
+
+Na A56 sprawdzić odczyty podczas ładowania, STOP w trakcie startu, zatrzymanie
+przy zasymulowanych progach, oznaczenie w historii i ponowny ręczny START.
+Pomiary zużycia energii pozostają w etapie 18.
 
 ## v0.4 — Historia i wizualizacja
 
