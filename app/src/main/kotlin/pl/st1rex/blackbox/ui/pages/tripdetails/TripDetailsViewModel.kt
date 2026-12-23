@@ -1,14 +1,22 @@
 package pl.st1rex.blackbox.ui.pages.tripdetails
 
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import pl.st1rex.blackbox.data.TripRepository
+import pl.st1rex.blackbox.data.export.ExportFormat
+import pl.st1rex.blackbox.data.export.TripExporter
 import pl.st1rex.blackbox.data.local.CompletedTrip
 import pl.st1rex.blackbox.domain.analysis.TripAnalysis
 import pl.st1rex.blackbox.domain.analysis.TripAnalyzer
@@ -19,10 +27,61 @@ internal class TripDetails(val trip: CompletedTrip, val analysis: TripAnalysis) 
     val altitude = reduceSeries(analysis.points, altitude = true)
 }
 
+internal sealed interface ExportState {
+    data class Writing(val percent: Int) : ExportState
+    data class Saved(val format: ExportFormat) : ExportState
+    data object PickerFailed : ExportState
+    data object Failed : ExportState
+    data object Cancelled : ExportState
+}
+
 /** Keeps completed analysis across rotations and cancels work when leaving the trip. */
 internal class TripDetailsViewModel(id: UUID, repository: TripRepository) : ViewModel() {
     private val result = MutableStateFlow<Result<TripDetails?>?>(null)
     val state = result.asStateFlow()
+    private val exporter = TripExporter(repository)
+    private val exportStatus = MutableStateFlow<ExportState?>(null)
+    val exportState = exportStatus.asStateFlow()
+    private var exportJob: Job? = null
+
+    /** Clears the previous message when opening a new document picker. */
+    fun prepareExport() {
+        if (exportJob?.isCompleted != false) exportStatus.value = null
+    }
+
+    /** Handles devices without a usable document provider. */
+    fun pickerFailed() {
+        exportStatus.value = ExportState.PickerFailed
+    }
+
+    /** Waits for analysis if Android recreated the trip screen while the picker was open. */
+    fun export(resolver: ContentResolver, uri: Uri, format: ExportFormat) {
+        if (exportJob?.isCompleted == false) return
+        exportStatus.value = ExportState.Writing(0)
+        exportJob = viewModelScope.launch {
+            try {
+                val details = checkNotNull(state.filterNotNull().first().getOrThrow())
+                withContext(Dispatchers.IO) {
+                    checkNotNull(resolver.openOutputStream(uri, "w")).use { stream ->
+                        exporter.write(stream, format, details.trip.id, details.analysis) {
+                            exportStatus.value = ExportState.Writing(it)
+                        }
+                    }
+                }
+                exportStatus.value = ExportState.Saved(format)
+            } catch (cancelled: CancellationException) {
+                exportStatus.value = ExportState.Cancelled
+                throw cancelled
+            } catch (_: Exception) {
+                exportStatus.value = ExportState.Failed
+            }
+        }
+    }
+
+    /** Stops further reads and closes the selected output stream. */
+    fun cancelExport() {
+        exportJob?.cancel()
+    }
 
     init {
         viewModelScope.launch(Dispatchers.Default) {

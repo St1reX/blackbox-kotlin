@@ -36,6 +36,7 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) {
     val model = viewModel<TripDetailsViewModel>(key = id.toString()) { TripDetailsViewModel(id, repository) }
     val result by model.state.collectAsStateWithLifecycle()
+    val export = rememberTripExport(id, model)
     var stops by rememberSaveable(id) { mutableStateOf(false) }
     var raw by rememberSaveable(id) { mutableStateOf(false) }
     var pages by remember(id) { mutableStateOf(listOf(Long.MIN_VALUE)) }
@@ -102,6 +103,11 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
             val span = (analysis.points.last().elapsedNs - analysis.points.first().elapsedNs) / 1_000_000L
             item { TripChart(details.speed, span, altitude = false) }
             item { TripChart(details.altitude, span, altitude = true) }
+        }
+        if (analysis.sampleCount > 0) {
+            item(key = "export") {
+                TripExportCard(model, analysis.points.isNotEmpty()) { format -> export(format, trip.startedAtUtcMs) }
+            }
         }
         if (analysis.stops.isNotEmpty()) {
             item {

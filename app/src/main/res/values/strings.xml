@@ -209,4 +209,15 @@
     <string name="trip_recovered_times">Start · %1$s\nOstatni zapisany pomiar · %2$s</string>
     <string name="trip_partial_duration">Do ostatniego pomiaru · %1$s</string>
     <string name="trip_duration_unknown">Czas sesji nieznany</string>
+    <string name="export_title">Eksport przejazdu</string>
+    <string name="export_description">GPX zawiera trasę z przerwami GPS. CSV zawiera wszystkie surowe pomiary. Oba pliki zawierają dane lokalizacji.</string>
+    <string name="export_raw_only">Brak punktów spełniających kryteria trasy GPX. CSV zawiera surowe pomiary, w tym dane lokalizacji.</string>
+    <string name="export_gpx">Zapisz trasę GPX</string>
+    <string name="export_csv">Zapisz pomiary CSV</string>
+    <string name="export_progress">Zapisywanie przejazdu… %1$d%%</string>
+    <string name="export_cancel">Przerwij zapis</string>
+    <string name="export_saved">Zapisano plik %1$s.</string>
+    <string name="export_picker_failed">Nie udało się wybrać miejsca zapisu. Sprawdź dostęp do plików.</string>
+    <string name="export_failed">Nie udało się zakończyć zapisu. Sprawdź wolne miejsce i dostęp do folderu. Plik może być niepełny.</string>
+    <string name="export_cancelled">Przerwano zapis. W wybranym folderze mógł pozostać niepełny plik.</string>
 </resources>

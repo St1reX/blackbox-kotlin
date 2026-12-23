@@ -8,9 +8,9 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 16/27 etapów ukończonych. W v0.5 zaimplementowano część 17A.
+- **Postęp** — 16/27 etapów ukończonych. W v0.5 zaimplementowano 17A i 17B.
   Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
-- **Weryfikacja 17A** — kompilacja Kotlin, KSP, zasoby, scalanie assets i bibliotek
+- **Weryfikacja 17A i 17B** — kompilacja Kotlin, KSP, zasoby, scalanie assets i bibliotek
   natywnych oraz kontrola diffu, importów i odwołań. Bez uruchamiania aplikacji,
   testów i migracji. Sprawdzenia na A56 pozostają otwarte.
 - **Weryfikacja etapu 16** — kompilacja Kotlin, KSP, przetworzenie zasobów, scalanie
@@ -32,12 +32,13 @@ Wersja 1.0 nie wysyła danych do domu.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły pokazują mapę, statystyki, wykresy, postoje i surowe pomiary z oznaczeniami przerw.
+  Z poziomu szczegółów można lokalnie wyeksportować trasę GPX lub pomiary CSV.
   Można wybrać lokalny PMTiles (domyślnie), OpenFreeMap online lub samą trasę.
   Niepełne sesje są oznaczone po odzyskaniu przy starcie procesu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — 17B, lokalny eksport pojedynczego przejazdu do GPX i CSV.
+- **Następny krok** — 17C, kopia ZIP, przywracanie danych i trwałe opróżnianie kosza po potwierdzeniu.
 
 ### Urządzenie do testów
 
@@ -446,8 +447,20 @@ i zgodność liczników z historią. Migracji preferencji jeszcze nie uruchamian
 
 #### 17B. Eksport pojedynczego przejazdu
 
-- [ ] Zapisać GPX 1.1 z podziałem przy przerwach GPS oraz CSV z pełnymi surowymi próbkami.
-- [ ] Dodać systemowy wybór miejsca zapisu, postęp i obsługę błędów.
+- [x] Zapisać GPX 1.1 z podziałem przy przerwach GPS oraz CSV z pełnymi surowymi próbkami.
+- [x] Dodać systemowy wybór lokalnego miejsca zapisu, postęp, anulowanie i obsługę błędów.
+
+GPX zawiera wszystkie punkty zaakceptowane przez analizę przed uproszczeniem mapy,
+czas UTC i dostępną wysokość. Granice segmentów są wspólne z mapą. CSV zawiera
+UUID przejazdu i wszystkie pola GPS w kolejności pomiaru, także odrzucone pozycje.
+Format CSV to UTF-8, separator przecinkowy, kropka dziesiętna i puste pola dla
+brakujących wartości. Room dostarcza po 512 próbek. Bez poprawnych pozycji
+dostępny jest tylko CSV, a przy braku próbek karta eksportu jest ukryta.
+
+Zapis działa poza głównym wątkiem. Po błędzie lub przerwaniu może pozostać
+niepełny plik. Na A56 sprawdzić wybór folderu offline, obrót ekranu, anulowanie,
+brak miejsca, odczyt GPX z przerwami i zgodność liczby wierszy CSV z przejazdem
+powyżej 512 próbek. Nie sprawdzano jeszcze wygenerowanych plików na urządzeniu.
 
 #### 17C. Kopia, przywracanie i kosz
 
