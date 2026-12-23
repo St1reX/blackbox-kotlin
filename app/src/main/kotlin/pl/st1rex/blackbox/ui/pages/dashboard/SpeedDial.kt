@@ -6,7 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.cos
 import kotlin.math.sin
+import pl.st1rex.blackbox.ui.theme.dialGradient
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Draws an auxiliary dial around the accessible numeric speed reading. */
@@ -25,8 +25,8 @@ fun SpeedDial(speedKmh: Int?) {
     val colors = RikkaTheme.colors
     val scale = RikkaTheme.typography.small.copy(color = colors.onMuted, fontSize = 11.sp)
     val measurer = rememberTextMeasurer()
-    val progress by animateFloatAsState(
-        targetValue = ((speedKmh ?: 0) / 240f).coerceIn(0f, 1f),
+    val progress = if (speedKmh == null) null else animateFloatAsState(
+        targetValue = (speedKmh / 240f).coerceIn(0f, 1f),
         animationSpec = tween(150),
         label = "Speed dial",
     )
@@ -39,7 +39,7 @@ fun SpeedDial(speedKmh: Int?) {
         val corner = origin - Offset(radius, radius)
         val bounds = Size(radius * 2, radius * 2)
         drawArc(colors.border, start, sweep, false, corner, bounds, style = track)
-        drawArc(colors.primary, start, sweep * progress, false, corner, bounds, style = track)
+        if (progress != null) drawArc(dialGradient, start, sweep * progress.value, false, corner, bounds, style = track)
         for (tick in 0..60) {
             val angle = Math.toRadians((start + sweep * tick / 60).toDouble())
             val axis = Offset(cos(angle).toFloat(), sin(angle).toFloat())

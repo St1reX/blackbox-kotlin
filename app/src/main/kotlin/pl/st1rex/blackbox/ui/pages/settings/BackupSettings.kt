@@ -75,10 +75,10 @@ internal fun BackupSettings() {
     }
 
     InfoCard(stringResource(R.string.backup_title), stringResource(R.string.backup_note)) {
-        if (available) {
-            ActionButton(stringResource(R.string.backup_create), { choose(false) }, Modifier.fillMaxWidth())
-            ActionButton(stringResource(R.string.backup_restore), { choose(true) }, Modifier.fillMaxWidth())
-        } else {
+        val enabled = available && opening == null
+        ActionButton(stringResource(R.string.backup_create), { choose(false) }, Modifier.fillMaxWidth(), enabled)
+        ActionButton(stringResource(R.string.backup_restore), { choose(true) }, Modifier.fillMaxWidth(), enabled)
+        if (!available) {
             InfoCard(stringResource(R.string.backup_unavailable), stringResource(R.string.backup_idle))
         }
     }

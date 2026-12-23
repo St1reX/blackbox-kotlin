@@ -58,7 +58,7 @@ fun RecordingControls(
         if (action != null) {
             ActionButton(stringResource(action), {
                 if (state == RecordingState.Recording && confirmStop) confirming = true else onAction()
-            }, Modifier.fillMaxWidth())
+            }, Modifier.fillMaxWidth(), inverse = state == RecordingState.Recording)
         }
         if (confirming) {
             Dialog(onDismissRequest = { confirming = false }) {

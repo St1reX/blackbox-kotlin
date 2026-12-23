@@ -8,8 +8,12 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 17/27 etapów zaimplementowanych. Zakończono implementację v0.5.
-  Po etapie 17 zaplanowano sprint UI/UX (18–26), następnie weryfikację i wydanie (27).
+- **Postęp** — 19/27 etapów. W sprincie v0.6 zatwierdzono Satynę Motion
+  i wdrożono system projektowy na RikkaUI. Ekrany nadal mają układy z v0.5.
+- **Weryfikacja 18–19** — przegląd stanów i przepływów w kodzie, kompilacja
+  `:app:compileDebugKotlin --offline` z KSP i zasobami, obliczenia kontrastu,
+  przegląd diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
+  Wygląd, dostępność i animacje na A56 pozostają do sprawdzenia.
 - **Weryfikacja 17A–17C** — kompilacja Kotlin, KSP, zasoby, scalanie assets i bibliotek
   natywnych oraz kontrola diffu, importów i odwołań. Bez uruchamiania aplikacji,
   testów i migracji. Sprawdzenia na A56 pozostają otwarte.
@@ -40,7 +44,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 18, tożsamość wizualna i układ ekranów w sprincie UI/UX.
+- **Następny krok** — etap 20, ikonografia i start aplikacji bez blokowania sterowania.
 
 ### Urządzenie do testów
 
@@ -60,6 +64,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Zasilanie stałe czy po zapłonie | Zużycie energii i ostrzeżenia o niskim poziomie baterii |
 | Weryfikacja progów 3% i 50 MiB na urządzeniu docelowym | Rezerwa energii i miejsca potrzebna do zakończenia zapisu |
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
+| Udostępnienie potwierdzonego postoju na żywo | Przed etapem 21 uzgodnić przekazanie klasyfikacji z istniejącego akumulatora. Samo 0 km/h nie potwierdza postoju. |
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
 | Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
@@ -89,8 +94,9 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 - Bez automatycznego usuwania przejazdów. Eksport lokalny nie potwierdza synchronizacji.
 - Do końca etapu 17 priorytetem są funkcjonalność i niezawodność. Obliczenia i stan
   rejestratora pozostają niezależne od wyglądu ekranów. Docelowy interfejs powstanie w sprincie UI/UX.
-- Paleta robocza — tło `#090B0E`, karty `#11151B`, obramowania `#232A34`,
-  tekst `#F4F6F8` i `#A0AAB8`, akcent `#FF762B`, stany `#51E6AC`, `#FFBF47`, `#FF6066`.
+- Satyna Motion — tło `#09090F`, grafit `#1B1926`, warstwa `#39324F`,
+  tekst `#F7F8FA` i `#B9B5CA`, Ametyst `#B49AFF`, Irys `#9295FF` w gradientach.
+  Stany mają własne kolory — poprawny `#95D9BF`, ostrzeżenie `#FFBC72`, błąd `#FF858E`.
 
 ## v0.1 — Fundament i interfejs
 
@@ -498,19 +504,63 @@ importu, eksportu ZIP ani kasowania danych na urządzeniu.
 
 ## v0.6 — Sprint UI/UX BLACKBOX
 
-Autorski ciemny kokpit z pomarańczowym akcentem. Inspiracje to czytelność
-Porsche Digital Cockpit, prezentacja aktywności w Apple Fitness i precyzja
-profesjonalnej telemetrii motorsportowej. Zachowujemy obsługę offline i ręczny START/STOP.
+Zatwierdzony kierunek to Satyna Motion z Ametystem i Irysem. Zachowujemy
+obsługę offline, ręczny START/STOP i pomiary GPS 1 Hz niezależne od animacji.
 
 ### 18. Tożsamość wizualna i układ ekranów
 
-- [ ] Zaprojektować charakterystyczny dla BLACKBOX układ pulpitu, historii i szczegółów.
-- [ ] Ustalić hierarchię odczytów i komunikatów dla nagrywania, oczekiwania na GPS, utraty sygnału i błędu.
+- [x] Zaprojektować charakterystyczny dla BLACKBOX układ pulpitu, historii i szczegółów.
+- [x] Ustalić hierarchię odczytów i komunikatów dla nagrywania, oczekiwania na GPS, utraty sygnału i błędu.
+
+Projekt ekranów do realizacji w etapach 20–24
+
+- **Pulpit pionowy** — u góry marka i bateria, poniżej osobno stan zapisu i GPS.
+  W centrum lekka tarcza Satyny z subtelnym pierścieniem i miejscem na trzy cyfry.
+  Dalej dystans i czas obok siebie, wykres ostatnich 60 s z Południka, stały
+  START/STOP oraz pływający pasek czterech zakładek z podpisem aktywnej.
+  Próbki, kurs, wysokość i szczegóły zasilania w widoku dodatkowym.
+- **Poziom i małe ekrany** — w poziomie tarcza po lewej, statusy, metryki
+  i sterowanie po prawej. Przy braku miejsca najpierw ograniczyć podziałkę
+  i przenieść wykres do widoku dodatkowego. Prędkość, stan zapisu, GPS i akcja
+  pozostają dostępne bez przewijania. Ostrzeżenie zajmuje miejsce danych pomocniczych.
+- **Historia** — nagłówek z filtrem dnia i wejściem do kosza, pod nim grupy dni
+  z sumą dystansu i czasu. Wiersz przejazdu zawiera godzinę, dystans, czas,
+  średnią i maksimum. Niepełność oznaczać słowem i symbolem. Rozróżnić pustą
+  historię, pusty filtr i brak pomiarów. Powrót zachowuje filtr i miejsce na liście.
+- **Szczegóły** — powrót, data i stan kompletności nad mapą. Poniżej dystans,
+  czas, prędkości i wykresy ze wspólnym zaznaczeniem czasu. W luce brak markera
+  i wartości. Przy braku pozycji wyjaśnienie zamiast pustej mapy. Dalej postoje,
+  rozwijane pomiary i eksport zgodny z dostępnością danych.
+
+| Stan | Odczyt i sterowanie |
+| --- | --- |
+| Podgląd / demo | Podgląd może pokazać prędkość bez danych sesji. Demo stale podpisane, bez akcji zapisu. |
+| Blokada / odzyskiwanie | Wskazać powód i konfigurację lub ponowienie. Podczas sprawdzania nie udostępniać START. |
+| Uruchamianie / kończenie | Tekst trwającej operacji. Bez ponawiania polecenia. |
+| Nagrywanie | Stały status i STOP z dotychczasowym ustawieniem potwierdzania. Anulowanie pozostawia sesję aktywną. |
+| Pierwsza pozycja / utrata / brak prędkości | Kreska i odrębny opis przyczyny. Natychmiast ukryć wskaźnik. W trakcie sesji czas i STOP nadal dostępne. |
+| Pomiar 0 / postój | Zero tylko z aktualnego pomiaru. Etykieta postoju wyłącznie po potwierdzeniu przez klasyfikator. |
+| Ostrzeżenie / błąd | Podać przyczynę tekstem i wyróżnić symbolem. Po zatrzymaniu pokazać rzeczywisty stan oraz dostępną akcję. |
+
+Cyfry pokazują bieżącą próbkę bez animowania wartości pośrednich. Ruch dotyczy
+wskaźnika, dotyku i przejść. Nie łączyć luk ani nie opóźniać komunikatów.
 
 ### 19. System projektowy na RikkaUI
 
-- [ ] Ujednolicić kolory, kontrast, odstępy, kształty i typografię w `ui/theme`. Zapewnić stałą szerokość cyfr telemetrycznych.
-- [ ] Dopracować współdzielone komponenty w `ui/components`, w tym stany dotyku, blokady i braku danych.
+- [x] Ujednolicić kolory, kontrast, odstępy, kształty i typografię w `ui/theme`. Zapewnić stałą szerokość cyfr telemetrycznych.
+- [x] Dopracować współdzielone komponenty w `ui/components`, w tym stany dotyku, blokady i braku danych.
+
+`BlackboxColors.kt` definiuje paletę i gradienty. `BlackboxTheme.kt` ustala siatkę
+4 dp, promień bazowy 12 dp i cyfry tabelaryczne `tnum` w systemowym kroju Androida.
+Przyciski mają minimum 52 dp wysokości, reakcję 120 ms, jasny wariant STOP
+i stan niedostępny wykorzystany przy kopiach ZIP. `TelemetryPlot` wypełnia
+osobno każdy ciągły fragment na pulpicie, w demo i szczegółach. Jednolita trasa
+używa Ametystu, a przedziały prędkości zachowują kolory legendy.
+
+Obliczony kontrast Ametystu na tle wynosi 8,52:1, tekstu pomocniczego na
+jaśniejszym końcu gradientu karty 8,14:1, tekstu na wciśniętym przycisku 6,70:1.
+Na urządzeniu sprawdzić cyfry przy zmianie liczby znaków, skalę tekstu,
+czytelność w słońcu i nocą, blokady, pojedyncze punkty, luki GPS oraz odczyt 0 km/h.
 
 ### 20. Ikonografia i start aplikacji
 

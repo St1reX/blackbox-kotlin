@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -171,6 +173,7 @@ private fun DashboardHeader(status: GpsStatus, modifier: Modifier) {
 private fun SpeedReading(speed: Int?) {
     val colors = RikkaTheme.colors
     val gap = RikkaTheme.spacing
+    val missingSpeed = stringResource(R.string.gps_line, stringResource(R.string.speed), stringResource(R.string.chart_empty))
     Box(Modifier.widthIn(max = 360.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
         SpeedDial(speed)
         Column(
@@ -179,7 +182,8 @@ private fun SpeedReading(speed: Int?) {
         ) {
             BasicText(
                 speed?.toString() ?: "—",
-                style = RikkaTheme.typography.h1.copy(color = colors.onBackground),
+                modifier = if (speed == null) Modifier.semantics { contentDescription = missingSpeed } else Modifier,
+                style = RikkaTheme.typography.h1.copy(color = if (speed == null) colors.onMuted else colors.onBackground),
                 autoSize = TextAutoSize.StepBased(24.sp, 96.sp),
                 maxLines = 1,
             )

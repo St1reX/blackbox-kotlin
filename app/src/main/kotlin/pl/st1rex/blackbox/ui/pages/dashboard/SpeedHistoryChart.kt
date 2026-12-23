@@ -14,6 +14,8 @@ import kotlin.math.ceil
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.gps.SpeedHistory
 import pl.st1rex.blackbox.tracking.gps.SpeedPoint
+import pl.st1rex.blackbox.ui.components.EmptyMeasurements
+import pl.st1rex.blackbox.ui.components.TelemetryPlot
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Plots the last minute in monotonic time without connecting missing speeds or signal outages. */
@@ -22,7 +24,11 @@ fun SpeedHistoryChart(points: List<SpeedPoint>, nowMs: Long) {
     val colors = RikkaTheme.colors
     val end = maxOf(nowMs * 1_000_000L, points.lastOrNull()?.elapsedNs ?: 0L)
     val start = end - SpeedHistory.WINDOW_NS
-    val peak = points.maxOfOrNull { if (it.elapsedNs >= start) it.speedMps ?: 0f else 0f } ?: 0f
+    val peak = points.asSequence().filter { it.elapsedNs >= start }.mapNotNull { it.speedMps }.maxOrNull()
+    if (peak == null) {
+        EmptyMeasurements(Modifier.padding(bottom = 80.dp))
+        return
+    }
     val ceiling = maxOf(20, ceil(peak * 3.6 / 20).toInt() * 20)
     BasicText(
         stringResource(R.string.speed_range, 0, ceiling),
@@ -33,25 +39,20 @@ fun SpeedHistoryChart(points: List<SpeedPoint>, nowMs: Long) {
             val y = line * size.height / 4
             drawLine(colors.border, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         }
-        var previous: Offset? = null
+        val plot = TelemetryPlot(size.height)
         for (point in points) {
             if (point.elapsedNs < start) continue
             val speed = point.speedMps
             if (speed == null) {
-                previous = null
+                plot.endSegment()
                 continue
             }
             val current = Offset(
                 size.width * (point.elapsedNs - start).toFloat() / SpeedHistory.WINDOW_NS,
                 size.height * (1f - speed * 3.6f / ceiling),
             )
-            val last = previous
-            if (last == null || point.breakBefore) {
-                drawCircle(colors.primary, 2.dp.toPx(), current)
-            } else {
-                drawLine(colors.primary, last, current, 2.dp.toPx())
-            }
-            previous = current
+            plot.add(current, point.breakBefore)
         }
+        plot.draw(this, colors.primary)
     }
 }

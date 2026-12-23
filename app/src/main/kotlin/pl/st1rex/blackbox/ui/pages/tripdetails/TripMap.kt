@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.maps.MapSource
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.InstrumentCard
+import pl.st1rex.blackbox.ui.theme.blackboxColors
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 private const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[{"id":"dark","type":"background","paint":{"background-color":"#151b23"}}]}"""
@@ -215,14 +217,14 @@ private fun Style.addRoute(route: MapRoute, speed: Boolean) {
             PropertyFactory.lineWidth(4f),
             PropertyFactory.lineJoin("round"),
             PropertyFactory.lineCap("round"),
-            if (speed) PropertyFactory.lineColor(color) else PropertyFactory.lineColor("#FF762B"),
+            if (speed) PropertyFactory.lineColor(color) else PropertyFactory.lineColor(blackboxColors.primary.toArgb()),
         ),
     )
     addLayer(
         CircleLayer("points", "markers").withProperties(
             PropertyFactory.circleRadius(Expression.get("radius")),
             PropertyFactory.circleColor(color),
-            PropertyFactory.circleStrokeColor("#11151b"),
+            PropertyFactory.circleStrokeColor(blackboxColors.surface.toArgb()),
             PropertyFactory.circleStrokeWidth(1.5f),
         ),
     )

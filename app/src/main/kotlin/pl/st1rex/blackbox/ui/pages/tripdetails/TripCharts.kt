@@ -13,7 +13,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.domain.analysis.RoutePoint
+import pl.st1rex.blackbox.ui.components.EmptyMeasurements
 import pl.st1rex.blackbox.ui.components.InstrumentCard
+import pl.st1rex.blackbox.ui.components.TelemetryPlot
 import pl.st1rex.blackbox.ui.components.formatDuration
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -61,7 +63,7 @@ internal fun TripChart(series: List<ChartPoint>, spanMs: Long, altitude: Boolean
         val title = if (altitude) R.string.gps_altitude else R.string.speed
         BasicText(stringResource(title), style = RikkaTheme.typography.large.copy(color = colors.onSurface))
         if (series.isEmpty()) {
-            BasicText(stringResource(R.string.chart_empty), style = caption)
+            EmptyMeasurements()
             return@InstrumentCard
         }
         val low = series.minOf { it.value }
@@ -76,15 +78,13 @@ internal fun TripChart(series: List<ChartPoint>, spanMs: Long, altitude: Boolean
                 val y = inset + i * height / 4
                 drawLine(colors.border, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
             }
-            var previous: Offset? = null
+            val plot = TelemetryPlot(inset + height)
             for (point in series) {
                 val ratio = if (bottom == high) 0.5f else ((point.value - bottom) / (high - bottom)).toFloat()
                 val current = Offset(point.x * size.width, inset + (1f - ratio) * height)
-                val last = previous
-                if (last == null || point.startsLine) drawCircle(colors.primary, 2.dp.toPx(), current)
-                else drawLine(colors.primary, last, current, 2.dp.toPx())
-                previous = current
+                plot.add(current, point.startsLine)
             }
+            plot.draw(this, colors.primary)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(formatDuration(0), style = caption)
