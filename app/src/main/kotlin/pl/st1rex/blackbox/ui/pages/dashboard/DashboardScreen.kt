@@ -1,7 +1,9 @@
 package pl.st1rex.blackbox.ui.pages.dashboard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -15,14 +17,17 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.settings.AppSettings
@@ -44,8 +49,8 @@ import pl.st1rex.blackbox.ui.components.TrendChart
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
 import pl.st1rex.blackbox.ui.components.powerLabel
-import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro
 import pl.st1rex.blackbox.ui.demo.DemoTrip
+import pl.st1rex.blackbox.ui.pages.launch.LaunchIntro
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Keeps synthetic readings separate from the current GPS fix. */
@@ -61,80 +66,143 @@ fun DashboardScreen(
     settings: AppSettings,
     onRecordingAction: () -> Unit,
 ) {
-    val gap = RikkaTheme.spacing
     val colors = RikkaTheme.colors
-    Column(
-        Modifier.fillMaxSize()
-            .verticalScroll(rememberScrollState()).padding(gap.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(gap.lg, Alignment.CenterVertically),
-    ) {
-        val panel = Modifier.widthIn(max = 520.dp).fillMaxWidth()
-        DashboardHeader(status, panel, recording.active)
-        if (demo) {
-            BasicText(stringResource(R.string.demo), style = RikkaTheme.typography.muted.copy(color = colors.primary))
-            SpeedReading(DemoTrip.speedKmh)
-            TripMetrics(DemoTrip.distance, DemoTrip.duration, panel)
-            InstrumentCard(panel) {
-                MetricLabel(Symbol.CHART, stringResource(R.string.speed_window))
-                TrendChart(DemoTrip.trend)
+    val gap = RikkaTheme.spacing
+    val sample = (reading as? GpsReading.Fix)?.sample?.takeUnless { demo }
+    val speed = if (demo) DemoTrip.speedKmh else sample?.displaySpeedMps?.let { (it * 3.6).roundToInt() }
+    val stopped = !demo && recording == RecordingState.Recording && sample != null &&
+        live?.progress?.stoppedAtFixNs == sample.elapsedRealtimeNs
+    val warning = live?.resources?.warning
+    var details by rememberSaveable(recording) { mutableStateOf(false) }
+    if (settings.keepScreenOn && recording == RecordingState.Recording) KeepDashboardAwake()
+
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = gap.lg), contentAlignment = Alignment.Center) {
+        val landscape = maxWidth > maxHeight && maxWidth >= 460.dp
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val showChart = maxHeight >= 580.dp * scale && warning == null && recording !is RecordingState.Error
+        val showMetrics = maxHeight >= (if (landscape) 300.dp else 410.dp) * scale
+        val headerLimit = maxHeight * 0.37f
+        val content: @Composable () -> Unit = {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(Modifier.weight(1f)) { LaunchIntro(recording.active) }
+                BasicText(
+                    if (demo || scale > 1.25f) stringResource(R.string.dashboard_more) else {
+                        val battery = live?.resources?.batteryPercent?.let { stringResource(R.string.battery_level, it) }
+                        listOfNotNull(battery, stringResource(R.string.dashboard_more)).joinToString("  ·  ")
+                    },
+                    Modifier.clickable { details = true }.padding(vertical = gap.lg, horizontal = gap.sm),
+                    style = RikkaTheme.typography.small.copy(color = colors.primary),
+                )
+            }
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(gap.xs),
+            ) {
+                if (demo) StatusLight(stringResource(R.string.demo), colors.primary)
+                else SessionStatus(recording, recovery)
+                when {
+                    demo || status != GpsStatus.ENABLED -> GpsIndicator(status)
+                    sample != null && sample.horizontalAccuracyMeters?.let { it.isFinite() && it >= 0 } == true ->
+                        StatusLight(stringResource(R.string.dashboard_gps, sample.horizontalAccuracyMeters), colors.success, Symbol.GPS)
+                    else -> GpsReadingLabel(reading)
+                }
+            }
+            if (warning != null) StatusLight(stringResource(warning.messageId()), colors.warning)
+            if (sample != null && speed == null) StatusLight(stringResource(R.string.dashboard_no_speed), colors.warning)
+        }
+        val controls: @Composable () -> Unit = {
+            val button = Modifier.widthIn(max = 280.dp).fillMaxWidth()
+            if (demo) ActionButton(stringResource(R.string.hide_demo), onToggleDemo, button)
+            else RecordingControls(recording, recovery, status, reading, settings.confirmStop, onRecordingAction, button)
+        }
+        if (landscape) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                SpeedDial(speed, stopped, Modifier.weight(1f))
+                Column(Modifier.weight(1.2f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap.sm)) {
+                        content()
+                        if (showMetrics) TripMetrics(live, demo)
+                        if (showChart) DashboardChart(reading, live, demo)
+                    }
+                    controls()
+                }
             }
         } else {
-            if (settings.keepScreenOn && recording == RecordingState.Recording) KeepDashboardAwake()
-            RecordingControls(recording, recovery, status, reading, settings.confirmStop, onRecordingAction, panel)
-            live?.resources?.warning?.let { StatusLight(stringResource(it.messageId()), colors.warning) }
-            if (live != null) LiveTelemetry(reading, live, panel)
+            Column(
+                Modifier.widthIn(max = 520.dp).fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap.sm),
+            ) {
+                Column(Modifier.heightIn(max = headerLimit).verticalScroll(rememberScrollState())) { content() }
+                SpeedDial(speed, stopped, Modifier.weight(1f))
+                if (showMetrics) TripMetrics(live, demo)
+                if (showChart) DashboardChart(reading, live, demo)
+                controls()
+            }
         }
-        if (!recording.active) {
-            ActionButton(
-                label = stringResource(if (demo) R.string.hide_demo else R.string.show_demo),
-                onClick = onToggleDemo,
-                modifier = panel,
-            )
+    }
+
+    if (details) {
+        Dialog(onDismissRequest = { details = false }) {
+            InstrumentCard(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                TripMetrics(live, demo)
+                DashboardChart(reading, live, demo)
+                if (!demo && live != null) MeasurementDetails(sample, live)
+                if (!recording.active) {
+                    ActionButton(stringResource(if (demo) R.string.hide_demo else R.string.show_demo), {
+                        details = false
+                        onToggleDemo()
+                    }, Modifier.fillMaxWidth())
+                }
+                ActionButton(stringResource(R.string.dashboard_close), { details = false }, Modifier.fillMaxWidth(), inverse = true)
+            }
         }
     }
 }
 
-/** Displays fresh GPS immediately, independently of the committed session counters. */
+/** Uses the latest preview window even while a lost fix leaves a gap at the right edge. */
 @Composable
-private fun LiveTelemetry(reading: GpsReading?, live: DashboardUiState, panel: Modifier) {
-    val sample = (reading as? GpsReading.Fix)?.sample
-    val points = when (reading) {
-        is GpsReading.Fix -> reading.history
-        is GpsReading.Lost -> reading.history
-        else -> emptyList()
+private fun DashboardChart(reading: GpsReading?, live: DashboardUiState?, demo: Boolean) {
+    Column(Modifier.fillMaxWidth()) {
+        MetricLabel(Symbol.CHART, stringResource(R.string.speed_window))
+        if (demo) TrendChart(DemoTrip.trend)
+        else if (live != null) {
+            val points = when (reading) {
+                is GpsReading.Fix -> reading.history
+                is GpsReading.Lost -> reading.history
+                else -> emptyList()
+            }
+            SpeedHistoryChart(points, live.nowMs)
+        }
     }
+}
+
+/** Keeps power, course, altitude and saved sample counts accessible at every screen size. */
+@Composable
+private fun MeasurementDetails(sample: GpsSample?, live: DashboardUiState) {
     val progress = live.progress
     val resources = live.resources
     val level = resources?.batteryPercent?.let { stringResource(R.string.battery_level, it) } ?: "—"
-    GpsReadingLabel(reading)
     BasicText(
         stringResource(R.string.dashboard_power, level, powerLabel(resources?.power)),
         style = RikkaTheme.typography.small.copy(color = RikkaTheme.colors.onMuted),
     )
-    SpeedReading(sample?.displaySpeedMps?.let { (it * 3.6).roundToInt() })
-    TripMetrics(
-        distanceLabel(progress?.distanceMeters),
-        progress?.let { formatDuration(live.nowMs - it.startedElapsedMs) } ?: "—:—:—",
-        panel,
+    BasicText(
+        stringResource(
+            R.string.dashboard_details,
+            sample?.altitudeMeters?.takeIf { it.isFinite() }?.let { stringResource(R.string.gps_value, it, "m") } ?: "—",
+            bearingLabel(sample),
+            sample?.horizontalAccuracyMeters?.takeIf { it.isFinite() && it >= 0f }
+                ?.let { stringResource(R.string.accuracy_meters, it) } ?: "—",
+            progress?.savedSamples?.toString() ?: "—",
+        ),
+        style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.onSurface),
     )
-    InstrumentCard(panel) {
-        MetricLabel(Symbol.CHART, stringResource(R.string.speed_window))
-        SpeedHistoryChart(points, live.nowMs)
-    }
-    InstrumentCard(panel) {
-        BasicText(
-            stringResource(
-                R.string.dashboard_details,
-                sample?.altitudeMeters?.takeIf { it.isFinite() }?.let { stringResource(R.string.gps_value, it, "m") } ?: "—",
-                bearingLabel(sample),
-                sample?.horizontalAccuracyMeters?.takeIf { it.isFinite() && it >= 0f }
-                    ?.let { stringResource(R.string.accuracy_meters, it) } ?: "—",
-                progress?.savedSamples?.toString() ?: "—",
-            ),
-            style = RikkaTheme.typography.p.copy(color = RikkaTheme.colors.onSurface),
-        )
-    }
 }
 
 private val compass = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -146,77 +214,35 @@ private fun bearingLabel(sample: GpsSample?): String {
     return stringResource(R.string.dashboard_bearing, degrees.roundToInt() % 360, compass[(degrees / 45).roundToInt() % 8])
 }
 
-/** Shows the device GPS setting even when demo readings are selected. */
+/** Lays out elapsed time and committed distance on a shared baseline. */
 @Composable
-private fun DashboardHeader(status: GpsStatus, modifier: Modifier, active: Boolean) {
-    val gap = RikkaTheme.spacing
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(gap.sm),
-    ) {
-        LaunchIntro(active)
-        Box(Modifier.padding(vertical = gap.xs)) {
-            GpsIndicator(status)
+private fun TripMetrics(live: DashboardUiState?, demo: Boolean) {
+    val progress = live?.progress
+    val distance = if (demo) DemoTrip.distance else distanceLabel(progress?.distanceMeters)
+    val time = if (demo) DemoTrip.duration else if (progress != null) {
+        formatDuration(live.nowMs - progress.startedElapsedMs)
+    } else "—:—:—"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm)) {
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            MetricLabel(Symbol.ROUTE, stringResource(R.string.distance))
+            MetricValue(distance)
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            MetricLabel(Symbol.CLOCK, stringResource(R.string.session_time))
+            MetricValue(time)
         }
     }
 }
 
-/** Keeps a missing speed distinct from a measured zero. */
+/** Fits long sessions in their own column without displacing the speedometer. */
 @Composable
-private fun SpeedReading(speed: Int?) {
-    val colors = RikkaTheme.colors
-    val gap = RikkaTheme.spacing
-    val missingSpeed = stringResource(R.string.gps_line, stringResource(R.string.speed), stringResource(R.string.chart_empty))
-    Box(Modifier.widthIn(max = 360.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        SpeedDial(speed)
-        Column(
-            Modifier.fillMaxWidth(0.52f).padding(top = gap.xxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BasicText(
-                speed?.toString() ?: "—",
-                modifier = if (speed == null) Modifier.semantics { contentDescription = missingSpeed } else Modifier,
-                style = RikkaTheme.typography.h1.copy(color = if (speed == null) colors.onMuted else colors.onBackground),
-                autoSize = TextAutoSize.StepBased(24.sp, 96.sp),
-                maxLines = 1,
-            )
-            BasicText(
-                stringResource(R.string.speed_unit),
-                style = RikkaTheme.typography.p.copy(color = colors.onMuted),
-            )
-        }
-    }
-}
-
-/** Stacks readings when two columns would crowd the numbers. */
-@Composable
-private fun TripMetrics(distance: String, duration: String, modifier: Modifier) {
-    val colors = RikkaTheme.colors
-    val gap = RikkaTheme.spacing
-    BoxWithConstraints(modifier) {
-        val stack = maxWidth < 308.dp * LocalDensity.current.fontScale
-        FlowRow(
-            maxItemsInEachRow = if (stack) 1 else 2,
-            horizontalArrangement = Arrangement.spacedBy(gap.md),
-            verticalArrangement = Arrangement.spacedBy(gap.md),
-        ) {
-            InstrumentCard(Modifier.weight(1f)) {
-                MetricLabel(Symbol.ROUTE, stringResource(R.string.distance))
-                BasicText(
-                    distance,
-                    style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
-                )
-            }
-            InstrumentCard(Modifier.weight(1f)) {
-                MetricLabel(Symbol.CLOCK, stringResource(R.string.session_time))
-                BasicText(
-                    duration,
-                    style = RikkaTheme.typography.h2.copy(color = colors.onSurface),
-                )
-            }
-        }
-    }
+private fun MetricValue(value: String) {
+    BasicText(
+        value,
+        style = RikkaTheme.typography.h2.copy(color = RikkaTheme.colors.onBackground),
+        autoSize = TextAutoSize.StepBased(12.sp, 26.sp),
+        maxLines = 1,
+    )
 }
 
 /** Combines an instrument symbol with a muted caption. */

@@ -3,6 +3,7 @@ package pl.st1rex.blackbox.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +22,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -168,23 +172,35 @@ fun BlackboxNavigation(
 @Composable
 private fun TabBar(current: String, onSelect: (Tab) -> Unit) {
     val colors = RikkaTheme.colors
-    Row(Modifier.fillMaxWidth().background(colors.surface).selectableGroup()) {
+    val gap = RikkaTheme.spacing
+    val shape = RikkaTheme.shapes.full
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = gap.md, vertical = gap.sm)
+            .background(colors.surface, shape).padding(gap.xs).selectableGroup(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         for (tab in Tab.entries) {
             val selected = current == tab.name
+            val title = stringResource(tab.title)
             val tint = if (selected) colors.primary else colors.onMuted
-            Column(
-                Modifier.weight(1f).heightIn(min = 68.dp)
+            Row(
+                Modifier.weight(if (selected) 2.4f else 1f).heightIn(min = 48.dp)
+                    .clip(shape).background(if (selected) colors.secondary else colors.surface)
                     .selectable(selected, role = Role.Tab) { onSelect(tab) }
-                    .padding(RikkaTheme.spacing.xs),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.xs, Alignment.CenterVertically),
+                    .semantics { if (!selected) contentDescription = title }
+                    .padding(gap.xs),
+                horizontalArrangement = Arrangement.spacedBy(gap.xs, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                InstrumentIcon(tab.icon, tint)
-                BasicText(
-                    stringResource(tab.title),
-                    style = RikkaTheme.typography.small.copy(color = tint),
-                    autoSize = TextAutoSize.StepBased(10.sp, 13.sp),
-                )
+                InstrumentIcon(tab.icon, tint, Modifier.size(23.dp))
+                if (selected) {
+                    BasicText(
+                        title,
+                        style = RikkaTheme.typography.small.copy(color = colors.onSurface),
+                        autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

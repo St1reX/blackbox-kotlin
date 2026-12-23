@@ -84,6 +84,10 @@ class TripStatisticsAccumulator(private val onStop: ((Long, Long) -> Unit)? = nu
     // Pending low-speed distance is held back until motion resumes or a stop is confirmed.
     val distanceMeters: Double? get() = distance.takeIf { movingNs + stoppedNs > 0 }
 
+    // Expose confirmation only for the latest ordered fix, even after a late write.
+    internal val stoppedAtFixNs: Long?
+        get() = previous?.elapsedRealtimeNs?.takeIf { motion == Motion.STOPPED }
+
     /** Consumes ordered fixes once and returns true only at the start of a new gap. */
     fun add(sample: GpsSample): Boolean {
         segmentSpeedMps = null

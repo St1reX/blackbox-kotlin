@@ -162,6 +162,7 @@ class RecordingService : Service() {
                 progress = progress.copy(
                     savedSamples = progress.savedSamples + inserted,
                     distanceMeters = statistics.distanceMeters,
+                    stoppedAtFixNs = statistics.stoppedAtFixNs,
                     lastWriteElapsedMs = SystemClock.elapsedRealtime(),
                 )
                 recorder.report(progress)

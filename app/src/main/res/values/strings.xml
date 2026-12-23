@@ -1,5 +1,14 @@
 <resources>
     <string name="app_name" translatable="false">BLACKBOX</string>
+    <string name="dashboard_start">START</string>
+    <string name="dashboard_stop">STOP</string>
+    <string name="dashboard_preview">Podgląd</string>
+    <string name="dashboard_recording">Nagrywanie</string>
+    <string name="dashboard_stopped">Postój</string>
+    <string name="dashboard_no_speed">Brak prędkości</string>
+    <string name="dashboard_more">Pomiary</string>
+    <string name="dashboard_close">Wróć do pulpitu</string>
+    <string name="dashboard_gps">GPS ±%1$.0f m</string>
     <string name="gps_checking">Sprawdzanie GPS…</string>
     <string name="gps_enabled">GPS włączony</string>
     <string name="gps_disabled">GPS wyłączony</string>
@@ -143,7 +152,6 @@
     <string name="demo_note">Przykładowe dane są widoczne na pulpicie i w historii. Nie są zapisywane jako przejazdy.</string>
     <string name="recording">Rejestrowanie</string>
     <string name="recording_note">Rejestrację uruchomisz na pulpicie. Po wygaszeniu ekranu telefon nadal zbiera dane GPS. Zatrzymaj zapis na pulpicie lub w powiadomieniu.</string>
-    <string name="start_recording">Rozpocznij rejestrację</string>
     <string name="stop_recording">Zatrzymaj rejestrację</string>
     <string name="recording_background">Rejestracja GPS w toku</string>
     <string name="recording_starting">Uruchamianie rejestratora…</string>

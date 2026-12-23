@@ -8,8 +8,11 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 20/27 etapów. W sprincie v0.6 zatwierdzono Satynę Motion
-  i wdrożono system projektowy na RikkaUI. Ekrany nadal mają układy z v0.5.
+- **Postęp** — 21/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
+  ikonografię, animację startową, adaptacyjny kokpit i pływający pasek zakładek.
+- **Weryfikacja 20–21** — kompilacja Kotlin, KSP, przetwarzanie zasobów i manifestu,
+  kontrola diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
+  Zachowanie i wygląd na telefonie pozostają do sprawdzenia.
 - **Weryfikacja 18–19** — przegląd stanów i przepływów w kodzie, kompilacja
   `:app:compileDebugKotlin --offline` z KSP i zasobami, obliczenia kontrastu,
   przegląd diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
@@ -44,7 +47,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 21, kokpit i wskaźniki telemetryczne.
+- **Następny krok** — etap 22, historia i podsumowanie przejazdu.
 
 ### Urządzenie do testów
 
@@ -579,8 +582,22 @@ powiadomienie, obrót, zimny start, wyłączone animacje i powrót podczas zapis
 Uzgodniono przekazanie istniejącego wyniku klasyfikacji postoju przez
 `SessionProgress` bez zmiany algorytmu, zapisu ani schematu bazy.
 
-- [ ] Zbudować zegary, skale i wskaźniki w Compose Canvas. Zachować czytelność przy zmianie liczby cyfr.
-- [ ] Wyróżnić START/STOP i stan zapisu. Pokazać brak sygnału również tekstem i odróżnić go od postoju.
+- [x] Zbudować zegary, skale i wskaźniki w Compose Canvas. Zachować czytelność przy zmianie liczby cyfr.
+- [x] Wyróżnić START/STOP i stan zapisu. Pokazać brak sygnału również tekstem i odróżnić go od postoju.
+
+Pulpit używa tarczy 270° z zakresem 0–240 km/h i niezależnym od skali odczytem
+liczbowym. Rozmiar cyfr zależy od miejsca na instrument. Podziałka i etykiety
+są buforowane. Na małych ekranach priorytet mają cyfry i sterowanie sesją.
+W szerokim układzie tarcza zajmuje lewą stronę, informacje i akcja prawą.
+„Pomiary” otwierają metryki, wykres ostatniej minuty, zasilanie i szczegóły GPS
+oraz dostęp do demo poza sesją. Aktywna zakładka ma podpis, pozostałe opis dostępności.
+
+„Postój” wymaga zgodności czasu monotonicznego ostatniego zatwierdzonego
+pomiaru zaklasyfikowanego jako postój z bieżącą pozycją. Przy opóźnieniu
+zapisu etykieta może pojawić się później. Odczyt prędkości nie czeka na Room.
+Na A56 sprawdzić przejścia 9/10 i 99/100, rzeczywiste zero, oczekiwanie,
+postój i ruszanie, luki GPS, ostrzeżenia, STOP z potwierdzeniem i bez niego,
+demo, obrót, duży tekst, odczyt przez TalkBack i zachowanie na krótkich ekranach.
 
 ### 22. Historia i podsumowanie przejazdu
 

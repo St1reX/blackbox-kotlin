@@ -3,6 +3,8 @@ package pl.st1rex.blackbox.ui.pages.dashboard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +24,24 @@ import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.RecordingIndicator
 import pl.st1rex.blackbox.ui.components.StatusLight
+import pl.st1rex.blackbox.ui.components.Symbol
 import zed.rainxch.rikkaui.foundation.RikkaTheme
+
+/** Separates session state from independent provider and resource warnings. */
+@Composable
+internal fun SessionStatus(state: RecordingState, recovery: RecoveryState) {
+    val colors = RikkaTheme.colors
+    when {
+        state == RecordingState.Recording ->
+            StatusLight(stringResource(R.string.dashboard_recording), colors.primary, Symbol.RECORD)
+        state.active -> RecordingIndicator(state)
+        recovery == RecoveryState.CHECKING -> StatusLight(stringResource(R.string.recovery_checking), colors.onMuted)
+        recovery == RecoveryState.FAILED -> StatusLight(stringResource(R.string.recovery_failed), colors.destructive)
+        state is RecordingState.Error -> RecordingIndicator(state)
+        recovery == RecoveryState.RECOVERED -> StatusLight(stringResource(R.string.recovery_done), colors.warning)
+        else -> StatusLight(stringResource(R.string.dashboard_preview), colors.onMuted, Symbol.RECORD)
+    }
+}
 
 /** Keeps Stop available during signal loss and prevents repeated commands during transitions. */
 @Composable
@@ -36,23 +55,13 @@ fun RecordingControls(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(RikkaTheme.spacing.sm)) {
-        val colors = RikkaTheme.colors
-        when (recovery) {
-            RecoveryState.CHECKING -> StatusLight(stringResource(R.string.recovery_checking), colors.onMuted)
-            RecoveryState.FAILED -> StatusLight(stringResource(R.string.recovery_failed), colors.destructive)
-            RecoveryState.RECOVERED -> {
-                if (state is RecordingState.Error) RecordingIndicator(state)
-                StatusLight(stringResource(R.string.recovery_done), colors.warning)
-            }
-            RecoveryState.READY -> RecordingIndicator(state)
-        }
         val action = when {
-            state == RecordingState.Recording -> R.string.stop_recording
+            state == RecordingState.Recording -> R.string.dashboard_stop
             recovery == RecoveryState.CHECKING -> null
             recovery == RecoveryState.FAILED -> R.string.recovery_retry
             state.active || status == GpsStatus.CHECKING -> null
             status == GpsStatus.DISABLED || reading == GpsReading.PermissionRequired -> R.string.device_setup
-            else -> R.string.start_recording
+            else -> R.string.dashboard_start
         }
         var confirming by remember(state, confirmStop) { mutableStateOf(false) }
         if (action != null) {
@@ -62,12 +71,14 @@ fun RecordingControls(
         }
         if (confirming) {
             Dialog(onDismissRequest = { confirming = false }) {
-                InfoCard(stringResource(R.string.stop_question), stringResource(R.string.stop_note)) {
-                    ActionButton(stringResource(R.string.stop_cancel), { confirming = false }, Modifier.fillMaxWidth())
-                    ActionButton(stringResource(R.string.stop_confirm), {
-                        confirming = false
-                        onAction()
-                    }, Modifier.fillMaxWidth())
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    InfoCard(stringResource(R.string.stop_question), stringResource(R.string.stop_note)) {
+                        ActionButton(stringResource(R.string.stop_cancel), { confirming = false }, Modifier.fillMaxWidth())
+                        ActionButton(stringResource(R.string.stop_confirm), {
+                            confirming = false
+                            onAction()
+                        }, Modifier.fillMaxWidth())
+                    }
                 }
             }
         }

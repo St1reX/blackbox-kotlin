@@ -26,6 +26,7 @@ data class SessionProgress(
     val savedSamples: Long = 0,
     val distanceMeters: Double? = null,
     val lastWriteElapsedMs: Long? = null,
+    val stoppedAtFixNs: Long? = null,
 )
 
 data class RecorderFailure(val error: RecordingError, val timeUtcMs: Long)
