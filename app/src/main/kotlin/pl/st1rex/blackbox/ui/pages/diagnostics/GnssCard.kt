@@ -57,6 +57,7 @@ internal fun GnssCard(status: GpsStatus, reading: GpsReading?, report: GnssRepor
             fraction = satellites?.takeIf { it.visible > 0 }?.let { it.used.toFloat() / it.visible },
             caption = stringResource(R.string.diag_satellites),
             total = satellites?.visible?.toString() ?: "—",
+            animateArc = true,
         )
         val note = when {
             status == GpsStatus.DISABLED -> stringResource(R.string.gps_disabled)

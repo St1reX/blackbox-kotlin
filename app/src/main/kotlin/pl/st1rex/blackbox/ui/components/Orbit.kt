@@ -35,12 +35,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-/** Reveals the arc once, then draws each new report at its exact fraction. */
+/** Keeps text and accessibility on the latest report while optionally easing the painted arc. */
 @Composable
-internal fun OrbitRing(value: String, fraction: Float?, caption: String, total: String? = null) {
+internal fun OrbitRing(
+    value: String,
+    fraction: Float?,
+    caption: String,
+    total: String? = null,
+    animateArc: Boolean = false,
+) {
     val reveal = remember { Animatable(0f) }
     val colors = RikkaTheme.colors
     val target = fraction?.coerceIn(0f, 1f)
+    val sweep = if (animateArc && target != null) {
+        val arc = remember { Animatable(0f) }
+        LaunchedEffect(target) { arc.animateTo(target, tween(SatinMotion.REVEAL)) }
+        arc
+    } else null
     LaunchedEffect(Unit) { reveal.animateTo(1f, tween(SatinMotion.REVEAL)) }
     Box(
         Modifier.sizeIn(minWidth = 164.dp, minHeight = 164.dp)
@@ -50,8 +61,9 @@ internal fun OrbitRing(value: String, fraction: Float?, caption: String, total: 
         Canvas(Modifier.size(164.dp).padding(9.dp)) {
             val stroke = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
             drawArc(colors.secondary, 121f, 298.8f, false, style = stroke)
-            if (target != null && target > 0f) {
-                drawArc(colors.primary.copy(alpha = reveal.value), 121f, 298.8f * target, false, style = stroke)
+            val visible = sweep?.value ?: target ?: 0f
+            if (visible > 0f) {
+                drawArc(colors.primary.copy(alpha = reveal.value), 121f, 298.8f * visible, false, style = stroke)
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

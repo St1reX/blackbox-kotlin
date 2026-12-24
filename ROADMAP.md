@@ -10,14 +10,14 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz poprawki 25A–25C. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A–25D. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
-- **Weryfikacja 25C** — kompilacja Kotlin offline z KSP i zasobami, diff i importy.
-  Układ pulpitu i czytelność skali wymagają oceny na telefonie.
+- **Weryfikacja 25C–25D** — kompilacja Kotlin offline z KSP i zasobami, diff i importy.
+  Układ pulpitu, skalę i płynność łuku GNSS trzeba ocenić na telefonie.
 - **Weryfikacja 25B** — kompilacja Kotlin offline z KSP i zasobami, przegląd
   diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
   Płynność przy 120 Hz i odczucia haptyczne wymagają sprawdzenia na telefonie.
@@ -73,7 +73,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — wygładzenie zmian łuku GNSS. Do decyzji pozostaje głębia ikon Orbity.
+- **Następny krok** — ustalić sposób nadania głębi ikonom Orbity.
   Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
@@ -768,7 +768,7 @@ bieżące metryki. Anulowanie pozostawia zapis aktywny. Trwałe usunięcie wyró
 kolor błędu. Polecenia nie czekają na animację zamykania. Atlas i eksport zachowują
 pełny ekran. Wspólna oś, gesty i luki GPS zachowują dotychczasowe zasady.
 
-Tarcza i łuk GNSS pokazują od razu aktualny pomiar. Usunięto ciągłe pulsowanie.
+Tarcza i liczby GNSS pokazują od razu aktualny pomiar. Od 25D łuk GNSS zmienia się płynnie. Usunięto ciągłe pulsowanie.
 `SessionHaptics` obserwuje stan w RESUMED, rozpoczynając od bieżącego stanu.
 START daje lekki impuls po przejściu Starting → Recording. STOP daje potwierdzenie
 po Stopping → Idle, jeśli obserwowano nagrywanie. Używamy systemowej haptyki
@@ -842,6 +842,17 @@ wyłączoną haptykę i płynność przy 120 Hz. Etap 26 pozostaje odłożony.
 Kompilacja Kotlin offline, KSP, zasoby, diff i importy sprawdzone. Bez uruchamiania
 aplikacji, testów i migracji. Na A56 ocenić odstępy, duży tekst, zmianę zakresu,
 postój i brak próbek.
+
+### 25D. Ruch łuku w diagnostyce
+
+- [x] Animować wyłącznie graficzny łuk GNSS w przeglądzie i szczegółach GPS.
+  Kolejny raport zmienia cel od bieżącego położenia. Czas wynosi 280 ms przy
+  skali systemowej 1×. Liczby i opis dostępności od razu podają nowy wynik.
+  Brak raportu usuwa wypełnienie. Konfiguracja i eksport bez zmian.
+
+Sprawdzono kompilację Kotlin offline z KSP i zasobami, diff, importy i użycia
+pierścienia. Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić
+pierwszy raport, szybkie zmiany, zero użytych satelitów, utratę raportu i skalę 0×.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 
