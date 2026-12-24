@@ -68,6 +68,11 @@ fun DashboardScreen(
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         val showChart = maxHeight >= 580.dp * scale && warning == null && recording !is RecordingState.Error
         val showMetrics = maxHeight >= (if (landscape) 300.dp else 410.dp) * scale
+        val menuGap = when {
+            showChart -> 24.dp
+            showMetrics -> 12.dp
+            else -> 0.dp
+        }
         val headerLimit = maxHeight * 0.37f
         val breathingRoom = if (maxHeight >= 580.dp) gap.md else gap.xs
         val content: @Composable () -> Unit = {
@@ -104,7 +109,7 @@ fun DashboardScreen(
             }
         } else {
             Column(
-                Modifier.widthIn(max = 520.dp).fillMaxSize().padding(bottom = if (showChart) gap.sm else 0.dp),
+                Modifier.widthIn(max = 520.dp).fillMaxSize().padding(bottom = menuGap),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap.sm),
             ) {

@@ -10,12 +10,14 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz poprawki 25A–25D. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A–25E. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
+- **Weryfikacja 25E** — kompilacja Kotlin offline z KSP i zasobami, diff,
+  importy i odwołania. Bez uruchamiania aplikacji, testów i migracji.
 - **Weryfikacja 25C–25D** — kompilacja Kotlin offline z KSP i zasobami, diff i importy.
   Układ pulpitu, skalę i płynność łuku GNSS trzeba ocenić na telefonie.
 - **Weryfikacja 25B** — kompilacja Kotlin offline z KSP i zasobami, przegląd
@@ -73,7 +75,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — ustalić sposób nadania głębi ikonom Orbity.
+- **Następny krok** — ocenić Satynowe klawisze i odstępy na A56 według 25E.
   Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
@@ -632,7 +634,7 @@ Od etapu 25 otoczka ametystowej kropki reaguje raz przy rozpoczęciu nagrywania.
 zachowuje stałą wysokość. Tytuł, zakres i informację o braku pomiarów przekazuje
 czytnikowi ekranu. Pusty wykres nie rysuje osi, linia na poziomie zera
 oznacza rzeczywiste odczyty. Rząd statusów jest odsunięty od nagłówka.
-Od 25B START/STOP ma średnicę 56 dp. Aktywną
+Od 25E START/STOP ma pole dotyku 56 dp i tarczę 52 dp. Aktywną
 zakładkę wyróżniają kolor, podpis i dodane w etapie 25 gradientowe tło. Tło okna sięga pod pasek gestów.
 Potwierdzenie STOP pokazuje aktywny zapis, bieżący czas i dystans, główną akcję
 „Potwierdź STOP” i osobne „Nagrywaj dalej”. Zamknięcie okna nie kończy sesji.
@@ -853,6 +855,20 @@ postój i brak próbek.
 Sprawdzono kompilację Kotlin offline z KSP i zasobami, diff, importy i użycia
 pierścienia. Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić
 pierwszy raport, szybkie zmiany, zero użytych satelitów, utratę raportu i skalę 0×.
+
+### 25E. Satynowe klawisze i odstępy pulpitu
+
+- [x] Zachować wysokość Orbity 108 dp. Kafelki mają boczną krawędź, rozświetlony
+  rant i wypukłą ikonę. Dotknięty klawisz unosi się o 4 dp podczas przeciągania.
+  Podpis pojawia się po rozszerzeniu kafelka. Haptyka nadal potwierdza wybór.
+- [x] Rozsunąć START/STOP i aktywny klawisz. W spoczynku od dolnej krawędzi
+  przycisku do powierzchni klawisza pozostaje około 13 dp.
+- [x] W pionie podnieść tarczę i dane. Odstęp przed menu wynosi 24 dp z wykresem,
+  12 dp z samymi metrykami, bez dodatkowego odstępu na najmniejszych ekranach.
+
+Na A56 ocenić głębię przy powolnym przeciąganiu i zmianie kierunku, czytelność
+podpisów, odstęp przy przytrzymaniu klawisza, anulowanie gestu i płynność 120 Hz.
+Sprawdzić pulpit przy dużym tekście i ostrzeżeniach. Etap 26 pozostaje odłożony.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 

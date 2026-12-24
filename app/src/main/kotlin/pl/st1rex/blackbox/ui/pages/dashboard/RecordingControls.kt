@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -21,7 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,7 +48,6 @@ import pl.st1rex.blackbox.ui.components.SatinModal
 import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
-import pl.st1rex.blackbox.ui.components.actionGradient
 import pl.st1rex.blackbox.ui.components.satinClick
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -110,8 +111,19 @@ internal fun RecordingControls(
         Box(
             Modifier.size(56.dp).satinClick(enabled) {
                 if (state == RecordingState.Recording && confirmStop) confirming = true else onAction()
-            }.background(if (enabled) colors.inverseSurface else colors.surface, CircleShape)
-                .drawBehind { drawCircle(actionGradient, alpha = accent) }.padding(horizontal = 5.dp),
+            }.drawWithCache {
+                val radius = size.minDimension / 2 - 2.dp.toPx()
+                val face = Offset(size.width / 2, size.height / 2 - 2.dp.toPx())
+                val glow = Brush.radialGradient(
+                    listOf(Color(0xFFEFE9FF), Color(0xFFC4AFFF), Color(0xFFA28AFA), Color(0xFF8485EE)),
+                    center = Offset(size.width * .35f, 0f), radius = size.width,
+                )
+                onDrawBehind {
+                    drawCircle(if (enabled) Color(0xFF615391) else colors.muted, radius, face + Offset(0f, 3.dp.toPx()))
+                    drawCircle(if (enabled) colors.inverseSurface else colors.surface, radius, face)
+                    if (enabled) drawCircle(glow, radius, face, alpha = accent)
+                }
+            }.padding(start = 6.dp, end = 6.dp, bottom = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(

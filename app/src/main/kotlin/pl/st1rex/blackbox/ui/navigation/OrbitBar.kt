@@ -1,17 +1,21 @@
 package pl.st1rex.blackbox.ui.navigation
 
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -28,9 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -46,10 +54,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.SatinMotion
-import pl.st1rex.blackbox.ui.components.satinSelect
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-private val tabGradient = Brush.horizontalGradient(listOf(Color(0xFF39324F), Color(0xFF302B49)))
+private val keySurface = Brush.linearGradient(listOf(Color(0xFF665A8A), Color(0xFF352F4C), Color(0xFF211D32)))
+private val keyAccent = Brush.linearGradient(listOf(Color(0xFFAB91E7), Color(0xFF675198), Color(0xFF423162)))
+private val keyRim = Brush.verticalGradient(listOf(Color(0xB0F0E9FF), Color(0x22CDBBFF), Color(0x508C77CC)))
+private val keyEdge = Brush.horizontalGradient(listOf(Color(0xFF534670), Color(0xFF241E36), Color(0xFF514171)))
 
 /** Wraps a displacement in tab units while preserving direction for opposite destinations. */
 internal fun orbitDistance(distance: Float): Float {
@@ -67,6 +77,7 @@ internal fun orbitDistance(distance: Float): Float {
 internal fun OrbitBar(selected: Tab, onSelect: (Tab) -> Unit, recorder: @Composable () -> Unit) {
     val select by rememberUpdatedState(onSelect)
     var position by remember { mutableFloatStateOf(selected.ordinal.toFloat()) }
+    var held by remember(selected) { mutableStateOf<Tab?>(null) }
     var release by remember { mutableIntStateOf(0) }
     var dragging by remember(selected) { mutableStateOf(false) }
     LaunchedEffect(selected, release, dragging) {
@@ -115,30 +126,56 @@ internal fun OrbitBar(selected: Tab, onSelect: (Tab) -> Unit, recorder: @Composa
             val pixels = with(LocalDensity.current) { radius.toPx() }
             val width = minOf(148.dp, maxWidth * .48f)
             for (tab in Tab.entries) {
-                OrbitStation(tab, pixels, Modifier.size(width, 40.dp)) { position }
+                OrbitStation(tab, pixels, held == tab, Modifier.size(width, 56.dp)) { position }
             }
             Box(Modifier.matchParentSize().selectableGroup(), contentAlignment = Alignment.Center) {
                 for (step in -1..1) {
                     val tab = Tab.entries[(selected.ordinal + step).mod(Tab.entries.size)]
                     val title = stringResource(tab.title)
                     Box(
-                        Modifier.offset(x = radius * step, y = if (step == 0) 30.dp else (-6).dp)
+                        Modifier.offset(x = radius * step, y = if (step == 0) 30.dp else (-8).dp)
                             .size(if (step == 0) width else 64.dp, 48.dp)
-                            .satinSelect(step == 0, Role.Tab) { select(tab) }
+                            // Track the original key even after the parent claims the drag.
+                            .pointerInput(tab) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    held = tab
+                                    try {
+                                        do {
+                                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        } while (event.changes.any { it.id == down.id && it.pressed })
+                                    } finally {
+                                        if (held == tab) held = null
+                                    }
+                                }
+                            }
+                            .selectable(
+                                selected = step == 0,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                            ) { select(tab) }
                             .semantics { contentDescription = title },
                     )
                 }
             }
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 4.dp)) { recorder() }
+            Box(Modifier.align(Alignment.TopCenter)) { recorder() }
         }
     }
 }
 
-/** Projects fixed-size layers onto a shallow ellipse without measuring labels on each frame. */
+/** Moves the entire key on an ellipse, keeping the label measured once throughout the turn. */
 @Composable
-private fun OrbitStation(tab: Tab, radius: Float, modifier: Modifier, position: () -> Float) {
-    val colors = RikkaTheme.colors
-    val front = { cos((tab.ordinal - position()) * PI / 2).toFloat().coerceIn(0f, 1f) }
+private fun OrbitStation(tab: Tab, radius: Float, held: Boolean, modifier: Modifier, position: () -> Float) {
+    val lift by animateFloatAsState(
+        if (held) 1f else 0f, tween(if (held) SatinMotion.PRESS else SatinMotion.RESPONSE), label = "Key lift",
+    )
+    // Keep the glyph centered until there is room for the label.
+    val opening = {
+        val depth = cos((tab.ordinal - position()) * PI / 2).toFloat()
+        val t = ((depth - .55f) / .45f).coerceIn(0f, 1f)
+        t * t * (3f - 2f * t)
+    }
     Box(
         modifier.clearAndSetSemantics { }.graphicsLayer {
             val distance = orbitDistance(tab.ordinal - position())
@@ -146,31 +183,49 @@ private fun OrbitStation(tab: Tab, radius: Float, modifier: Modifier, position: 
             val side = sin(angle).toFloat()
             val depth = cos(angle).toFloat()
             translationX = side * radius
-            translationY = (-6 + 36 * depth).dp.toPx()
-            rotationY = -18f * side
-            scaleX = .84f + .16f * depth
+            translationY = (-8 + 40 * depth - 4 * lift).dp.toPx()
+            cameraDistance = 330.dp.toPx()
+            rotationY = -32f * side
+            rotationZ = 3f * side
+            rotationX = 12f - 7f * depth - 6f * lift
+            scaleX = .855f + .145f * depth + .045f * lift
             scaleY = scaleX
-            alpha = ((1.5f - abs(distance)) * 2f).coerceIn(0f, 1f) * (.78f + .22f * depth)
+            alpha = ((1.46f - abs(distance)) / .46f).coerceIn(0f, 1f) * (.85f + .15f * depth)
         },
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            Modifier.graphicsLayer {
-                // Center the glyph as the text recedes, keeping a single image throughout the turn.
-                translationX = (size.width / 2f - 24.dp.toPx()) * (1f - front())
-            }.drawBehind {
-                val depth = front()
-                if (depth > 0f) {
-                    drawRoundRect(tabGradient, cornerRadius = CornerRadius(size.height / 2f), alpha = depth * depth)
-                }
-            }.padding(horizontal = 12.dp).height(40.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            Modifier.height(56.dp).drawBehind {
+                val focus = opening()
+                val side = sin((tab.ordinal - position()) * PI / 2).toFloat()
+                val width = 56.dp.toPx() + (size.width - 56.dp.toPx()) * focus
+                val height = (52 - 16 * focus).dp.toPx()
+                val bounds = Size(width, height)
+                val origin = Offset((size.width - width) / 2, (size.height - height) / 2)
+                val corner = CornerRadius(15.dp.toPx())
+                val edge = Offset(3.dp.toPx() * side, 3.dp.toPx())
+                drawRoundRect(Color(0x66000000), origin + Offset(0f, (5 + 2 * lift).dp.toPx()), bounds, corner)
+                drawRoundRect(keyEdge, origin + edge, bounds, corner)
+                drawRoundRect(keySurface, origin, bounds, corner)
+                if (focus > 0f) drawRoundRect(keyAccent, origin, bounds, corner, alpha = focus)
+                drawRoundRect(keyRim, origin, bounds, corner, style = Stroke(1.dp.toPx()))
+            },
+            contentAlignment = Alignment.CenterStart,
         ) {
-            InstrumentIcon(tab.icon, colors.primary, Modifier.size(24.dp))
+            Box(Modifier.matchParentSize().graphicsLayer {
+                translationX = 12.dp.toPx() + (size.width / 2f - 24.dp.toPx()) * (1f - opening())
+            }, contentAlignment = Alignment.CenterStart) {
+                InstrumentIcon(tab.icon, Color(0xFF43316D), Modifier.offset(y = 2.dp).size(24.dp))
+                InstrumentIcon(tab.icon, Color(0xFFF0EAFF), Modifier.size(24.dp))
+            }
             BasicText(
                 stringResource(tab.title),
-                Modifier.padding(start = 6.dp).graphicsLayer { alpha = (front() * 2f - 1f).coerceAtLeast(0f) },
-                style = RikkaTheme.typography.small.copy(color = colors.primary),
+                Modifier.padding(start = 42.dp, end = 12.dp).graphicsLayer {
+                    val progress = opening()
+                    translationX = (size.width + 6.dp.toPx()) * .5f * (1f - progress)
+                    alpha = (progress * 5f - 4f).coerceAtLeast(0f)
+                },
+                style = RikkaTheme.typography.small.copy(color = RikkaTheme.colors.onBackground),
                 autoSize = TextAutoSize.StepBased(10.sp, 14.sp), maxLines = 1,
             )
         }
