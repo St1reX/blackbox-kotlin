@@ -1,9 +1,12 @@
 package pl.st1rex.blackbox.ui.pages.tripdetails
 
+import android.animation.ValueAnimator
 import android.net.ConnectivityManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -40,7 +43,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -80,8 +82,11 @@ import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.maps.MapSource
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripAction
+import pl.st1rex.blackbox.ui.components.panelEntrance
+import pl.st1rex.blackbox.ui.components.satinClick
 import pl.st1rex.blackbox.ui.theme.blackboxColors
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
@@ -151,7 +156,7 @@ internal fun TripMap(details: TripDetails, onPlace: (String) -> Unit) {
                 val open = stringResource(R.string.map_full)
                 Box(
                     Modifier.matchParentSize().semantics { contentDescription = open }
-                        .clickable(role = Role.Button) { full = true },
+                        .satinClick { full = true },
                 ) {
                     InstrumentIcon(
                         Symbol.EXPAND, colors.onBackground,
@@ -165,13 +170,16 @@ internal fun TripMap(details: TripDetails, onPlace: (String) -> Unit) {
                     Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)
                         .clip(CircleShape).background(if (speed) colors.primary else colors.background.copy(alpha = 0.88f))
                         .semantics { contentDescription = mode }
-                        .clickable(role = Role.Button) { speed = !speed },
+                        .satinClick { speed = !speed },
                     contentAlignment = Alignment.Center,
                 ) {
                     InstrumentIcon(Symbol.DIAL, if (speed) colors.onPrimary else colors.onBackground)
                 }
             }
-            AnimatedVisibility(speed, Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 60.dp)) {
+            AnimatedVisibility(
+                speed, Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 60.dp),
+                enter = fadeIn(tween(SatinMotion.RESPONSE)), exit = fadeOut(tween(SatinMotion.FADE_OUT)),
+            ) {
                 SpeedLegend()
             }
             val credit = buildAnnotatedString {
@@ -194,7 +202,7 @@ internal fun TripMap(details: TripDetails, onPlace: (String) -> Unit) {
         Dialog(onDismissRequest = { full = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             BoxWithConstraints(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()) {
                 val controls: @Composable (Modifier) -> Unit = { modifier ->
-                    Column(modifier.verticalScroll(rememberScrollState())) {
+                    Column(modifier.panelEntrance().verticalScroll(rememberScrollState())) {
                         TripCharts(details, timeline, atlas = true)
                         TripAction(stringResource(R.string.map_close), Modifier.padding(horizontal = 12.dp)) { full = false }
                     }
@@ -332,7 +340,9 @@ private fun MapSurface(
                         .padding(horizontal = 12.dp),
                 ) {
                     showFit = false
-                    map.easeCamera(routeCamera(bounds, view), 260)
+                    val camera = routeCamera(bounds, view)
+                    if (ValueAnimator.areAnimatorsEnabled()) map.easeCamera(camera, SatinMotion.PAGE)
+                    else map.moveCamera(camera)
                 }
             }
         }

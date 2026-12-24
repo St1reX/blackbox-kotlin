@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.domain.analysis.RoutePoint
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.formatDuration
 
 /** Fractions of the monotonic interval between the first and last accepted fixes. */
@@ -89,7 +90,7 @@ internal class TripTimeline(private val points: List<RoutePoint>) {
         val position = initial.position(anchor)
         val target = (initial.width / factor).coerceIn(minimum, 1.0)
         animation = scope.launch {
-            animate(0f, 1f, animationSpec = tween(210)) { progress, _ ->
+            animate(0f, 1f, animationSpec = tween(SatinMotion.PAGE)) { progress, _ ->
                 transform(anchor, position, initial.width + (target - initial.width) * progress)
             }
         }

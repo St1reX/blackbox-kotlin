@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,19 +33,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.ui.components.TelemetryPlot
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.Symbol
+import pl.st1rex.blackbox.ui.components.TelemetryPlot
+import pl.st1rex.blackbox.ui.components.satinClick
+import pl.st1rex.blackbox.ui.components.satinSelect
 import pl.st1rex.blackbox.ui.theme.instrumentSpectrum
 import pl.st1rex.blackbox.ui.theme.surfaceGradient
 import zed.rainxch.rikkaui.foundation.RikkaTheme
@@ -64,7 +65,7 @@ internal fun TripCharts(details: TripDetails, timeline: TripTimeline, atlas: Boo
                     Metric(details.speed, timeline, Modifier.weight(1f), !altitude) { altitude = false }
                     Metric(details.altitude, timeline, Modifier.weight(1f), altitude) { altitude = true }
                 }
-                Crossfade(altitude, animationSpec = tween(160), label = "Atlas metric") { higher ->
+                Crossfade(altitude, animationSpec = tween(SatinMotion.RESPONSE), label = "Atlas metric") { higher ->
                     Plot(if (higher) details.altitude else details.speed, details.gaps, timeline, atlas = true)
                 }
             } else {
@@ -119,9 +120,7 @@ private fun TimeControls(details: TripDetails, timeline: TripTimeline) {
                 style = caption.copy(color = colors.success))
         } else if (gap != null) {
             Box(
-                Modifier.heightIn(min = 48.dp).clickable(
-                    role = Role.Button, onClickLabel = stringResource(R.string.chart_next_gap),
-                ) {
+                Modifier.heightIn(min = 48.dp).satinClick(label = stringResource(R.string.chart_next_gap)) {
                     timeline.interrupt()
                     val target = if (sample == null) gaps.getOrNull(gapIndex + 1) ?: gaps.first() else gap
                     timeline.seek(target.start + target.width / 2)
@@ -154,7 +153,7 @@ private fun ZoomButton(text: String, description: Int, enabled: Boolean, click: 
     val scale = description == R.string.chart_reset
     Box(
         Modifier.size(42.dp, 44.dp).semantics { contentDescription = label }
-            .clickable(enabled = enabled, role = Role.Button, onClick = click),
+            .satinClick(enabled = enabled, onClick = click),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = RikkaTheme.typography.small.copy(
@@ -206,10 +205,10 @@ private fun Metric(
             Box(Modifier.align(Alignment.CenterVertically)) { reading() }
         }
     } else {
-        val tint by animateColorAsState(if (active) colors.secondary else colors.surface, tween(150), label = "Metric")
+        val tint by animateColorAsState(if (active) colors.secondary else colors.surface, tween(SatinMotion.RESPONSE), label = "Metric")
         Column(
-            modifier.background(tint, RikkaTheme.shapes.lg).semantics { selected = active }
-                .clickable(role = Role.Tab, onClick = select).padding(10.dp),
+            modifier.background(tint, RikkaTheme.shapes.lg)
+                .satinSelect(active, Role.Tab, onClick = select).padding(10.dp),
         ) {
             label()
             reading()

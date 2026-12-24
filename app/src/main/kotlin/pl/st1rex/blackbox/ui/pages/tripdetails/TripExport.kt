@@ -8,6 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +56,7 @@ import pl.st1rex.blackbox.ui.components.OrbitSheet
 import pl.st1rex.blackbox.ui.components.PanelTitle
 import pl.st1rex.blackbox.ui.components.SatinAction
 import pl.st1rex.blackbox.ui.components.SatinChoice
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.SatinRow
 import pl.st1rex.blackbox.ui.components.ScreenContent
 import pl.st1rex.blackbox.ui.components.Symbol
@@ -87,7 +91,7 @@ internal fun rememberTripExport(
     if (open && details != null && details.analysis.sampleCount > 0) {
         val format = if (details.analysis.points.isEmpty()) ExportFormat.CSV else selected
         val writing = state is ExportState.Writing
-        val close = { open = false }
+        val close = { if (model.exportState.value !is ExportState.Writing) open = false }
         val stamp = fileTime.format(Instant.ofEpochMilli(details.trip.startedAtUtcMs))
         val name = "BLACKBOX_${stamp}_${id.toString().take(8)}.${format.extension}"
 
@@ -117,14 +121,18 @@ internal fun rememberTripExport(
             properties = DialogProperties(dismissOnBackPress = !writing, dismissOnClickOutside = false, usePlatformDefaultWidth = false),
         ) {
             Box(Modifier.fillMaxSize().background(RikkaTheme.colors.background).safeDrawingPadding()) {
-                AnimatedContent(state, contentKey = { it?.javaClass }, label = "Export phase") { phase ->
+                AnimatedContent(
+                    state, contentKey = { it?.javaClass },
+                    transitionSpec = { fadeIn(tween(SatinMotion.RESPONSE)) togetherWith fadeOut(tween(SatinMotion.FADE_OUT)) },
+                    label = "Export phase",
+                ) { phase ->
                     ScreenContent(stringResource(R.string.export_title), if (phase is ExportState.Writing) null else close, orbit = true) {
                         when (phase) {
                             null -> {
                                 ExportSummary(details, place)
                                 OrbitSheet {
                                     PanelTitle(stringResource(R.string.export_format))
-                                    Crossfade(format, animationSpec = tween(160), label = "Format description") { choice ->
+                                    Crossfade(format, animationSpec = tween(SatinMotion.RESPONSE), label = "Format description") { choice ->
                                         val note = if (choice == ExportFormat.GPX) R.string.export_route_note else R.string.export_csv_note
                                         Caption(stringResource(note), Modifier.padding(top = 6.dp, bottom = 12.dp))
                                     }

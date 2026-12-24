@@ -1,11 +1,6 @@
 package pl.st1rex.blackbox.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,6 +21,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,12 +32,12 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 /** Slides between detail levels without restarting on telemetry updates. */
 @Composable
 internal fun <T> DetailTransition(page: T, home: T, content: @Composable (T) -> Unit) {
+    val offset = with(LocalDensity.current) { 16.dp.roundToPx() }
     AnimatedContent(
         page,
         transitionSpec = {
             val direction = if (targetState == home) -1 else 1
-            (fadeIn(tween(160)) + slideInHorizontally(tween(210)) { direction * it / 12 }) togetherWith
-                (fadeOut(tween(110)) + slideOutHorizontally(tween(160)) { -direction * it / 18 })
+            SatinMotion.enter(direction * offset) togetherWith SatinMotion.exit(direction * offset)
         },
         label = "Detail level",
     ) { content(it) }

@@ -1,8 +1,8 @@
 package pl.st1rex.blackbox.ui.pages.history
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -33,16 +32,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import pl.st1rex.blackbox.R
-import pl.st1rex.blackbox.ui.components.InstrumentCard
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
+import pl.st1rex.blackbox.ui.components.ModalCancel
+import pl.st1rex.blackbox.ui.components.PanelTitle
+import pl.st1rex.blackbox.ui.components.SatinModal
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.Symbol
-import pl.st1rex.blackbox.ui.components.TripAction
+import pl.st1rex.blackbox.ui.components.satinClick
+import pl.st1rex.blackbox.ui.components.satinSelect
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 private val polish = Locale.forLanguageTag("pl-PL")
@@ -67,7 +69,7 @@ internal fun HistoryCalendar(dates: List<LocalDate>, selected: LocalDate, onSele
     val strip = rememberLazyListState(index)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap.sm)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { picker = true },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).satinClick { picker = true },
             horizontalArrangement = Arrangement.spacedBy(gap.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -106,24 +108,30 @@ internal fun HistoryCalendar(dates: List<LocalDate>, selected: LocalDate, onSele
             strip.scrollToItem(index)
         }
     }
-    if (picker) {
+    SatinModal(Unit.takeIf { picker }, { picker = false }, sheet = true, scrollable = false) {
         val choices = months.keys.toList()
-        Dialog(onDismissRequest = { picker = false }) {
-            InstrumentCard(Modifier.fillMaxWidth()) {
-                BasicText(stringResource(R.string.history_month), style = type.large.copy(color = colors.onSurface))
-                LazyColumn(
-                    Modifier.weight(1f, fill = false),
-                    state = rememberLazyListState(choices.indexOf(month)),
-                ) {
-                    items(choices, key = { it.toString() }) { choice ->
-                        TripAction(monthLabel(choice), Modifier.fillMaxWidth()) {
+        PanelTitle(stringResource(R.string.history_month))
+        LazyColumn(
+            Modifier.weight(1f, fill = false).selectableGroup(),
+            state = rememberLazyListState(choices.indexOf(month)),
+        ) {
+            items(choices, key = { it.toString() }) { choice ->
+                val active = choice == month
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RikkaTheme.shapes.lg)
+                        .background(if (active) colors.secondary else colors.surface)
+                        .satinSelect(active, role = Role.RadioButton) {
                             picker = false
-                            if (choice != month) onSelect(months.getValue(choice).first())
-                        }
-                    }
+                            if (!active) onSelect(months.getValue(choice).first())
+                        }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(monthLabel(choice), Modifier.weight(1f), style = type.p.copy(color = colors.onSurface))
+                    if (active) InstrumentIcon(Symbol.CHECK)
                 }
             }
         }
+        ModalCancel(stringResource(R.string.history_cancel)) { picker = false }
     }
 }
 
@@ -131,11 +139,11 @@ internal fun HistoryCalendar(dates: List<LocalDate>, selected: LocalDate, onSele
 @Composable
 private fun DateChip(date: LocalDate, active: Boolean, modifier: Modifier, onSelect: () -> Unit) {
     val colors = RikkaTheme.colors
-    val background by animateColorAsState(if (active) colors.primary else colors.surface, label = "Date selection")
+    val background by animateColorAsState(if (active) colors.primary else colors.surface, tween(SatinMotion.RESPONSE), label = "Date selection")
     val ink = if (active) colors.onPrimary else colors.onSurface
     Column(
         modifier.heightIn(min = 68.dp).clip(RikkaTheme.shapes.xl).background(background)
-            .selectable(active, role = Role.RadioButton, onClick = onSelect)
+            .satinSelect(active, role = Role.RadioButton, onClick = onSelect)
             .clearAndSetSemantics { contentDescription = historyDate.format(date) }
             .padding(vertical = RikkaTheme.spacing.sm, horizontal = RikkaTheme.spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,

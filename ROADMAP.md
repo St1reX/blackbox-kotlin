@@ -8,10 +8,14 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 24/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
+- **Postęp** — 25/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
-  konfigurację i eksport Orbity oraz ustawienia i diagnostykę w stylu Satyny.
+  konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
+  modale i haptykę potwierdzonych zmian stanu rejestracji.
+- **Weryfikacja 25** — kompilacja Kotlin offline z KSP i zasobami, przegląd
+  diffu, importów i przepływów stanu. Bez uruchamiania aplikacji, testów i migracji.
+  Zachowanie okien, haptyka i płynność na A56 pozostają do sprawdzenia.
 - **Weryfikacja 24** — kompilacja Kotlin offline z KSP i zasobami, przegląd
   diffu, importów, odwołań i tekstów. Bez uruchamiania aplikacji, testów i migracji.
   Zgodność wizualna z podglądami i zachowanie na A56 pozostają do sprawdzenia.
@@ -58,7 +62,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 25, animacje, mikrointerakcje i haptyka.
+- **Następny krok** — etap 26, płynność, dostępność i starsze urządzenia.
 
 ### Urządzenie do testów
 
@@ -83,6 +87,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
 | Gesty Atlasu na A56 | Ocenić strefę chwytania kursora 24 dp oraz minimalny zakres 5 s i maksymalne powiększenie 512× |
 | Układ diagnostyki na A56 | Ocenić czytelność dwóch kolumn kafelków przy dużym tekście i widoczność komunikatów o blokadach |
+| Ruch i haptyka na A56 | Ocenić rozróżnialność impulsów START i STOP, tło aktywnej zakładki oraz tempo otwierania i zamykania okien przy różnych skalach systemowych |
 
 ### Jak aktualizować ten dokument
 
@@ -368,8 +373,8 @@ podczas potwierdzania postoju. Spóźnione próbki pozostają w Room, ale liczy 
 dopiero historia po uporządkowaniu pomiarów. Schemat v1 bez zmian.
 
 `DashboardViewModel` łączy postęp, zasilanie i zegar podczas wyświetlania pulpitu.
-Cyfry prędkości są aktualizowane po otrzymaniu pozycji bez czekania na bazę,
-animacja tarczy trwa 150 ms. `SpeedHistory` utrzymuje do 64 punktów z ostatniej
+Cyfry prędkości są aktualizowane po otrzymaniu pozycji bez czekania na bazę.
+Od etapu 25 wskaźnik zmienia się razem z cyframi. `SpeedHistory` utrzymuje do 64 punktów z ostatniej
 minuty w ramach nasłuchu GPS. Wykres pomija luki i brakujące prędkości.
 
 Na A56 sprawdzić częstotliwość GPS, utratę sygnału, zero i brak prędkości,
@@ -567,7 +572,7 @@ wskaźnika, dotyku i przejść. Nie łączyć luk ani nie opóźniać komunikat�
 
 `BlackboxColors.kt` definiuje paletę i gradienty. `BlackboxTheme.kt` ustala siatkę
 4 dp, promień bazowy 12 dp i cyfry tabelaryczne `tnum` w systemowym kroju Androida.
-Przyciski mają minimum 52 dp wysokości, reakcję 120 ms, jasny wariant STOP
+Przyciski mają minimum 52 dp wysokości, wspólną reakcję z etapu 25, jasny wariant STOP
 i stan niedostępny wykorzystany przy kopiach ZIP. `TelemetryPlot` wypełnia
 osobno każdy ciągły fragment na pulpicie, w demo i szczegółach. Jednolita trasa
 używa Ametystu, a przedziały prędkości zachowują kolory legendy.
@@ -609,17 +614,17 @@ Usunięto z nagłówka wskaźnik baterii i przycisk wraz z oknem „Pomiary”.
 Ostrzeżenia pozostają na pulpicie. Demo można włączyć w historii lub ustawieniach.
 Aktywna zakładka ma podpis, pozostałe opis dostępności.
 
-Podczas nagrywania pulsuje tylko otoczka ametystowej kropki. Wykres na żywo
+Od etapu 25 otoczka ametystowej kropki reaguje raz przy rozpoczęciu nagrywania. Wykres na żywo
 zachowuje stałą wysokość. Tytuł, zakres i informację o braku pomiarów przekazuje
 czytnikowi ekranu. Pusty wykres nie rysuje osi, linia na poziomie zera
 oznacza rzeczywiste odczyty. Rząd statusów jest odsunięty od nagłówka.
 START/STOP ma maksymalnie 212 dp szerokości i dodatkowe odstępy. Aktywną
-zakładkę wyróżniają kolor i podpis bez drugiego tła. Tło okna sięga pod pasek gestów.
+zakładkę wyróżniają kolor, podpis i dodane w etapie 25 gradientowe tło. Tło okna sięga pod pasek gestów.
 Potwierdzenie STOP pokazuje aktywny zapis, bieżący czas i dystans, główną akcję
 „Potwierdź STOP” i osobne „Nagrywaj dalej”. Zamknięcie okna nie kończy sesji.
 Sprawdzono kompilację Kotlin, KSP, zasoby, diff i importy bez uruchamiania
 aplikacji, testów i migracji. Na A56 sprawdzić przebieg rysowania, przejście do
-pulpitu, ostrzeżenia baterii, pulsowanie i wykres przed pierwszym pomiarem.
+pulpitu, ostrzeżenia baterii, otoczkę nagrywania i wykres przed pierwszym pomiarem.
 Po korekcie sprawdzić na A56 zimny start bez podwójnego logo oraz odstępy
 przy nawigacji gestami i przyciskami.
 
@@ -723,7 +728,7 @@ Android wybiera lokalny dokument. Pierścień pokazuje postęp zapisu, sukces
 jest zgłaszany po zamknięciu strumienia, a nazwa pochodzi od dostawcy pliku,
 jeśli jest dostępna. Po błędzie lub anulowaniu można wybrać nowy dokument.
 Animowane są przejścia, panele, wskaźniki i reakcje na dotyk. Wartości
-telemetrii nie są interpolowane. Haptyka pozostaje w etapie 25.
+telemetrii nie są interpolowane. Haptykę opisano w etapie 25.
 
 Sprawdzono `:app:compileDebugKotlin --offline`, KSP, zasoby, diff i odwołania.
 Na A56 porównać ekrany z podglądami, odstęp pod ikonami i animację pierścienia
@@ -734,8 +739,33 @@ brakiem miejsca i ponownym wyborem pliku. Tych scenariuszy nie uruchamiano.
 
 ### 25. Animacje, mikrointerakcje i haptyka
 
-- [ ] Ujednolicić przejścia między ekranami, reakcje na dotyk i animacje wskaźników.
-- [ ] Powiązać haptykę z potwierdzonymi zmianami stanu sesji. Uwzględnić systemowe ustawienia animacji i wibracji.
+- [x] Ujednolicić przejścia między ekranami, reakcje na dotyk i animacje wskaźników.
+- [x] Powiązać haptykę z potwierdzonymi zmianami stanu sesji. Uwzględnić systemowe ustawienia animacji i wibracji.
+
+Wybrano Satynę z elementami Irysa. `SatinMotion` ujednolica nacisk (85 ms),
+powrót i zmianę zaznaczenia (160 ms) oraz przejścia kierunkowe (16 dp, 210 ms).
+Aktywna zakładka rozszerza się i pokazuje gradient pod ikoną i podpisem.
+Animacje Compose korzystają z systemowej skali czasu. Przy wyłączonych animatorach
+przycisk „Cała trasa” ustawia kamerę MapLibre bez animacji.
+
+`SatinModal` obsługuje centralne potwierdzenia STOP, zmian historii i opróżnienia
+kosza oraz dolne panele wyboru miesiąca i przywracania ZIP. STOP pokazuje
+bieżące metryki. Anulowanie pozostawia zapis aktywny. Trwałe usunięcie wyróżnia
+kolor błędu. Polecenia nie czekają na animację zamykania. Atlas i eksport zachowują
+pełny ekran. Wspólna oś, gesty i luki GPS zachowują dotychczasowe zasady.
+
+Tarcza i łuk GNSS pokazują od razu aktualny pomiar. Usunięto ciągłe pulsowanie.
+`SessionHaptics` obserwuje stan w RESUMED, rozpoczynając od bieżącego stanu.
+START daje lekki impuls po przejściu Starting → Recording. STOP daje potwierdzenie
+po Stopping → Idle, jeśli obserwowano nagrywanie. Używamy systemowej haptyki
+widoku bez wymuszania wibracji. Błąd, anulowanie, utrata GPS i odtworzenie
+ekranu nie wyzwalają potwierdzenia. Usługa, Room i częstotliwość GPS bez zmian.
+
+Sprawdzono `:app:compileDebugKotlin --offline`, KSP, zasoby, diff i odwołania.
+Na A56 sprawdzić szybkie zmiany zakładek, duży tekst, obrót, powrót z tła,
+STOP z potwierdzeniem i bez, błędy zapisu, blokady w trakcie operacji ZIP i kosza,
+skalę animacji 0× i 1× oraz wyłączoną haptykę. Pomiar klatek w etapie 26,
+pomiar zużycia energii w etapie 27. Nie uruchamiano aplikacji ani testów.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 

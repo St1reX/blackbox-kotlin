@@ -2,6 +2,8 @@
     <string name="app_name" translatable="false">BLACKBOX</string>
     <string name="dashboard_start">START</string>
     <string name="dashboard_stop">STOP</string>
+    <string name="dashboard_starting">Uruchamianie…</string>
+    <string name="dashboard_stopping">Kończenie…</string>
     <string name="dashboard_preview">Podgląd</string>
     <string name="dashboard_recording">Nagrywanie</string>
     <string name="dashboard_stopped">Postój</string>

@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,14 +73,14 @@ internal fun Caption(text: String, modifier: Modifier = Modifier, centered: Bool
 
 /** Shares the brief press response across navigation rows and diagnostic tiles. */
 @Composable
-internal fun Modifier.satinClick(onClick: () -> Unit): Modifier {
+internal fun Modifier.satinClick(
+    enabled: Boolean = true,
+    label: String? = null,
+    onClick: () -> Unit,
+): Modifier {
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "Row press")
-    return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }.clickable(source, indication = null, role = Role.Button, onClick = onClick)
+    return clickable(source, indication = null, enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick)
+        .satinPress(source)
 }
 
 /** Renders either a navigable row, a device measurement or a full-width switch. */
@@ -98,8 +96,12 @@ internal fun SatinRow(
     val colors = RikkaTheme.colors
     val modifier = when {
         action == null -> Modifier
-        checked != null -> Modifier.toggleable(checked, role = Role.Switch) { action() }
-        else -> Modifier.satinClick(action)
+        checked != null -> {
+            val source = remember { MutableInteractionSource() }
+            Modifier.toggleable(checked, source, indication = null, role = Role.Switch) { action() }
+                .satinPress(source)
+        }
+        else -> Modifier.satinClick(onClick = action)
     }
     Row(
         modifier.fillMaxWidth().heightIn(min = 59.dp).padding(vertical = 9.dp),
@@ -112,8 +114,8 @@ internal fun SatinRow(
             if (note != null) Caption(note)
         }
         if (checked != null) {
-            val fraction by animateFloatAsState(if (checked) 1f else 0f, tween(170), label = "Switch thumb")
-            val track by animateColorAsState(if (checked) colors.primary else Color(0xFF494455), tween(150), label = "Switch track")
+            val fraction by animateFloatAsState(if (checked) 1f else 0f, tween(SatinMotion.RESPONSE), label = "Switch thumb")
+            val track by animateColorAsState(if (checked) colors.primary else Color(0xFF494455), tween(SatinMotion.RESPONSE), label = "Switch track")
             Box(Modifier.size(40.dp, 24.dp).background(track, CircleShape).padding(3.dp)) {
                 Box(Modifier.offset(x = 16.dp * fraction).size(18.dp)
                     .background(if (checked) colors.onPrimary else colors.onSurface, CircleShape))
@@ -138,21 +140,14 @@ internal fun SatinAction(
     symbol: Symbol? = null,
     onClick: () -> Unit,
 ) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "Button press")
     val colors = RikkaTheme.colors
     val ink = if (primary) colors.onPrimary else colors.primary
     val fill = if (primary) Modifier.background(actionGradient) else Modifier.background(colors.surface)
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                alpha = if (enabled) 1f else 0.42f
-            }
+            .satinClick(enabled, onClick = onClick)
+            .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = 0.42f })
             .clip(CircleShape).then(fill)
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -176,12 +171,13 @@ internal fun SatinChoice(
 ) {
     val colors = RikkaTheme.colors
     val shape = RoundedCornerShape(19.dp)
-    val fill by animateColorAsState(if (active) Color(0xFF332B4B) else colors.surface, tween(160), label = "Selection")
+    val fill by animateColorAsState(if (active) Color(0xFF332B4B) else colors.surface, tween(SatinMotion.RESPONSE), label = "Selection")
     Row(
         Modifier.fillMaxWidth().padding(bottom = 9.dp).heightIn(min = 64.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .satinSelect(active, Role.RadioButton, enabled, onClick)
+            .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = 0.45f })
             .clip(shape).background(fill).border(1.dp, if (active) colors.primary.copy(alpha = 0.53f) else Color.Transparent, shape)
-            .selectable(active, enabled, Role.RadioButton, onClick = onClick).padding(15.dp),
+            .padding(15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

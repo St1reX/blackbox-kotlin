@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -29,7 +28,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -40,11 +38,13 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.local.CompletedTrip
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripIconButton
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
+import pl.st1rex.blackbox.ui.components.satinClick
 import pl.st1rex.blackbox.ui.components.speedLabel
 import pl.st1rex.blackbox.ui.components.tripDurationLabel
 import pl.st1rex.blackbox.ui.theme.instrumentSpectrum
@@ -87,7 +87,7 @@ internal fun DayCard(trips: List<CompletedTrip>, summaries: HistorySummaries) {
             totals == null -> stringResource(R.string.storage_failed)
             else -> distanceLabel(totals.meters)
         }
-        Crossfade(distance, animationSpec = tween(180), label = "Daily distance") { text ->
+        Crossfade(distance, animationSpec = tween(SatinMotion.RESPONSE), label = "Daily distance") { text ->
             BasicText(
                 text,
                 style = type.h2.copy(color = colors.onBackground),
@@ -114,7 +114,7 @@ internal fun DayCard(trips: List<CompletedTrip>, summaries: HistorySummaries) {
 private fun DistanceStrip(summary: DaySummary) {
     val total = summary.meters ?: return
     val reveal = remember(summary) { Animatable(0f) }
-    LaunchedEffect(reveal) { reveal.animateTo(1f, tween(360)) }
+    LaunchedEffect(reveal) { reveal.animateTo(1f, tween(SatinMotion.REVEAL)) }
     val description = stringResource(R.string.history_distribution)
     Canvas(Modifier.fillMaxWidth().height(6.dp).semantics { contentDescription = description }) {
         clipRect(right = size.width * reveal.value) {
@@ -166,7 +166,7 @@ internal fun HistoryTripCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).clickable(onClickLabel = open, role = Role.Button, onClick = onOpen)
+            Modifier.weight(1f).satinClick(label = open, onClick = onOpen)
                 .padding(vertical = gap.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(gap.sm),

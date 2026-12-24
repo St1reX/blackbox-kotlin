@@ -11,7 +11,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -52,8 +51,10 @@ import pl.st1rex.blackbox.ui.components.OrbitRing
 import pl.st1rex.blackbox.ui.components.OrbitSheet
 import pl.st1rex.blackbox.ui.components.PanelTitle
 import pl.st1rex.blackbox.ui.components.SatinAction
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.ScreenContent
 import pl.st1rex.blackbox.ui.components.Symbol
+import pl.st1rex.blackbox.ui.components.satinSelect
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Refreshes actual grants on resume, without issuing permission prompts automatically. */
@@ -99,14 +100,14 @@ fun SetupScreen(status: GpsStatus, fromDashboard: Boolean, onClose: () -> Unit) 
                 labels.forEachIndexed { index, id ->
                     val active = current == index
                     val label = stringResource(id)
-                    val fill by animateColorAsState(if (active) colors.secondary else Color.Transparent, tween(160), label = "Step")
+                    val fill by animateColorAsState(if (active) colors.secondary else Color.Transparent, tween(SatinMotion.RESPONSE), label = "Step")
                     Box(
                         Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(fill)
                             .semantics { contentDescription = label }
-                            .selectable(active, role = Role.Tab) { selected = index },
+                            .satinSelect(active, role = Role.Tab) { selected = index },
                         contentAlignment = Alignment.Center,
                     ) {
-                        AnimatedContent(done[index], label = "Permission state") { granted ->
+                        Crossfade(done[index], animationSpec = tween(SatinMotion.RESPONSE), label = "Permission state") { granted ->
                             InstrumentIcon(if (granted) Symbol.CHECK else icons[index], if (granted) colors.success else colors.onSurface)
                         }
                     }
@@ -114,7 +115,7 @@ fun SetupScreen(status: GpsStatus, fromDashboard: Boolean, onClose: () -> Unit) 
             }
         }
         OrbitSheet {
-            Column(Modifier.fillMaxWidth().animateContentSize(tween(190))) {
+            Column(Modifier.fillMaxWidth().animateContentSize(tween(SatinMotion.PAGE))) {
                 PanelTitle(stringResource(labels.getOrNull(current) ?: R.string.setup_complete))
                 val message = when (current) {
                     0 -> when (access.location) {

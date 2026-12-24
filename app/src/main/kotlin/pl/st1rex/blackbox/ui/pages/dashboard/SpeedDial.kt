@@ -1,7 +1,5 @@
 package pl.st1rex.blackbox.ui.pages.dashboard
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,11 +35,7 @@ internal fun SpeedDial(speed: Int?, stopped: Boolean, modifier: Modifier) {
     val colors = RikkaTheme.colors
     val scale = RikkaTheme.typography.small.copy(fontSize = 12.sp, color = colors.onMuted)
     val measurer = rememberTextMeasurer()
-    val progress = if (speed == null) null else animateFloatAsState(
-        targetValue = (speed / 240f).coerceIn(0f, 1f),
-        animationSpec = tween(150),
-        label = "Speed dial",
-    )
+    val progress = speed?.let { (it / 240f).coerceIn(0f, 1f) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val diameter = minOf(maxWidth, maxHeight, 398.dp)
         val compact = diameter < 170.dp
@@ -81,7 +75,7 @@ internal fun SpeedDial(speed: Int?, stopped: Boolean, modifier: Modifier) {
                             val at = origin + ticks[index * 15] * (radius * 0.76f)
                             drawText(text, topLeft = at - Offset(text.size.width / 2f, text.size.height / 2f))
                         }
-                        progress?.value?.let { fraction ->
+                        progress?.let { fraction ->
                             drawArc(dialGradient, 135f, 270f * fraction, false, corner, bounds, style = track)
                             val tip = origin + axis(fraction) * radius
                             drawCircle(colors.background, 8.dp.toPx(), tip)

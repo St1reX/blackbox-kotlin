@@ -76,8 +76,8 @@ fun HistoryScreen(
     // A temporary loading row must never clamp the restored trip index to zero.
     val ready = !demo && trips != null && recovery != RecoveryState.CHECKING
     val list = if (ready) position else rememberLazyListState()
-    pending?.let { trip -> MoveTripDialog(trip, repository) { pending = null } }
-    deletion?.let { ids -> EmptyTrashDialog(ids, repository) { deletion = null } }
+    MoveTripDialog(pending, repository) { pending = null }
+    EmptyTrashDialog(deletion, repository) { deletion = null }
     TripList(
         title = stringResource(if (trash && !demo) R.string.history_trash else R.string.history),
         state = list,

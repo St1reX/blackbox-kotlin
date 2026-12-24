@@ -8,30 +8,30 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.recording.RecoveryState
-import pl.st1rex.blackbox.ui.components.InfoCard
+import pl.st1rex.blackbox.ui.components.Caption
+import pl.st1rex.blackbox.ui.components.InstrumentIcon
+import pl.st1rex.blackbox.ui.components.ModalCancel
+import pl.st1rex.blackbox.ui.components.ModalTitle
 import pl.st1rex.blackbox.ui.components.Notice
+import pl.st1rex.blackbox.ui.components.PanelTitle
 import pl.st1rex.blackbox.ui.components.RowDivider
 import pl.st1rex.blackbox.ui.components.SatinAction
 import pl.st1rex.blackbox.ui.components.SatinGroup
+import pl.st1rex.blackbox.ui.components.SatinModal
 import pl.st1rex.blackbox.ui.components.SatinRow
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.storageReport
@@ -112,29 +112,32 @@ internal fun ColumnScope.BackupSettings(back: () -> Unit) {
     val enabled = available && opening == null && state !is BackupState.Running
     SatinAction(stringResource(R.string.backup_create), enabled = enabled) { choose(false) }
     SatinAction(stringResource(R.string.backup_restore), primary = false, enabled = enabled) { choose(true) }
-    selected?.let { uri ->
-        Dialog(onDismissRequest = { selected = null }) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                SatinGroup {
-                    Notice(stringResource(R.string.restore_note))
-                    SatinAction(stringResource(R.string.history_cancel), primary = false) { selected = null }
-                    SatinAction(stringResource(R.string.restore_data), enabled = available) {
-                        selected = null
-                        model.runBackup(uri, restoring = true)
-                    }
-                    SatinAction(stringResource(R.string.restore_all), enabled = available) {
-                        selected = null
-                        model.runBackup(uri, restoring = true, includeSettings = true)
-                    }
+    if (status !is BackupState.Running) {
+        SatinModal(selected, { selected = null }, sheet = true) { uri ->
+            InstrumentIcon(Symbol.ZIP)
+            PanelTitle(stringResource(R.string.backup_restore))
+            Caption(stringResource(R.string.restore_note))
+            Column {
+                SatinAction(stringResource(R.string.restore_data), enabled = available) {
+                    if (selected == null) return@SatinAction
+                    selected = null
+                    model.runBackup(uri, restoring = true)
                 }
+                SatinAction(stringResource(R.string.restore_all), primary = false, enabled = available) {
+                    if (selected == null) return@SatinAction
+                    selected = null
+                    model.runBackup(uri, restoring = true, includeSettings = true)
+                }
+                ModalCancel(stringResource(R.string.history_cancel)) { selected = null }
             }
         }
     }
+    SatinModal(status as? BackupState.Running, onDismiss = null) { running ->
+        InstrumentIcon(Symbol.ZIP)
+        ModalTitle(stringResource(R.string.backup_title))
+        Caption(stringResource(if (running.restoring) R.string.restore_busy else R.string.backup_busy), centered = true)
+    }
     when (status) {
-        is BackupState.Running -> Dialog(onDismissRequest = {}, properties = DialogProperties(false, false)) {
-            val message = stringResource(if (status.restoring) R.string.restore_busy else R.string.backup_busy)
-            InfoCard(stringResource(R.string.backup_title), message)
-        }
         is BackupState.Failed -> Notice(stringResource(if (status.restoring) R.string.restore_failed else R.string.backup_failed), true)
         BackupState.PickerFailed -> Notice(stringResource(R.string.export_picker_failed), true)
         else -> Unit

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -29,8 +28,10 @@ import pl.st1rex.blackbox.data.settings.SettingsRepository
 import pl.st1rex.blackbox.ui.components.Caption
 import pl.st1rex.blackbox.ui.components.RowDivider
 import pl.st1rex.blackbox.ui.components.SatinGroup
+import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.SatinRow
 import pl.st1rex.blackbox.ui.components.Symbol
+import pl.st1rex.blackbox.ui.components.satinSelect
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Summarizes the advisory thresholds without changing critical stop limits. */
@@ -70,10 +71,10 @@ private fun Threshold(title: String, options: List<Int>, selected: Int, change: 
     ) {
         for (value in options) {
             val active = value == selected
-            val fill by animateColorAsState(if (active) colors.secondary else Color.Transparent, tween(150), label = "Threshold")
+            val fill by animateColorAsState(if (active) colors.secondary else Color.Transparent, tween(SatinMotion.RESPONSE), label = "Threshold")
             Box(
                 Modifier.widthIn(min = 48.dp).weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
-                    .background(fill).selectable(active, role = Role.RadioButton) { change(value) },
+                    .background(fill).satinSelect(active, role = Role.RadioButton) { change(value) },
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(value.toString(), style = RikkaTheme.typography.small.copy(color = if (active) colors.onSurface else colors.onMuted))
