@@ -10,13 +10,13 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz poprawki 25A–25E. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A–25F. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
-- **Weryfikacja 25E** — kompilacja Kotlin offline z KSP i zasobami, diff,
+- **Weryfikacja 25E–25F** — kompilacja Kotlin offline z KSP i zasobami, diff,
   importy i odwołania. Bez uruchamiania aplikacji, testów i migracji.
 - **Weryfikacja 25C–25D** — kompilacja Kotlin offline z KSP i zasobami, diff i importy.
   Układ pulpitu, skalę i płynność łuku GNSS trzeba ocenić na telefonie.
@@ -75,7 +75,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — ocenić Satynowe klawisze i odstępy na A56 według 25E.
+- **Następny krok** — ocenić głębię i kontrast Orbity na A56 według 25E–25F.
   Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
@@ -869,6 +869,15 @@ pierwszy raport, szybkie zmiany, zero użytych satelitów, utratę raportu i ska
 Na A56 ocenić głębię przy powolnym przeciąganiu i zmianie kierunku, czytelność
 podpisów, odstęp przy przytrzymaniu klawisza, anulowanie gestu i płynność 120 Hz.
 Sprawdzić pulpit przy dużym tekście i ostrzeżeniach. Etap 26 pozostaje odłożony.
+
+### 25F. Tło Orbity
+
+- [x] Połączyć Satynowe klawisze nieruchomą elipsą bez podziałki, z delikatną
+  poświatą i cieniem pod przednim łukiem. Zachować 108 dp i położenie klawiszy.
+
+Kompilacja Kotlin offline z KSP i zasobami oraz przegląd diffu i importów.
+Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić widoczność
+krawędzi przy niskiej jasności oraz podczas przeciągania.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 

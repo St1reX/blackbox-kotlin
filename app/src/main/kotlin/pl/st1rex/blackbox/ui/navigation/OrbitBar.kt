@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -31,12 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,6 +63,41 @@ private val keySurface = Brush.linearGradient(listOf(Color(0xFF665A8A), Color(0x
 private val keyAccent = Brush.linearGradient(listOf(Color(0xFFAB91E7), Color(0xFF675198), Color(0xFF423162)))
 private val keyRim = Brush.verticalGradient(listOf(Color(0xB0F0E9FF), Color(0x22CDBBFF), Color(0x508C77CC)))
 private val keyEdge = Brush.horizontalGradient(listOf(Color(0xFF534670), Color(0xFF241E36), Color(0xFF514171)))
+private const val ORBIT_RADIUS_FRACTION = .34f
+
+/** Grounds the moving keys on a stationary satin ellipse without observing the drag position. */
+@Composable
+private fun OrbitBase(modifier: Modifier) {
+    val colors = RikkaTheme.colors
+    Spacer(modifier.drawWithCache {
+        val radius = size.width * ORBIT_RADIUS_FRACTION
+        val origin = Offset(size.width / 2 - radius, 9.dp.toPx())
+        val bounds = Size(radius * 2, 80.dp.toPx())
+        val glow = Brush.radialGradient(
+            0f to colors.primary.copy(alpha = .16f),
+            .72f to colors.primary.copy(alpha = .09f),
+            1f to colors.primary.copy(alpha = 0f),
+            radius = size.width / 2,
+        )
+        val surface = Brush.verticalGradient(
+            listOf(colors.surface.copy(alpha = .54f), colors.background.copy(alpha = .48f)),
+        )
+        val rim = Brush.verticalGradient(
+            0f to colors.primary.copy(alpha = .08f),
+            .55f to colors.primary.copy(alpha = .19f),
+            1f to colors.primary.copy(alpha = .43f),
+        )
+        val stroke = Stroke(1.dp.toPx())
+        val shadow = origin + Offset(0f, 2.dp.toPx())
+        val lip = Stroke(4.dp.toPx())
+        onDrawBehind {
+            scale(1f, size.height / size.width) { drawCircle(glow, radius = size.width / 2) }
+            drawArc(Color.Black.copy(alpha = .42f), 0f, 180f, false, shadow, bounds, style = lip)
+            drawOval(surface, origin, bounds)
+            drawOval(rim, origin, bounds, style = stroke)
+        }
+    })
+}
 
 /** Wraps a displacement in tab units while preserving direction for opposite destinations. */
 internal fun orbitDistance(distance: Float): Float {
@@ -116,15 +154,16 @@ internal fun OrbitBar(selected: Tab, onSelect: (Tab) -> Unit, recorder: @Composa
                         },
                     ) { change, dx ->
                         change.consume()
-                        travel -= dx / (size.width * .34f)
+                        travel -= dx / (size.width * ORBIT_RADIUS_FRACTION)
                         position = selected.ordinal + (start + travel).coerceIn(-1f, 1f)
                     }
                 },
             contentAlignment = Alignment.Center,
         ) {
-            val radius = maxWidth * .34f
+            val radius = maxWidth * ORBIT_RADIUS_FRACTION
             val pixels = with(LocalDensity.current) { radius.toPx() }
             val width = minOf(148.dp, maxWidth * .48f)
+            OrbitBase(Modifier.matchParentSize())
             for (tab in Tab.entries) {
                 OrbitStation(tab, pixels, held == tab, Modifier.size(width, 56.dp)) { position }
             }
