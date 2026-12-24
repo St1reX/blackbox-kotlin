@@ -14,7 +14,8 @@ internal class TripAnalyzer(start: Long, end: Long, interrupted: Boolean) {
     private var lastElapsedNs: Long? = null
     private val calculator = TripStatisticsCalculator(start, end, interrupted, true) { from, to ->
         val index = points.binarySearchBy(from) { it.elapsedNs }
-        if (index >= 0) stops.add(TripStop(points[index], (to - from) / 1_000_000L))
+        val last = points.binarySearchBy(to) { it.elapsedNs }
+        if (index >= 0 && last >= index) stops.add(TripStop(points[index], points[last]))
     }
 
     /** Retains only drawable fixes and never reconnects a rejected segment. */

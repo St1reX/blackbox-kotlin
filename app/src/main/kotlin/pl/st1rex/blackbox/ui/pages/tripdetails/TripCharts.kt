@@ -93,7 +93,7 @@ private fun TimeControls(details: TripDetails, timeline: TripTimeline) {
     val stops = details.analysis.stops
     val index = if (sample == null) -1 else stops.binarySearchBy(sample.elapsedNs) { it.point.elapsedNs }
     val stop = stops.getOrNull(if (index >= 0) index else -index - 2)
-    val stopped = sample != null && stop != null && sample.elapsedNs - stop.point.elapsedNs <= stop.durationMs * 1_000_000L
+    val stopped = sample != null && stop != null && sample.elapsedNs - stop.point.elapsedNs <= stop.durationNs
     val gaps = details.gaps
     val cursor = timeline.cursor
     val next = gaps.binarySearchBy(cursor) { it.end }
@@ -317,5 +317,16 @@ private fun Plot(
                     }
                 }
             },
-    )
+    ) {
+        if (!overview && !series.empty) {
+            val unit = if (series.altitude) "m" else stringResource(R.string.speed_unit)
+            val style = RikkaTheme.typography.muted.copy(color = colors.onMuted, fontSize = 11.sp, lineHeight = 14.sp)
+            val badge = Modifier.background(colors.background.copy(alpha = 0.78f), RoundedCornerShape(5.dp))
+                .padding(horizontal = 4.dp, vertical = 1.dp)
+            BasicText("${series.high.roundToInt()} $unit", Modifier.align(Alignment.TopStart).then(badge), style = style)
+            if (series.altitude && series.low.roundToInt() != series.high.roundToInt()) {
+                BasicText("${series.low.roundToInt()} $unit", Modifier.align(Alignment.BottomStart).then(badge), style = style)
+            }
+        }
+    }
 }

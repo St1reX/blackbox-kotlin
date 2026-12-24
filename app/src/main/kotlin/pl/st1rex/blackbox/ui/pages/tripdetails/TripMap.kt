@@ -81,6 +81,8 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.maps.MapSource
+import pl.st1rex.blackbox.data.maps.canLoadMap
+import pl.st1rex.blackbox.data.maps.mapConnectivity
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.SatinMotion
 import pl.st1rex.blackbox.ui.components.Symbol
@@ -96,9 +98,7 @@ private val snapshotMonth = DateTimeFormatter.ofPattern("MM/yyyy", Locale.ROOT).
 
 /** Shares one map between the preview and an immersive gesture surface. */
 @Composable
-internal fun TripMap(details: TripDetails, onPlace: (String) -> Unit) {
-    val points = details.analysis.points
-    val timeline = rememberSaveable(details.trip.id, saver = TripTimeline.saver(points)) { TripTimeline(points) }
+internal fun TripMap(details: TripDetails, timeline: TripTimeline, onPlace: (String) -> Unit) {
     val app = LocalContext.current.applicationContext as BlackboxApplication
     val selected = app.settings.state.collectAsStateWithLifecycle().value.mapSource
     val file by app.maps.archive.collectAsStateWithLifecycle()

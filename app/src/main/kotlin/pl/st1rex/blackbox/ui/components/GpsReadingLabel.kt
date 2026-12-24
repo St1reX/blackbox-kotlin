@@ -13,7 +13,7 @@ fun GpsReadingLabel(reading: GpsReading?) {
     val colors = RikkaTheme.colors
     val (label, tint) = when (reading) {
         null -> R.string.empty to colors.onMuted
-        GpsReading.Waiting -> R.string.gps_waiting to colors.onMuted
+        GpsReading.Waiting, is GpsReading.Stale -> R.string.gps_waiting to colors.onMuted
         GpsReading.PermissionRequired -> R.string.gps_permission_required to colors.warning
         GpsReading.Unavailable -> R.string.gps_unavailable to colors.destructive
         is GpsReading.Lost -> R.string.gps_lost to colors.warning

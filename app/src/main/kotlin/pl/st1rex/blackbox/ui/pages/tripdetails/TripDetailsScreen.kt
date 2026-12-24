@@ -2,11 +2,14 @@ package pl.st1rex.blackbox.ui.pages.tripdetails
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -15,18 +18,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.ui.components.ActionButton
+import pl.st1rex.blackbox.ui.components.Caption
 import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.SatinAction
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripList
-import pl.st1rex.blackbox.ui.components.formatDuration
-import pl.st1rex.blackbox.ui.components.formatTripTime
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Shows the route and analysis before optionally loading individual GPS pages. */
@@ -50,10 +53,17 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         }
     }
     val details = result?.getOrNull()
+    val timeline = details?.analysis?.points?.takeIf { it.isNotEmpty() }?.let { points ->
+        rememberSaveable(id, saver = TripTimeline.saver(points)) { TripTimeline(points) }
+    }
+    val list = rememberLazyListState()
+    val displayedList = if (details == null) rememberLazyListState() else list
+    val scope = rememberCoroutineScope()
     var place by rememberSaveable(id) { mutableStateOf<String?>(null) }
     val export = rememberTripExport(id, model, details, place)
     TripList(
         title = stringResource(R.string.trip_details),
+        state = displayedList,
         onBack = onBack,
         heading = if (details == null) null else ({ TripHeading(details, place) }),
     ) {
@@ -74,8 +84,9 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         if (statistics.inconsistentClock) {
             item { StatusLight(stringResource(R.string.trip_clock_warning), RikkaTheme.colors.warning, Symbol.ALERT) }
         }
-        if (analysis.points.isNotEmpty()) {
-            item(key = "route") { TripMap(details) { place = it } }
+        val routeIndex = if (statistics.inconsistentClock) 2 else 1
+        if (timeline != null) {
+            item(key = "route") { TripMap(details, timeline) { place = it } }
         } else {
             item { InfoCard(stringResource(R.string.map_title), stringResource(R.string.map_no_points)) }
         }
@@ -86,13 +97,19 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
                 SatinAction(stringResource(R.string.export_title), symbol = Symbol.EXPORT, onClick = export)
             }
         }
-        if (analysis.stops.isNotEmpty()) {
+        if (timeline != null && details.catalog.isNotEmpty()) {
             item {
                 val label = if (stops) R.string.hide_stops else R.string.show_stops
-                ActionButton(stringResource(label, analysis.stops.size), { stops = !stops }, Modifier.fillMaxWidth())
+                ActionButton(stringResource(label, details.catalog.size), { stops = !stops }, Modifier.fillMaxWidth())
             }
-            if (stops) items(analysis.stops) { stop ->
-                InfoCard(formatTripTime(stop.point.utcMs), stringResource(R.string.stop_length, formatDuration(stop.durationMs)))
+            if (stops) {
+                item { Caption(stringResource(R.string.stop_catalog_note)) }
+                itemsIndexed(details.catalog, key = { _, stop -> "stop-${stop.point.elapsedNs}" }) { index, stop ->
+                    StopCard(index + 1, stop, statistics.inconsistentClock) {
+                        timeline.selectStop(stop.point)
+                        scope.launch { list.animateScrollToItem(routeIndex) }
+                    }
+                }
             }
         }
         item {

@@ -8,10 +8,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.local.CompletedTrip
+import pl.st1rex.blackbox.data.maps.PlaceCell
 import pl.st1rex.blackbox.domain.statistics.TripStatistics
 import pl.st1rex.blackbox.domain.statistics.TripStatisticsCalculator
+import pl.st1rex.blackbox.domain.statistics.validPosition
+import pl.st1rex.blackbox.tracking.gps.GpsSample
 
-internal data class TripSummary(val stats: TripStatistics, val hasSamples: Boolean, val gaps: Int)
+internal data class TripSummary(
+    val stats: TripStatistics,
+    val hasSamples: Boolean,
+    val gaps: Int,
+    val departure: PlaceCell?,
+    val arrival: PlaceCell?,
+)
 
 internal data class DaySummary(val distances: List<Double?>, val durationMs: Long?, val partial: Boolean) {
     val meters = distances.filterNotNull().takeIf { it.isNotEmpty() }?.sum()
@@ -29,8 +38,30 @@ internal class HistorySummaries(private val repository: TripRepository) {
             val calculator = TripStatisticsCalculator(
                 trip.startedAtUtcMs, trip.endedAtUtcMs, trip.interrupted, collectGapMarkers = false,
             )
-            repository.forEachSample(trip.id) { calculator.add(it) }
-            TripSummary(calculator.finish(), calculator.hasSamples, calculator.gapCount).also { cache.put(trip.id, it) }
+            var first: GpsSample? = null
+            var last: GpsSample? = null
+            var previous: GpsSample? = null
+            var firstValid: GpsSample? = null
+            var lastValid: GpsSample? = null
+            repository.forEachSample(trip.id) { sample ->
+                // Match TripAnalyzer: prefer connected endpoints over isolated outliers.
+                if (calculator.add(sample) != null) {
+                    if (first == null) first = previous
+                    last = sample
+                }
+                if (sample.validPosition()) {
+                    if (firstValid == null) firstValid = sample
+                    lastValid = sample
+                }
+                previous = sample
+            }
+            val start = first ?: firstValid
+            val end = last ?: lastValid
+            TripSummary(
+                calculator.finish(), calculator.hasSamples, calculator.gapCount,
+                start?.let { PlaceCell.of(it.latitudeDegrees, it.longitudeDegrees) },
+                end?.takeIf { it !== start }?.let { PlaceCell.of(it.latitudeDegrees, it.longitudeDegrees) },
+            ).also { cache.put(trip.id, it) }
         }
     }
 

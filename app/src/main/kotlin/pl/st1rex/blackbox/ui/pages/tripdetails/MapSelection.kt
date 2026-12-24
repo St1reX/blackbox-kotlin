@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -81,7 +82,7 @@ internal fun SelectionMarker(map: MapLibreMap, timeline: TripTimeline, view: Map
             }
         }
     }
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val point = timeline.point ?: return@Canvas
         if (!view.isAttachedToWindow) return@Canvas
         // Observe native camera movement in the draw phase only.

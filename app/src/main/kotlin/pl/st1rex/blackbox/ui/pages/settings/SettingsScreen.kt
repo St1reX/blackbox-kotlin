@@ -85,6 +85,7 @@ fun SettingsScreen(
                         RowDivider()
                         SatinRow(Symbol.PHONE, Build.MODEL, stringResource(R.string.android_version, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
                     }
+                    Caption(stringResource(R.string.place_privacy), Modifier.padding(vertical = 8.dp))
                     Caption(stringResource(R.string.libraries), Modifier.padding(vertical = 8.dp))
                     Caption(stringResource(R.string.licenses))
                 }

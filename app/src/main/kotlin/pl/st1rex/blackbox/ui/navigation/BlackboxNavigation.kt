@@ -146,10 +146,10 @@ fun BlackboxNavigation(
                     status != GpsStatus.ENABLED || reading == GpsReading.PermissionRequired -> openSetup
                     else -> { -> if (!demo) recorder.start() }
                 }
-                DashboardScreen(status, reading, demo, toggleDemo, recording, live, recovery, settings, action)
+                DashboardScreen(status, reading, demo, recording, live, recovery, settings, action)
             }
             composable(Tab.HISTORY.name) {
-                HistoryScreen(demo, recording, recovery, toggleDemo, app.trips) { id ->
+                HistoryScreen(demo, recording, recovery, app.trips) { id ->
                     val route = if (id == null) DEMO_DETAILS else "history/trip/$id"
                     controller.navigate(route) { launchSingleTop = true }
                 }

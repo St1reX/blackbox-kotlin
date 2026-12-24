@@ -25,8 +25,10 @@ import pl.st1rex.blackbox.tracking.RecorderConfig
 
 private const val PAYLOAD = "blackbox.bin"
 private const val MANIFEST = "manifest.json"
-private const val VERSION = 1
+private const val VERSION = 2
 private const val MAX_BYTES = 8L * 1024 * 1024 * 1024
+
+private data class BackupHeader(val version: Int, val trips: Int)
 
 internal data class RestoreResult(val added: Int, val skipped: Int, val settingsFailed: Boolean)
 
@@ -75,7 +77,7 @@ internal class BackupRepository(
                 DataInputStream(zip.getInputStream(zip.getEntry(PAYLOAD)).buffered()).use { data ->
                     database.withTransaction {
                         check(dao.openTrips().isEmpty())
-                        data.readRecords(dao, expected)
+                        data.readRecords(dao, expected.trips, expected.version)
                     }
                 }
             }
@@ -114,7 +116,7 @@ internal class BackupRepository(
     }
 
     /** Validates both entries, version, lengths and digest before starting a Room transaction. */
-    private suspend fun validate(zip: ZipFile): Int {
+    private suspend fun validate(zip: ZipFile): BackupHeader {
         require(zip.size() == 2)
         val header = requireNotNull(zip.getEntry(MANIFEST))
         require(header.size in 1L..4096L)
@@ -125,7 +127,8 @@ internal class BackupRepository(
         }
         require(CRC32().apply { update(bytes) }.value == header.crc)
         val manifest = JSONObject(bytes.toString(Charsets.UTF_8))
-        require(manifest.getString("format") == "BLACKBOX" && manifest.get("version") == VERSION)
+        val version = manifest.get("version") as Int
+        require(manifest.getString("format") == "BLACKBOX" && version in 1..VERSION)
         val entry = requireNotNull(zip.getEntry(PAYLOAD))
         require(entry.size in 1L..MAX_BYTES)
         val digest = MessageDigest.getInstance("SHA-256")
@@ -145,6 +148,6 @@ internal class BackupRepository(
             require(total == entry.size && crc.value == entry.crc)
         }
         require(manifest.getString("sha256") == Base64.encodeToString(digest.digest(), Base64.NO_WRAP))
-        return manifest.get("trips") as Int
+        return BackupHeader(version, manifest.get("trips") as Int)
     }
 }

@@ -52,6 +52,12 @@ internal class TripTimeline(private val points: List<RoutePoint>) {
         animation = null
     }
 
+    /** Selects a catalogued stop on the existing axis, retaining the current zoom. */
+    fun selectStop(start: RoutePoint) {
+        interrupt()
+        seek((start.elapsedNs - first).toDouble() / span.coerceAtLeast(1))
+    }
+
     /** Resolves the nearest real fix only inside a connected segment. */
     fun seek(time: Double, withinWindow: Boolean = false) {
         val target = (time.coerceIn(0.0, 1.0) * span).roundToLong() + first

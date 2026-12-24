@@ -2,13 +2,13 @@ package pl.st1rex.blackbox.ui.pages.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -33,12 +33,11 @@ import pl.st1rex.blackbox.tracking.gps.displaySpeedMps
 import pl.st1rex.blackbox.tracking.recording.RecordingState
 import pl.st1rex.blackbox.tracking.recording.RecoveryState
 import pl.st1rex.blackbox.tracking.recording.messageId
-import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
-import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.StatusLight
+import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TrendChart
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
@@ -52,7 +51,6 @@ fun DashboardScreen(
     status: GpsStatus,
     reading: GpsReading?,
     demo: Boolean,
-    onToggleDemo: () -> Unit,
     recording: RecordingState,
     live: DashboardUiState?,
     recovery: RecoveryState,
@@ -98,8 +96,7 @@ fun DashboardScreen(
         }
         val controls: @Composable () -> Unit = {
             val button = Modifier.padding(vertical = breathingRoom).widthIn(max = 212.dp).fillMaxWidth()
-            if (demo) ActionButton(stringResource(R.string.hide_demo), onToggleDemo, button)
-            else RecordingControls(recording, recovery, status, reading, settings.confirmStop, live, onRecordingAction, button)
+            if (!demo) RecordingControls(recording, recovery, status, reading, settings.confirmStop, live, onRecordingAction, button)
         }
         if (landscape) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -139,6 +136,7 @@ private fun DashboardChart(reading: GpsReading?, live: DashboardUiState?, demo: 
         } else if (live != null) {
             val points = when (reading) {
                 is GpsReading.Fix -> reading.history
+                is GpsReading.Stale -> reading.history
                 is GpsReading.Lost -> reading.history
                 else -> emptyList()
             }

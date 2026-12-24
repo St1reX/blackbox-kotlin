@@ -8,10 +8,12 @@ data class AppSettings(
     val mapSource: MapSource = MapSource.LOCAL,
     val confirmStop: Boolean = true,
     val keepScreenOn: Boolean = false,
+    val gpsLossSeconds: Int = 10,
     val batteryWarningPercent: Int = 15,
     val storageWarningMb: Int = 500,
 ) {
     companion object {
+        val gpsLossOptions = listOf(5, 10, 15, 20, 30)
         val batteryOptions = listOf(10, 15, 20, 25, 30)
         val storageOptions = listOf(100, 250, 500, 1000, 2000)
     }

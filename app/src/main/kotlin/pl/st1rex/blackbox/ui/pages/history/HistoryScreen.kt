@@ -42,7 +42,6 @@ fun HistoryScreen(
     demo: Boolean,
     recording: RecordingState,
     recovery: RecoveryState,
-    onToggleDemo: () -> Unit,
     repository: TripRepository,
     onOpenTrip: (UUID?) -> Unit,
 ) {
@@ -147,11 +146,6 @@ fun HistoryScreen(
                         )
                     }
                 }
-            }
-        }
-        if (!recording.active) {
-            item(key = "demo-toggle") {
-                TripAction(stringResource(if (demo) R.string.hide_demo else R.string.show_demo), onClick = onToggleDemo)
             }
         }
     }

@@ -19,7 +19,8 @@ internal class SpeedHistory {
         val now = sample.elapsedRealtimeNs
         val last = timestamps.lastOrNull()
         if (last != null && now - last >= RecorderConfig.FIX_TIMEOUT_MS * 1_000_000L) interrupt()
-        while (points.isNotEmpty() && (now - points.first().elapsedNs > WINDOW_NS || points.size >= MAX_POINTS)) {
+        // Keep a neighbour just beyond the left edge while the plotted minute scrolls.
+        while (points.size >= MAX_POINTS || (points.size > 1 && now - points[1].elapsedNs > WINDOW_NS)) {
             points.removeFirst()
         }
         points.addLast(SpeedPoint(now, sample.displaySpeedMps, timestamps.isEmpty()))

@@ -24,6 +24,7 @@ import pl.st1rex.blackbox.domain.analysis.TripAnalyzer
 
 internal class TripDetails(val trip: CompletedTrip, val analysis: TripAnalysis) {
     val route = mapRoute(analysis)
+    val catalog = analysis.stops.filter { it.durationNs > 60_000_000_000L }
     val speed = ChartSeries(analysis.points, altitude = false)
     val altitude = ChartSeries(analysis.points, altitude = true)
     val gaps = buildList {

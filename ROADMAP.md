@@ -4,15 +4,21 @@ Rejestrator GPS na Androida z ręcznym START i STOP. Po starcie zapis działa
 w tle. Ruch, postój, zmiana zasilania ani utrata GPS nie sterują sesją.
 Rejestracja, zapis i analiza działają lokalnie bez internetu. Przejazdy można
 oglądać offline. Opcjonalny podkład OpenFreeMap używa sieci po wyborze w ustawieniach.
+Po uzyskaniu internetu historia i katalog postojów mogą pobierać nazwy miejsc
+przez geokoder Androida dla przybliżonych współrzędnych.
 Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów. W sprincie v0.6 wdrożono Satynę Motion,
+- **Postęp** — 25/27 etapów oraz sprint poprawkowy 25A. Etap 26 odłożony.
+  W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
+- **Weryfikacja 25A** — kompilacja Kotlin offline z KSP i zasobami, przegląd
+  diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
+  Scenariusze do sprawdzenia na urządzeniu opisano w 25A.
 - **Weryfikacja 25** — kompilacja Kotlin offline z KSP i zasobami, przegląd
   diffu, importów i przepływów stanu. Bez uruchamiania aplikacji, testów i migracji.
   Zachowanie okien, haptyka i płynność na A56 pozostają do sprawdzenia.
@@ -62,7 +68,8 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — etap 26, płynność, dostępność i starsze urządzenia.
+- **Następny krok** — osobna korekta dolnej nawigacji po ustaleniu projektu.
+  Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
 
@@ -198,8 +205,8 @@ wyłączenie GPS i powrót z ustawień baterii.
 Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Poza rejestracją pomiary są aktywne tylko
 na pulpicie poza demo oraz w diagnostyce, gdy aplikacja jest w stanie RESUMED.
 `RecorderConfig.SAMPLE_INTERVAL_MS` ustala żądany interwał na 1 s.
-Po 5 s od ostatniej pozycji podgląd zgłasza utratę sygnału i ukrywa nieaktualne
-odczyty. Pierwszą pozycję poprzedza stan oczekiwania. Czas świeżości jest liczony
+Po 5 s od ostatniej pozycji podgląd ukrywa nieaktualne odczyty. Ostrzeżenie
+o utracie sygnału pojawia się domyślnie po 10 s. Czas świeżości jest liczony
 zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a usługa przekazuje
 surowe dane do kolejki zapisu przed tym filtrem i niezależnie od stanu UI.
 Na A56 sprawdzić pierwszy odczyt offline, utratę i odzyskanie sygnału, odmowę
@@ -362,7 +369,8 @@ na postoju, skoki pozycji, utrata GPS, zmiana zegara i odzyskane sesje na A56.
 - [x] Dodać diagnostykę rzeczywistej częstotliwości GPS.
 
 Podgląd i nagrywanie korzystają wyłącznie z 1 Hz. Usunięto przełącznik i odczyt
-poprzednich preferencji. Limit utraty GPS i próg przerwy w statystykach to 5 s.
+poprzednich preferencji. Próg przerwy w statystykach to 5 s. Od 25A czas
+ostrzeżenia o utracie GPS można wybrać w ustawieniach rejestrowania.
 Diagnostyka pokazuje żądaną częstotliwość,
 średnią ze znaczników monotonicznych pozycji z ostatnich 5 s oraz wiek pozycji.
 Telefon może dostarczać mniej pomiarów, niż zażądano.
@@ -499,7 +507,8 @@ powyżej 512 próbek. Nie sprawdzano jeszcze wygenerowanych plików na urządzen
 - [x] Umożliwić trwałe opróżnienie kosza wyłącznie po osobnym potwierdzeniu
   użytkownika. Bez automatycznego kasowania.
 
-Ustawienia → Kopia zapasowa ZIP. Wersja 1 zawiera `manifest.json` i `blackbox.bin`.
+Ustawienia → Kopia zapasowa ZIP. Obie wersje zawierają `manifest.json` i `blackbox.bin`.
+Od 25A zapisujemy wersję 2 z progiem ostrzeżenia GPS i odczytujemy wersje 1 i 2.
 Kopia jest lokalna, nieszyfrowana i obejmuje zamknięte sesje, także przerwane.
 Nie obejmuje pliku PMTiles ani stanu pierwszej konfiguracji telefonu. Limit wynosi
 500 tys. przejazdów i 8 GiB danych. Import wymaga miejsca na tymczasową kopię ZIP
@@ -611,7 +620,7 @@ liczbowym. Rozmiar cyfr zależy od miejsca na instrument. Podziałka i etykiety
 są buforowane. Na małych ekranach priorytet mają cyfry i sterowanie sesją.
 W szerokim układzie tarcza zajmuje lewą stronę, informacje i akcja prawą.
 Usunięto z nagłówka wskaźnik baterii i przycisk wraz z oknem „Pomiary”.
-Ostrzeżenia pozostają na pulpicie. Demo można włączyć w historii lub ustawieniach.
+Ostrzeżenia pozostają na pulpicie. Od 25A demo można przełączyć tylko w ustawieniach.
 Aktywna zakładka ma podpis, pozostałe opis dostępności.
 
 Od etapu 25 otoczka ametystowej kropki reaguje raz przy rozpoczęciu nagrywania. Wykres na żywo
@@ -766,6 +775,37 @@ Na A56 sprawdzić szybkie zmiany zakładek, duży tekst, obrót, powrót z tła,
 STOP z potwierdzeniem i bez, błędy zapisu, blokady w trakcie operacji ZIP i kosza,
 skalę animacji 0× i 1× oraz wyłączoną haptykę. Pomiar klatek w etapie 26,
 pomiar zużycia energii w etapie 27. Nie uruchamiano aplikacji ani testów.
+
+### 25A. Sprint poprawkowy
+
+- [x] Płynnie odsłaniać odebrane odcinki wykresu ostatniej minuty przez około 1 s.
+  Przesuwamy buforowaną ścieżkę w obszarze wykresu. Cyfry i tarcza reagują
+  natychmiast. Brak prędkości i luki przerywają linię. Zapis GPS nadal 1 Hz.
+- [x] Ustawienia → Rejestrowanie → Ostrzeżenie o utracie GPS. Wybór 5, 10,
+  15, 20 lub 30 s, domyślnie 10 s. Po 5 s bez pozycji odczyty znikają.
+  Wyłączenie dostawcy GPS działa natychmiast. Import ustawień ZIP v1 odtwarza
+  dawny próg 5 s. Schemat Room pozostaje w wersji 1.
+- [x] Katalogować tylko postoje dłuższe niż 60 s, włącznie z czasem od początku
+  zatrzymania. Zachować klasyfikację po 5 s dla statystyk, pulpitu i mapy.
+  Wybór wpisu przewija do mapy i ustawia wspólny kursor na początku postoju.
+- [x] Na liście przejazdów pokazywać miejscowości startu i końca, z godzinami
+  poniżej. Bez nazw pozostają godziny. Katalog pokazuje też miejscowość postoju.
+  Geokoder Androida otrzymuje współrzędne zaokrąglone do siatki 0,005°.
+  Pobieranie obejmuje wyświetlane wpisy, także po odzyskaniu internetu.
+  Prywatna pamięć nazw jest niezależna od przejazdów i podkładu mapy.
+  Nie zawiera czasu ani identyfikatora trasy, nie jest częścią ZIP.
+- [x] Przyciąć marker wyboru do granic mapy i opisać górną granicę skali
+  wykresów oraz dolną dla wysokości we Wspólnej osi i Atlasie.
+- [x] Usunąć przełączanie demo z pulpitu i historii. Pozostawić oznaczenie
+  aktywnego trybu i jeden przełącznik w ustawieniach.
+
+Sprawdzono `:app:compileDebugKotlin --offline`, KSP, zasoby, diff i odwołania.
+Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić płynność
+przy nierównych odstępach GPS, powrót sygnału, zmianę progu w trakcie sesji,
+postoje dokładnie 60 s i dłuższe, wybór postoju, marker przy krawędzi mapy,
+etykiety skali, brak geokodera, ponowne połączenie, trafność nazw na granicach
+miejscowości oraz import kopii obu wersji. Do oceny pozostaje czytelność
+tras w obrębie jednej miejscowości. Dolna nawigacja bez zmian w 25A.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 

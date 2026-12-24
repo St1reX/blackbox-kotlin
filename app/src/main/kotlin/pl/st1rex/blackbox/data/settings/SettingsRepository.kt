@@ -42,6 +42,7 @@ class SettingsRepository(context: Context) {
     private val source = stringPreferencesKey("source")
     private val confirm = booleanPreferencesKey("confirmStop")
     private val screen = booleanPreferencesKey("keepScreenOn")
+    private val gpsLoss = intPreferencesKey("gpsLossSeconds")
     private val battery = intPreferencesKey("batteryWarningPercent")
     private val storage = intPreferencesKey("storageWarningMb")
     private val failure = MutableStateFlow(false)
@@ -78,6 +79,7 @@ class SettingsRepository(context: Context) {
             mapSource = MapSource.entries.find { it.name == values[source] } ?: defaults.mapSource,
             confirmStop = values[confirm] ?: defaults.confirmStop,
             keepScreenOn = values[screen] ?: defaults.keepScreenOn,
+            gpsLossSeconds = values[gpsLoss]?.takeIf { it in AppSettings.gpsLossOptions } ?: defaults.gpsLossSeconds,
             batteryWarningPercent = values[battery]?.takeIf { it in AppSettings.batteryOptions }
                 ?: defaults.batteryWarningPercent,
             storageWarningMb = values[storage]?.takeIf { it in AppSettings.storageOptions }
@@ -106,6 +108,7 @@ class SettingsRepository(context: Context) {
             it[source] = options.mapSource.name
             it[confirm] = options.confirmStop
             it[screen] = options.keepScreenOn
+            it[gpsLoss] = options.gpsLossSeconds
             it[battery] = options.batteryWarningPercent
             it[storage] = options.storageWarningMb
         }
@@ -122,6 +125,12 @@ class SettingsRepository(context: Context) {
 
     /** Enables the awake flag only for an active dashboard. */
     fun keepScreenOn(enabled: Boolean) = save(screen, enabled)
+
+    /** Changes only the warning delay, never fix freshness or trip analysis. */
+    fun warnAfterGpsLoss(seconds: Int) {
+        require(seconds in AppSettings.gpsLossOptions)
+        save(gpsLoss, seconds)
+    }
 
     /** Changes the advisory battery level without modifying the shutdown threshold. */
     fun warnAtBattery(percent: Int) {

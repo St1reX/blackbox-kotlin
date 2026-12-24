@@ -17,8 +17,6 @@
     <string name="distance">DYSTANS</string>
     <string name="speed">PRĘDKOŚĆ</string>
     <string name="speed_unit">km/h</string>
-    <string name="show_demo">Pokaż dane demo</string>
-    <string name="hide_demo">Zamknij demo</string>
     <string name="dashboard">Pulpit</string>
     <string name="history">Historia</string>
     <string name="history_trash">Kosz</string>
@@ -150,6 +148,10 @@
     <string name="map_fit">Cała trasa</string>
     <string name="show_stops">Pokaż postoje · %1$d</string>
     <string name="hide_stops">Ukryj postoje · %1$d</string>
+    <string name="stop_number">Postój %1$02d</string>
+    <string name="stop_catalog_note">Postoje powyżej minuty. Dotknij postoju, aby pokazać go na mapie.</string>
+    <string name="route_places">%1$s → %2$s</string>
+    <string name="place_privacy">Nazwy miejsc w historii i katalogu postojów pobiera geokoder Androida po połączeniu z internetem. Dostawca może otrzymać przybliżone współrzędne tych miejsc.</string>
     <string name="stop_length">Czas postoju · %1$s</string>
     <string name="show_samples">Pokaż surowe pomiary</string>
     <string name="hide_samples">Ukryj surowe pomiary</string>
@@ -198,6 +200,8 @@
     <string name="gps_waiting">Oczekiwanie na pozycję</string>
     <string name="gps_permission_required">Wymagana dokładna lokalizacja</string>
     <string name="gps_unavailable">Odbiornik GPS niedostępny</string>
+    <string name="gps_loss_timeout">Ostrzeżenie o utracie GPS · s</string>
+    <string name="gps_loss_note">Po 5 s bez nowej pozycji odczyty znikają. Wybrany czas dotyczy tylko ostrzeżenia. Rejestracja trwa dalej.</string>
     <string name="gps_lost">Utracono sygnał GPS</string>
     <string name="gps_live">GPS na żywo</string>
     <string name="gps_accuracy">Dokładność pozycji</string>

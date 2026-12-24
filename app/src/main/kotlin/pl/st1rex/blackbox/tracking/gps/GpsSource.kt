@@ -14,19 +14,25 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.tracking.RecorderConfig
 
 sealed interface GpsReading {
     data object Waiting : GpsReading
     data object PermissionRequired : GpsReading
     data object Unavailable : GpsReading
+    data class Stale(val history: List<SpeedPoint>) : GpsReading
     data class Lost(val history: List<SpeedPoint>) : GpsReading
     data class Fix(val sample: GpsSample, val history: List<SpeedPoint>, val measuredHz: Double?) : GpsReading
 }
 
-class GpsSource(private val context: Context) {
+class GpsSource(private val context: Context, private val settings: StateFlow<AppSettings>) {
     /** Runs a screen-bound preview only when the recorder does not own GPS. */
     val readings: Flow<GpsReading> = callbackFlow {
         val subscription = subscribe(this, onReading = { trySend(it) })
@@ -74,7 +80,15 @@ class GpsSource(private val context: Context) {
                 expiry = scope.launch {
                     delay(remainingMs)
                     history.interrupt()
-                    onReading(GpsReading.Lost(recent))
+                    // Re-evaluate only an expired fix, without restarting GPS on preference changes.
+                    settings.map { it.gpsLossSeconds }.distinctUntilChanged().collectLatest { seconds ->
+                        val remaining = seconds * 1_000L - (SystemClock.elapsedRealtimeNanos() - timestamp) / 1_000_000L
+                        if (remaining > 0) {
+                            onReading(GpsReading.Stale(fix.history))
+                            delay(remaining)
+                        }
+                        if (!closed && latestNs == timestamp) onReading(GpsReading.Lost(fix.history))
+                    }
                 }
             }
 

@@ -50,6 +50,9 @@ internal fun RecordingSettings(settings: AppSettings, repository: SettingsReposi
         }
     }
     Caption(stringResource(R.string.recording_note))
+    Threshold(stringResource(R.string.gps_loss_timeout), AppSettings.gpsLossOptions,
+        settings.gpsLossSeconds, repository::warnAfterGpsLoss)
+    Caption(stringResource(R.string.gps_loss_note), Modifier.padding(top = 8.dp))
 }
 
 /** Presents only the supported alert values. */

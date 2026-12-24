@@ -44,6 +44,7 @@ import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripIconButton
 import pl.st1rex.blackbox.ui.components.distanceLabel
 import pl.st1rex.blackbox.ui.components.formatDuration
+import pl.st1rex.blackbox.ui.components.placeLabel
 import pl.st1rex.blackbox.ui.components.satinClick
 import pl.st1rex.blackbox.ui.components.speedLabel
 import pl.st1rex.blackbox.ui.components.tripDurationLabel
@@ -157,6 +158,12 @@ internal fun HistoryTripCard(
         start.toLocalDate() == end.toLocalDate() -> time.format(end)
         else -> nextDay.format(end)
     }
+    val departure = placeLabel(summary?.takeIf { it.arrival != null }?.departure)
+    val arrival = placeLabel(summary?.arrival)
+    val hours = "${time.format(start)} – $endLabel"
+    val route = if (departure != null || arrival != null) {
+        stringResource(R.string.route_places, departure ?: "—", arrival ?: "—")
+    } else null
     val open = stringResource(R.string.view_trip)
     val interrupted = trip.interrupted || (summary?.gaps ?: 0) > 0
     Row(
@@ -174,9 +181,10 @@ internal fun HistoryTripCard(
             TimelineMark(interrupted, index)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap.xs)) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    BasicText("${time.format(start)} – $endLabel", style = type.small.copy(color = colors.onSurface))
+                    BasicText(route ?: hours, style = type.small.copy(color = colors.onSurface))
                     BasicText(distanceLabel(stats?.distanceMeters), style = type.large.copy(color = colors.onSurface))
                 }
+                if (route != null) BasicText(hours, style = type.muted.copy(color = colors.onMuted))
                 BasicText(
                     when {
                         result == null -> stringResource(R.string.storage_loading)

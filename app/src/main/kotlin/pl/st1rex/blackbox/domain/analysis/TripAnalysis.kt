@@ -13,7 +13,10 @@ internal data class RoutePoint(
     val segmentSpeedMps: Double?,
 )
 
-internal data class TripStop(val point: RoutePoint, val durationMs: Long)
+internal data class TripStop(val point: RoutePoint, val end: RoutePoint) {
+    val durationNs = end.elapsedNs - point.elapsedNs
+    val durationMs get() = durationNs / 1_000_000L
+}
 
 internal data class TripAnalysis(
     val statistics: TripStatistics,

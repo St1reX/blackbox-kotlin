@@ -77,6 +77,7 @@ internal suspend fun DataOutputStream.writeRecords(dao: TripDao, options: AppSet
     writeBoolean(options.keepScreenOn)
     writeInt(options.batteryWarningPercent)
     writeInt(options.storageWarningMb)
+    writeInt(options.gpsLossSeconds)
     val trips = dao.allTrips()
     require(trips.size <= MAX_TRIPS)
     writeInt(trips.size)
@@ -107,13 +108,14 @@ internal suspend fun DataOutputStream.writeRecords(dao: TripDao, options: AppSet
 }
 
 /** Checks record structure and merges missing UUIDs without changing existing trips. */
-internal suspend fun DataInputStream.readRecords(dao: TripDao, expected: Int): ImportSummary {
+internal suspend fun DataInputStream.readRecords(dao: TripDao, expected: Int, version: Int): ImportSummary {
     val options = AppSettings(
         mapSource = MapSource.valueOf(readUTF()),
         confirmStop = flag(),
         keepScreenOn = flag(),
         batteryWarningPercent = readInt().also { require(it in AppSettings.batteryOptions) },
         storageWarningMb = readInt().also { require(it in AppSettings.storageOptions) },
+        gpsLossSeconds = if (version == 1) 5 else readInt().also { require(it in AppSettings.gpsLossOptions) },
     )
     val count = readInt()
     require(count in 0..MAX_TRIPS && count == expected)
