@@ -1,14 +1,11 @@
 package pl.st1rex.blackbox.ui.pages.tripdetails
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -17,14 +14,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.data.TripRepository
-import pl.st1rex.blackbox.tracking.gps.GpsSample
 import pl.st1rex.blackbox.ui.components.ActionButton
 import pl.st1rex.blackbox.ui.components.Caption
-import pl.st1rex.blackbox.ui.components.GpsSampleCard
 import pl.st1rex.blackbox.ui.components.InfoCard
 import pl.st1rex.blackbox.ui.components.SatinAction
 import pl.st1rex.blackbox.ui.components.StatusLight
@@ -32,26 +26,12 @@ import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripList
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
-/** Shows the route and analysis before optionally loading individual GPS pages. */
+/** Shows the route, trip statistics, export action and optional stop catalogue. */
 @Composable
 fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) {
     val model = viewModel<TripDetailsViewModel>(key = id.toString()) { TripDetailsViewModel(id, repository) }
     val result by model.state.collectAsStateWithLifecycle()
     var stops by rememberSaveable(id) { mutableStateOf(false) }
-    var raw by rememberSaveable(id) { mutableStateOf(false) }
-    var pages by remember(id) { mutableStateOf(listOf(Long.MIN_VALUE)) }
-    val page by produceState<Result<List<GpsSample>>?>(null, raw, pages, id) {
-        value = null
-        if (raw) {
-            value = try {
-                Result.success(repository.rawPage(id, pages.last()))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
-        }
-    }
     val details = result?.getOrNull()
     val timeline = details?.analysis?.points?.takeIf { it.isNotEmpty() }?.let { points ->
         rememberSaveable(id, saver = TripTimeline.saver(points)) { TripTimeline(points) }
@@ -88,7 +68,10 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         if (timeline != null) {
             item(key = "route") { TripMap(details, timeline) { place = it } }
         } else {
-            item { InfoCard(stringResource(R.string.map_title), stringResource(R.string.map_no_points)) }
+            item {
+                val message = if (analysis.sampleCount == 0) R.string.no_fixes else R.string.map_no_points
+                InfoCard(stringResource(R.string.map_title), stringResource(message))
+            }
         }
         item(key = "summary") { TripOverview(statistics, trip.interrupted) }
         item(key = "breakdown") { TripBreakdown(statistics) }
@@ -111,45 +94,6 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
                     }
                 }
             }
-        }
-        item {
-            InfoCard(
-                stringResource(R.string.saved_samples),
-                if (analysis.sampleCount == 0) stringResource(R.string.no_fixes) else analysis.sampleCount.toString(),
-            ) {
-                if (analysis.sampleCount > 0) {
-                    val label = if (raw) R.string.hide_samples else R.string.show_samples
-                    ActionButton(stringResource(label), { raw = !raw }, Modifier.fillMaxWidth())
-                }
-            }
-        }
-        if (!raw) return@TripList
-        val samples = page?.getOrNull()
-        if (samples == null) {
-            item {
-                val message = if (page == null) R.string.storage_loading else R.string.storage_failed
-                InfoCard(stringResource(R.string.saved_samples), stringResource(message))
-            }
-            return@TripList
-        }
-        item {
-            if (pages.size > 1) {
-                ActionButton(stringResource(R.string.previous_samples), { pages = pages.dropLast(1) }, Modifier.fillMaxWidth())
-            }
-            val last = samples.lastOrNull()
-            if (last != null && last.elapsedRealtimeNs != analysis.lastElapsedNs) {
-                ActionButton(
-                    stringResource(R.string.next_samples, pages.size + 1),
-                    { pages = pages + last.elapsedRealtimeNs },
-                    Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        items(samples, key = { it.elapsedRealtimeNs }) { sample ->
-            if (sample.elapsedRealtimeNs in statistics.gapMarkersNs) {
-                StatusLight(stringResource(R.string.trip_gap), RikkaTheme.colors.warning)
-            }
-            GpsSampleCard(sample)
         }
     }
 }

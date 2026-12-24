@@ -10,7 +10,7 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz poprawki 25A–25F. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A–25G. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
@@ -66,7 +66,7 @@ Wersja 1.0 nie wysyła danych do domu.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły łączą mapę i interaktywne wykresy wspólnym wyborem czasu.
-  Dalej pokazują statystyki, postoje i surowe pomiary z oznaczeniami przerw.
+  Dalej pokazują statystyki, eksport i katalog postojów.
   Z poziomu szczegółów można lokalnie wyeksportować trasę GPX lub pomiary CSV.
   Ustawienia pozwalają utworzyć i przywrócić kopię ZIP. Cały kosz można
   trwale opróżnić po osobnym potwierdzeniu w historii.
@@ -261,7 +261,7 @@ zatrzymanie z powiadomienia, awaria zapisu i ponowne wejście po przerwaniu proc
 Pulpit mierzy czas od rozpoczęcia sesji zegarem monotonicznym, również podczas
 oczekiwania na GPS. Licznik rośnie po zatwierdzeniu nowych próbek przez Room.
 Historia pobiera metadane zakończonych sesji od najnowszej. Szczegóły pobierają
-przejazd po UUID partiami i wyświetlają pomiary w kolejności pozyskania.
+przejazd po UUID partiami do analizy w kolejności pozyskania.
 Godziny sesji są lokalne, jej czas w historii wynika ze znaczników UTC początku
 i końca. Przy zmianie zegara systemowego może różnić się od licznika na żywo.
 Do sprawdzenia na urządzeniu pozostają powrót z tła, zgodność licznika z historią,
@@ -438,11 +438,11 @@ z [Protomaps](https://github.com/protomaps/basemaps-assets) z licencją OFL w as
 
 `TripDetailsViewModel` analizuje dane partiami po 512 próbek. Przechowuje punkty
 trasy i przygotowuje GeoJSON oraz uproszczone serie wykresów poza wątkiem UI.
-Surowe pomiary są pobierane stronami po rozwinięciu. MapLibre Native 12.3.1 rysuje
+MapLibre Native 12.3.1 rysuje
 trasę na ciemnym tle lub podkładzie, także w trybie pełnoekranowym.
 Na A56 sprawdzić import i wymianę, przerwany import, brak podkładu, etykiety,
 gesty, powrót z tła, obrót, postoje, przerwy, trasę bez pozycji i z jedną pozycją,
-zużycie pamięci i stronicowanie na długim przejeździe.
+zużycie pamięci na długim przejeździe.
 
 ### Uzupełnienie etapu 16 — wybór podkładu mapy
 
@@ -565,8 +565,8 @@ Projekt ekranów do realizacji w etapach 20–24
   historię, pusty filtr i brak pomiarów. Powrót zachowuje filtr i miejsce na liście.
 - **Szczegóły** — powrót, data i stan kompletności nad mapą. Poniżej dystans,
   czas, prędkości i wykresy ze wspólnym zaznaczeniem czasu. W luce brak markera
-  i wartości. Przy braku pozycji wyjaśnienie zamiast pustej mapy. Dalej postoje,
-  rozwijane pomiary i eksport zgodny z dostępnością danych.
+  i wartości. Przy braku pozycji wyjaśnienie zamiast pustej mapy. Dalej postoje
+  i eksport zgodny z dostępnością danych.
 
 | Stan | Odczyt i sterowanie |
 | --- | --- |
@@ -880,6 +880,15 @@ Sprawdzić pulpit przy dużym tekście i ostrzeżeniach. Etap 26 pozostaje odło
 Kompilacja Kotlin offline z KSP i zasobami oraz przegląd diffu i importów.
 Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić widoczność
 krawędzi przy niskiej jasności oraz podczas przeciągania.
+
+### 25G. Szczegóły bez listy surowych pomiarów
+
+- [x] Usunąć kartę próbek GPS i stronicowanie z widoku przejazdu. Zachować
+  informację o braku pomiarów przy mapie. Zapis, analiza i eksport CSV bez zmian.
+
+Sprawdzono kompilację Kotlin offline z KSP i zasobami, diff, importy i odwołania.
+Bez uruchamiania aplikacji, testów i migracji. Na telefonie sprawdzić szczegóły
+przejazdu z pomiarami i bez nich.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 

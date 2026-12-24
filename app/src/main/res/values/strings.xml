@@ -18,7 +18,6 @@
     <string name="demo">DANE DEMO</string>
     <string name="empty">BRAK POMIARÓW</string>
     <string name="distance">DYSTANS</string>
-    <string name="speed">PRĘDKOŚĆ</string>
     <string name="speed_unit">km/h</string>
     <string name="dashboard">Pulpit</string>
     <string name="history">Historia</string>
@@ -156,10 +155,6 @@
     <string name="route_places">%1$s → %2$s</string>
     <string name="place_privacy">Nazwy miejsc w historii i katalogu postojów pobiera geokoder Androida po połączeniu z internetem. Dostawca może otrzymać przybliżone współrzędne tych miejsc.</string>
     <string name="stop_length">Czas postoju · %1$s</string>
-    <string name="show_samples">Pokaż surowe pomiary</string>
-    <string name="hide_samples">Ukryj surowe pomiary</string>
-    <string name="previous_samples">Poprzednia strona</string>
-    <string name="next_samples">Przejdź do strony %1$d</string>
     <string name="trip_statistics">Statystyki przejazdu</string>
     <string name="trip_moving">W ruchu</string>
     <string name="trip_stopped">Postój</string>
@@ -172,7 +167,6 @@
     <string name="trip_distance_label">Dystans</string>
     <string name="trip_distance_km">%1$.2f km</string>
     <string name="trip_speed_kmh">%1$.1f km/h</string>
-    <string name="trip_gap">Przerwa w danych GPS</string>
     <string name="trip_clock_warning">Niespójne znaczniki czasu. Czas sesji i czas bez danych są nieznane.</string>
     <string name="return_history">Wróć do historii</string>
     <string name="no_trips">Brak zakończonych przejazdów</string>
@@ -211,10 +205,8 @@
     <string name="gps_coordinates">%1$.6f°, %2$.6f°</string>
     <string name="gps_altitude">Wysokość</string>
     <string name="gps_bearing">Kierunek ruchu</string>
-    <string name="gps_time">UTC · %1$s</string>
     <string name="gps_value">%1$.2f %2$s</string>
     <string name="gps_value_accuracy">%1$.2f ± %2$.2f %3$s</string>
-    <string name="gps_line">%1$s · %2$s</string>
     <string name="recording">Rejestrowanie</string>
     <string name="recording_note">Rejestrację uruchomisz przyciskiem START. Po wygaszeniu ekranu telefon nadal zbiera dane GPS. Użyj STOP w aplikacji lub w powiadomieniu.</string>
     <string name="stop_recording">Zatrzymaj rejestrację</string>

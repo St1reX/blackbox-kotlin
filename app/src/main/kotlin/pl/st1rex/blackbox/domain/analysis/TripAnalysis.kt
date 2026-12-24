@@ -24,5 +24,4 @@ internal data class TripAnalysis(
     val stops: List<TripStop>,
     val sampleCount: Int,
     val lastUtcMs: Long?,
-    val lastElapsedNs: Long?,
 )

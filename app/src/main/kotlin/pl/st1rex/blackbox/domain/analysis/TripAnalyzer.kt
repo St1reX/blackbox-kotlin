@@ -11,7 +11,6 @@ internal class TripAnalyzer(start: Long, end: Long, interrupted: Boolean) {
     private val stops = mutableListOf<TripStop>()
     private var count = 0
     private var lastTime: Long? = null
-    private var lastElapsedNs: Long? = null
     private val calculator = TripStatisticsCalculator(start, end, interrupted, true) { from, to ->
         val index = points.binarySearchBy(from) { it.elapsedNs }
         val last = points.binarySearchBy(to) { it.elapsedNs }
@@ -22,7 +21,6 @@ internal class TripAnalyzer(start: Long, end: Long, interrupted: Boolean) {
     fun add(sample: GpsSample) {
         count++
         lastTime = sample.timestampUtcMs
-        lastElapsedNs = sample.elapsedRealtimeNs
         val speed = calculator.add(sample)
         if (!sample.validPosition()) return
         points.add(
@@ -39,6 +37,6 @@ internal class TripAnalyzer(start: Long, end: Long, interrupted: Boolean) {
         val route = points.filterIndexed { index, point ->
             point.segmentSpeedMps != null || points.getOrNull(index + 1)?.segmentSpeedMps != null
         }
-        return TripAnalysis(statistics, route.ifEmpty { points }, stops, count, lastTime, lastElapsedNs)
+        return TripAnalysis(statistics, route.ifEmpty { points }, stops, count, lastTime)
     }
 }

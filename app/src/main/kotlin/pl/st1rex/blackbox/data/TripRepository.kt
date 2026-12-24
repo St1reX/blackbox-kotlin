@@ -129,8 +129,4 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
         val events = dao.events(id)
         CompletedTrip(id, trip.startedAtUtcMs, end, events.any { it.type == INTERRUPTION }, events.any { it.type == TRASH })
     }
-
-    /** Retrieves a single expandable page of original measurements. */
-    suspend fun rawPage(id: UUID, after: Long): List<GpsSample> =
-        dao.samplePage(id, after, PAGE_SIZE).map { it.sample }
 }
