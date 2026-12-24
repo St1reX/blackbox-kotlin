@@ -55,7 +55,6 @@ fun DashboardScreen(
     live: DashboardUiState?,
     recovery: RecoveryState,
     settings: AppSettings,
-    onRecordingAction: () -> Unit,
 ) {
     val colors = RikkaTheme.colors
     val gap = RikkaTheme.spacing
@@ -94,10 +93,6 @@ fun DashboardScreen(
             if (warning != null) StatusLight(stringResource(warning.messageId()), colors.warning)
             if (sample != null && speed == null) StatusLight(stringResource(R.string.dashboard_no_speed), colors.warning)
         }
-        val controls: @Composable () -> Unit = {
-            val button = Modifier.padding(vertical = breathingRoom).widthIn(max = 212.dp).fillMaxWidth()
-            if (!demo) RecordingControls(recording, recovery, status, reading, settings.confirmStop, live, onRecordingAction, button)
-        }
         if (landscape) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 SpeedDial(speed, stopped, Modifier.weight(1f))
@@ -107,7 +102,6 @@ fun DashboardScreen(
                         if (showMetrics) TripMetrics(live, demo)
                         if (showChart) DashboardChart(reading, live, demo)
                     }
-                    controls()
                 }
             }
         } else {
@@ -120,7 +114,6 @@ fun DashboardScreen(
                 SpeedDial(speed, stopped, Modifier.weight(1f))
                 if (showMetrics) TripMetrics(live, demo)
                 if (showChart) DashboardChart(reading, live, demo)
-                controls()
             }
         }
     }

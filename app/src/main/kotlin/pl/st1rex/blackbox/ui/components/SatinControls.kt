@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 internal val satinGradient = Brush.linearGradient(listOf(Color(0xFF221F32), Color(0xFF1B1926)))
-private val actionGradient = Brush.horizontalGradient(listOf(Color(0xFF989BFF), Color(0xFFB49AFF), Color(0xFFC4B1FF)))
+internal val actionGradient = Brush.horizontalGradient(listOf(Color(0xFF989BFF), Color(0xFFB49AFF), Color(0xFFC4B1FF)))
 
 /** Gives related rows one continuous, rounded surface. */
 @Composable

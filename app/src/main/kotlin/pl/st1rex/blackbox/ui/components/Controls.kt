@@ -69,14 +69,12 @@ fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    inverse: Boolean = false,
     destructive: Boolean = false,
 ) {
     val colors = RikkaTheme.colors
     val background by animateColorAsState(
         when {
             !enabled -> colors.onMuted
-            inverse -> colors.inverseSurface
             destructive -> colors.destructive
             else -> colors.primary
         },
@@ -91,7 +89,7 @@ fun ActionButton(
         contentAlignment = Alignment.Center,
     ) {
         BasicText(label, style = RikkaTheme.typography.p.copy(
-            color = if (inverse) colors.onInverseSurface else colors.onPrimary,
+            color = colors.onPrimary,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         ))

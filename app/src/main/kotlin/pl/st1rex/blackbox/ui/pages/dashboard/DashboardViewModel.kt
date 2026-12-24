@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import pl.st1rex.blackbox.tracking.recording.Recorder
 
-/** Updates the clock and observes shared resources only while the live dashboard is visible. */
+/** Updates the clock and observes shared resources only while the dashboard or stop confirmation is visible. */
 class DashboardViewModel(recorder: Recorder) : ViewModel() {
     private val clock = flow {
         while (true) {

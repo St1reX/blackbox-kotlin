@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name" translatable="false">BLACKBOX</string>
+    <string name="orbit_setup">Ustaw</string>
+    <string name="orbit_retry">Ponów</string>
+    <string name="orbit_demo">DEMO</string>
     <string name="dashboard_start">START</string>
     <string name="dashboard_stop">STOP</string>
     <string name="dashboard_starting">Uruchamianie…</string>
@@ -66,7 +69,7 @@
     <string name="setup_ready">Możesz nagrywać</string>
     <string name="setup_first">Przed pierwszą trasą</string>
     <string name="setup_complete">Wszystko gotowe</string>
-    <string name="setup_manual">Uruchom zapis ręcznie na pulpicie.</string>
+    <string name="setup_manual">Uruchom zapis przyciskiem START u dołu ekranu.</string>
     <string name="setup_battery">Sprawdź ustawienia baterii</string>
     <string name="setup_continue">Przejdź do brakującego kroku</string>
     <string name="setup_later">Skonfiguruję później</string>
@@ -196,7 +199,7 @@
     <string name="speed_range">%1$d–%2$d km/h</string>
     <string name="android_version">Android %1$s · API %2$d</string>
     <string name="gps_hz">%1$.2f Hz</string>
-    <string name="gps_note">Bieżące pomiary GPS trafiają do bazy tylko po uruchomieniu rejestracji na pulpicie.</string>
+    <string name="gps_note">Bieżące pomiary GPS trafiają do bazy tylko po uruchomieniu rejestracji.</string>
     <string name="gps_waiting">Oczekiwanie na pozycję</string>
     <string name="gps_permission_required">Wymagana dokładna lokalizacja</string>
     <string name="gps_unavailable">Odbiornik GPS niedostępny</string>
@@ -213,13 +216,13 @@
     <string name="gps_value_accuracy">%1$.2f ± %2$.2f %3$s</string>
     <string name="gps_line">%1$s · %2$s</string>
     <string name="recording">Rejestrowanie</string>
-    <string name="recording_note">Rejestrację uruchomisz na pulpicie. Po wygaszeniu ekranu telefon nadal zbiera dane GPS. Zatrzymaj zapis na pulpicie lub w powiadomieniu.</string>
+    <string name="recording_note">Rejestrację uruchomisz przyciskiem START. Po wygaszeniu ekranu telefon nadal zbiera dane GPS. Użyj STOP w aplikacji lub w powiadomieniu.</string>
     <string name="stop_recording">Zatrzymaj rejestrację</string>
     <string name="recording_background">Rejestracja GPS w toku</string>
     <string name="recording_starting">Uruchamianie rejestratora…</string>
     <string name="recording_stopping">Kończenie zapisu…</string>
     <string name="recording_needs_setup">Nie można uruchomić GPS. Sprawdź lokalizację i uprawnienia telefonu.</string>
-    <string name="recording_start_failed">Android nie uruchomił usługi. Spróbuj ponownie z pulpitu.</string>
+    <string name="recording_start_failed">Android nie uruchomił usługi. Spróbuj ponownie.</string>
     <string name="recording_write_failed">Błąd zapisu. Rejestracja zatrzymana. Ostatnie próbki mogą być niekompletne.</string>
     <string name="recording_interrupted">Rejestracja została przerwana.</string>
     <string name="recording_low_storage">Za mało miejsca na zapis. Zwolnij miejsce i ponów START.</string>
@@ -262,7 +265,7 @@
     <string name="power_battery">Zasilanie z baterii</string>
     <string name="power_unknown">Źródło zasilania nieznane</string>
     <string name="recovery_checking">Sprawdzanie przerwanych przejazdów…</string>
-    <string name="recovery_failed">Nie udało się sprawdzić lub zamknąć poprzedniej sesji. Ponów odzyskiwanie na pulpicie.</string>
+    <string name="recovery_failed">Nie udało się sprawdzić lub zamknąć poprzedniej sesji. Ponów odzyskiwanie.</string>
     <string name="recovery_retry">Ponów odzyskiwanie</string>
     <string name="recovery_done">Przerwaną rejestrację znajdziesz w historii.</string>
     <string name="trip_incomplete">Niepełny przejazd</string>

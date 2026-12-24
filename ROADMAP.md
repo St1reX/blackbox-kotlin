@@ -10,12 +10,15 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz sprint poprawkowy 25A. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A i 25B. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
-  ikonografię, animację startową, adaptacyjny kokpit, pływający pasek zakładek,
+  ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
+- **Weryfikacja 25B** — kompilacja Kotlin offline z KSP i zasobami, przegląd
+  diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
+  Płynność przy 120 Hz i odczucia haptyczne wymagają sprawdzenia na telefonie.
 - **Weryfikacja 25A** — kompilacja Kotlin offline z KSP i zasobami, przegląd
   diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
   Scenariusze do sprawdzenia na urządzeniu opisano w 25A.
@@ -68,7 +71,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — osobna korekta dolnej nawigacji po ustaleniu projektu.
+- **Następny krok** — ocena kompaktowej Orbity na A56 według listy w 25B.
   Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
@@ -94,7 +97,7 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 | Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
 | Gesty Atlasu na A56 | Ocenić strefę chwytania kursora 24 dp oraz minimalny zakres 5 s i maksymalne powiększenie 512× |
 | Układ diagnostyki na A56 | Ocenić czytelność dwóch kolumn kafelków przy dużym tekście i widoczność komunikatów o blokadach |
-| Ruch i haptyka na A56 | Ocenić rozróżnialność impulsów START i STOP, tło aktywnej zakładki oraz tempo otwierania i zamykania okien przy różnych skalach systemowych |
+| Ruch i haptyka na A56 | Ocenić rozróżnialność impulsów START i STOP, impuls zmiany zakładki i czytelność Orbity oraz tempo otwierania i zamykania okien przy różnych skalach systemowych |
 
 ### Jak aktualizować ten dokument
 
@@ -300,7 +303,7 @@ Room w jednej transakcji oznacza niedomknięte sesje zdarzeniem `recording_inter
 i zamyka je na ostatnim utrwalonym pomiarze, najwcześniej na czasie startu.
 Historia i szczegóły oznaczają niepełny przejazd. Gdy nie ma pomiarów, czas pozostaje
 nieznany w UI. START jest zablokowany do udanego sprawdzenia bazy. Po błędzie
-można ponowić odzyskiwanie na pulpicie. Nie zmieniono schematu v1.
+można ponowić odzyskiwanie w dolnej nawigacji. Nie zmieniono schematu v1.
 
 Do sprawdzenia na urządzeniu pozostają przerwanie procesu z próbkami i bez nich,
 restart telefonu, ponowne otwarcie bez duplikatów, obrót ekranu w trakcie zapisu,
@@ -380,7 +383,7 @@ Historia korzysta z tego samego algorytmu. Pulpit wstrzymuje doliczanie dystansu
 podczas potwierdzania postoju. Spóźnione próbki pozostają w Room, ale liczy je
 dopiero historia po uporządkowaniu pomiarów. Schemat v1 bez zmian.
 
-`DashboardViewModel` łączy postęp, zasilanie i zegar podczas wyświetlania pulpitu.
+`DashboardViewModel` łączy postęp, zasilanie i zegar podczas wyświetlania pulpitu lub potwierdzenia STOP.
 Cyfry prędkości są aktualizowane po otrzymaniu pozycji bez czekania na bazę.
 Od etapu 25 wskaźnik zmienia się razem z cyframi. `SpeedHistory` utrzymuje do 64 punktów z ostatniej
 minuty w ramach nasłuchu GPS. Wykres pomija luki i brakujące prędkości.
@@ -618,7 +621,7 @@ Uzgodniono przekazanie istniejącego wyniku klasyfikacji postoju przez
 Pulpit używa tarczy 270° z zakresem 0–240 km/h i niezależnym od skali odczytem
 liczbowym. Rozmiar cyfr zależy od miejsca na instrument. Podziałka i etykiety
 są buforowane. Na małych ekranach priorytet mają cyfry i sterowanie sesją.
-W szerokim układzie tarcza zajmuje lewą stronę, informacje i akcja prawą.
+W szerokim układzie tarcza zajmuje lewą stronę, informacje prawą. Od 25B nagrywanie obsługuje Orbita.
 Usunięto z nagłówka wskaźnik baterii i przycisk wraz z oknem „Pomiary”.
 Ostrzeżenia pozostają na pulpicie. Od 25A demo można przełączyć tylko w ustawieniach.
 Aktywna zakładka ma podpis, pozostałe opis dostępności.
@@ -627,7 +630,7 @@ Od etapu 25 otoczka ametystowej kropki reaguje raz przy rozpoczęciu nagrywania.
 zachowuje stałą wysokość. Tytuł, zakres i informację o braku pomiarów przekazuje
 czytnikowi ekranu. Pusty wykres nie rysuje osi, linia na poziomie zera
 oznacza rzeczywiste odczyty. Rząd statusów jest odsunięty od nagłówka.
-START/STOP ma maksymalnie 212 dp szerokości i dodatkowe odstępy. Aktywną
+Od 25B START/STOP ma średnicę 56 dp. Aktywną
 zakładkę wyróżniają kolor, podpis i dodane w etapie 25 gradientowe tło. Tło okna sięga pod pasek gestów.
 Potwierdzenie STOP pokazuje aktywny zapis, bieżący czas i dystans, główną akcję
 „Potwierdź STOP” i osobne „Nagrywaj dalej”. Zamknięcie okna nie kończy sesji.
@@ -806,6 +809,24 @@ postoje dokładnie 60 s i dłuższe, wybór postoju, marker przy krawędzi mapy,
 etykiety skali, brak geokodera, ponowne połączenie, trafność nazw na granicach
 miejscowości oraz import kopii obu wersji. Do oceny pozostaje czytelność
 tras w obrębie jednej miejscowości. Dolna nawigacja bez zmian w 25A.
+
+### 25B. Kompaktowa Orbita
+
+- [x] Zastąpić pasek karuzelą o wysokości 108 dp bez tarczy. Aktywna zakładka
+  ma gradient i podpis, sąsiednie ikony cofają się po łuku, czwarta jest ukryta.
+  Dotyk sąsiada lub poziome przeciągnięcie przełącza o jedną pozycję w pętli.
+- [x] Przenieść START/STOP na cztery główne zakładki. Demo blokuje START.
+  STOP zachowuje powiązanie z sesją, preferencję potwierdzenia i bieżące sumy.
+  Historia i ustawienia obserwują stan dostawcy bez żądania pozycji.
+- [x] Animować obrót warstwami Compose z systemową skalą czasu, bez zmiany
+  pomiarów etykiet podczas obrotu. Po zatwierdzeniu wyboru przez nawigację
+  Android obsługuje impuls SEGMENT_TICK od API 34 lub CLOCK_TICK wcześniej.
+
+Sprawdzono :app:compileDebugKotlin --offline, KSP, zasoby, diff i odwołania.
+Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić szybkie zmiany
+kierunku, przejście Ustawienia ↔ Pulpit, przerwany gest nad START, STOP poza
+pulpitem przy utracie GPS, demo, duży tekst, obrót telefonu, animacje 0× i 1×,
+wyłączoną haptykę i płynność przy 120 Hz. Etap 26 pozostaje odłożony.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 
