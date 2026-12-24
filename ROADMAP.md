@@ -10,12 +10,14 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz poprawki 25A i 25B. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A–25C. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
   ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
+- **Weryfikacja 25C** — kompilacja Kotlin offline z KSP i zasobami, diff i importy.
+  Układ pulpitu i czytelność skali wymagają oceny na telefonie.
 - **Weryfikacja 25B** — kompilacja Kotlin offline z KSP i zasobami, przegląd
   diffu, importów i odwołań. Bez uruchamiania aplikacji, testów i migracji.
   Płynność przy 120 Hz i odczucia haptyczne wymagają sprawdzenia na telefonie.
@@ -71,7 +73,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — ocena kompaktowej Orbity na A56 według listy w 25B.
+- **Następny krok** — wygładzenie zmian łuku GNSS. Do decyzji pozostaje głębia ikon Orbity.
   Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
@@ -827,6 +829,19 @@ Bez uruchamiania aplikacji, testów i migracji. Na A56 sprawdzić szybkie zmiany
 kierunku, przejście Ustawienia ↔ Pulpit, przerwany gest nad START, STOP poza
 pulpitem przy utracie GPS, demo, duży tekst, obrót telefonu, animacje 0× i 1×,
 wyłączoną haptykę i płynność przy 120 Hz. Etap 26 pozostaje odłożony.
+
+### 25C. Pulpit i skala prędkości
+
+- [x] W pionie przesunąć tarczę i metryki w górę, gdy widać wykres.
+  Wysokość wykresu wynosi 100 dp, w tym 84 dp pola pomiarowego. Pod nim
+  pozostaje dodatkowy odstęp przed Orbitą.
+- [x] Oznaczyć zero, połowę i górną granicę w km/h. Pionowe linie co 15 s
+  pozostają nieruchome. W demo skala odpowiada normalizacji do 120 km/h.
+  Bez pomiarów brak osi. Zachowano przerwy GPS i odsłanianie odebranych odcinków.
+
+Kompilacja Kotlin offline, KSP, zasoby, diff i importy sprawdzone. Bez uruchamiania
+aplikacji, testów i migracji. Na A56 ocenić odstępy, duży tekst, zmianę zakresu,
+postój i brak próbek.
 
 ### 26. Płynność, dostępność i starsze urządzenia
 

@@ -12,14 +12,14 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Plots equally spaced, normalized samples with the same fill as recorded telemetry. */
 @Composable
-fun TrendChart(samples: List<Float>, modifier: Modifier = Modifier) {
+fun TrendChart(samples: List<Float>, modifier: Modifier = Modifier, grid: Boolean = true) {
     if (samples.isEmpty()) {
         EmptyMeasurements(modifier)
         return
     }
     val colors = RikkaTheme.colors
     Canvas(modifier.fillMaxWidth().height(64.dp).clearAndSetSemantics {}) {
-        for (line in 0..3) {
+        if (grid) for (line in 0..3) {
             val y = line * size.height / 3
             drawLine(colors.border, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         }

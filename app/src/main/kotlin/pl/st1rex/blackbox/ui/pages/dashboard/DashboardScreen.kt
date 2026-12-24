@@ -20,8 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -106,7 +104,7 @@ fun DashboardScreen(
             }
         } else {
             Column(
-                Modifier.widthIn(max = 520.dp).fillMaxSize(),
+                Modifier.widthIn(max = 520.dp).fillMaxSize().padding(bottom = if (showChart) gap.sm else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap.sm),
             ) {
@@ -124,8 +122,9 @@ fun DashboardScreen(
 private fun DashboardChart(reading: GpsReading?, live: DashboardUiState?, demo: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         if (demo) {
-            val title = stringResource(R.string.speed_window)
-            TrendChart(DemoTrip.trend, Modifier.semantics { contentDescription = title })
+            SpeedChartFrame(DemoTrip.trendCeiling) {
+                TrendChart(DemoTrip.trend, Modifier.fillMaxSize(), grid = false)
+            }
         } else if (live != null) {
             val points = when (reading) {
                 is GpsReading.Fix -> reading.history

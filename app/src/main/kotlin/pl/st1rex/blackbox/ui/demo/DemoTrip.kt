@@ -14,5 +14,6 @@ object DemoTrip {
     val speedKmh = speedsKmh.last()
     val minimumKmh = speedsKmh.min()
     val maximumKmh = speedsKmh.max()
-    val trend = speedsKmh.map { it / 120f }
+    const val trendCeiling = 120
+    val trend = speedsKmh.map { it.toFloat() / trendCeiling }
 }
