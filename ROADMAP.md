@@ -75,7 +75,7 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — ocenić głębię i kontrast Orbity na A56 według 25E–25F.
+- **Następny krok** — ocenić odstęp nad START, głębię i kontrast Orbity na A56.
   Etap 26 i nowe funkcje pozostają na później.
 
 ### Urządzenie do testów
@@ -872,6 +872,8 @@ Sprawdzić pulpit przy dużym tekście i ostrzeżeniach. Etap 26 pozostaje odło
 
 ### 25F. Tło Orbity
 
+- [x] Korekta odstępu nad START/STOP o 4 dp. Cały obszar zajmuje 112 dp,
+  w tym 108 dp na samą Orbitę. Sprawdzono diff bez ponownej kompilacji.
 - [x] Połączyć Satynowe klawisze nieruchomą elipsą bez podziałki, z delikatną
   poświatą i cieniem pod przednim łukiem. Zachować 108 dp i położenie klawiszy.
 

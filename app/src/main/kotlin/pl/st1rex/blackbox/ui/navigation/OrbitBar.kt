@@ -128,7 +128,7 @@ internal fun OrbitBar(selected: Tab, onSelect: (Tab) -> Unit, recorder: @Composa
             }
         }
     }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
         BoxWithConstraints(
             Modifier.widthIn(max = 440.dp).fillMaxWidth().height(108.dp)
                 .pointerInput(selected) {
