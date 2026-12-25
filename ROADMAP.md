@@ -75,8 +75,11 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Następny krok** — ocenić odstęp nad START, głębię i kontrast Orbity na A56.
-  Etap 26 i nowe funkcje pozostają na później.
+- **Plan rozwoju** — [pięć sprintów analizy jazdy](SPRINTY-ANALIZY.md).
+  To osobny plan. Licznik v1.0 pozostaje bez zmian, etap 26 nadal odłożony.
+- **Następny krok rozwojowy** — ocenić dostępność danych o sieci dróg
+  i sprawdzić dopasowanie na krótkiej trasie Kraków ↔ Wieliczka (sprint 0.5).
+  Do oceny na A56 pozostają odstęp nad START, głębia i kontrast Orbity.
 
 ### Urządzenie do testów
 
@@ -89,6 +92,11 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 Ścieżka SDK znajduje się w lokalnym, ignorowanym przez Git pliku `local.properties`.
 
 ### Otwarte decyzje
+
+W planie analizy jazdy do rozstrzygnięcia pozostają źródło i rozmiar lokalnej
+sieci dróg, oczekiwana dokładność 0–100 oraz progi powtarzalności korków.
+Porównano założenia z kodem GPS, mapy, analizy i katalogu postojów.
+Sprawdzono dokumentację i diff. Bez zmian aplikacji, testów i migracji.
 
 | Do ustalenia | Wpływ na projekt |
 | --- | --- |
