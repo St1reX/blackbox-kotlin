@@ -55,6 +55,12 @@ internal fun RunDetails(run: AccelerationRun, repository: TripRepository, active
         RunInterval(run)
         Caption(stringResource(R.string.run_stats, run.distanceMeters, run.worstSpeedErrorMps))
         MeasurementContent(run.tripId, repository, run, active) { data ->
+            val points = data.speed
+            if (points.size >= 2) {
+                val durationNs = points.last().time - points.first().time
+                val measuredHz = (points.size - 1) * 1e9 / durationNs
+                Caption(stringResource(R.string.run_gps_average, measuredHz, points.size))
+            }
             Caption(stringResource(R.string.run_speed))
             val ceiling = maxOf(run.mode.startKmh, run.mode.finishKmh).toFloat()
             SignalChart(data.speed, run.startBeforeNs, run.finishNs, ceiling, 2_500_000_000L)

@@ -96,6 +96,6 @@ internal fun FixRows(fix: GpsReading.Fix) {
         RowDivider()
         SatinRow(Symbol.TIME, "UTC", Instant.ofEpochMilli(sample.timestampUtcMs).toString())
         RowDivider()
-        SatinRow(Symbol.PULSE, stringResource(R.string.diag_requested), "1 Hz")
+        SatinRow(Symbol.PULSE, stringResource(R.string.diag_requested), stringResource(R.string.gps_rate, fix.requestedHz))
     }
 }

@@ -160,9 +160,12 @@ private fun TimingCard(recorder: Recorder, mode: RunMode, active: Boolean, demo:
                 style = RikkaTheme.typography.h3.copy(color = colors.onSurface),
             )
             val accuracy = fix?.sample?.horizontalAccuracyMeters
-            val hz = fix?.measuredHz
-            if (accuracy != null && hz != null) Caption(stringResource(R.string.run_quality, accuracy, hz))
+            if (accuracy != null) Caption(stringResource(R.string.dashboard_gps, accuracy))
             else if (active) GpsReadingLabel(reading)
+        }
+        if (active && fix != null) {
+            val measured = fix.measuredHz?.let { stringResource(R.string.gps_hz, it) } ?: "—"
+            Caption(stringResource(R.string.run_gps_rate, fix.requestedHz, measured))
         }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Stopwatch(state)

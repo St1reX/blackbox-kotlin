@@ -29,7 +29,12 @@ sealed interface GpsReading {
     data object Unavailable : GpsReading
     data class Stale(val history: List<SpeedPoint>) : GpsReading
     data class Lost(val history: List<SpeedPoint>) : GpsReading
-    data class Fix(val sample: GpsSample, val history: List<SpeedPoint>, val measuredHz: Double?) : GpsReading
+    data class Fix(
+        val sample: GpsSample,
+        val history: List<SpeedPoint>,
+        val requestedHz: Int,
+        val measuredHz: Double?,
+    ) : GpsReading
 }
 
 class GpsSource(private val context: Context, private val settings: StateFlow<AppSettings>) {
@@ -45,6 +50,7 @@ class GpsSource(private val context: Context, private val settings: StateFlow<Ap
         scope: CoroutineScope,
         onReading: (GpsReading) -> Unit,
         onSample: (GpsSample) -> Unit = {},
+        highRate: Flow<Boolean>? = null,
     ): Closeable? {
         val manager = context.getSystemService(LocationManager::class.java)
         if (manager == null) {
@@ -101,23 +107,39 @@ class GpsSource(private val context: Context, private val settings: StateFlow<Ap
             }
         }
 
-        try {
-            manager.requestLocationUpdates(
-                RecorderConfig.PROVIDER,
-                RecorderConfig.SAMPLE_INTERVAL_MS,
-                0f,
-                listener,
-                Looper.getMainLooper(),
-            )
+        /** Update the same listener/provider pair without dropping the previous registration first. */
+        fun request(hz: Int): GpsReading? = try {
+            manager.requestLocationUpdates(RecorderConfig.PROVIDER, 1_000L / hz, 0f, listener, Looper.getMainLooper())
+            null
         } catch (_: SecurityException) {
-            onReading(GpsReading.PermissionRequired)
-            return null
+            GpsReading.PermissionRequired
         } catch (_: IllegalArgumentException) {
-            onReading(GpsReading.Unavailable)
+            GpsReading.Unavailable
+        }
+
+        request(RecorderConfig.GPS_HZ)?.let { error ->
+            onReading(error)
             return null
+        }
+        val rateJob = highRate?.let { rates ->
+            scope.launch {
+                rates.distinctUntilChanged().collect { fast ->
+                    val hz = if (fast) RecorderConfig.RUN_GPS_HZ else RecorderConfig.GPS_HZ
+                    if (closed || hz == history.requestedHz) return@collect
+                    val error = request(hz)
+                    if (error == null) {
+                        history.changeRate(hz, SystemClock.elapsedRealtimeNanos())?.let(onReading)
+                    } else if (!fast || error == GpsReading.PermissionRequired) {
+                        history.interrupt()
+                        onReading(error)
+                    }
+                    // A rejected optional fast request leaves the original GPS stream in place.
+                }
+            }
         }
         return Closeable {
             closed = true
+            rateJob?.cancel()
             expiry?.cancel()
             try {
                 manager.removeUpdates(listener)

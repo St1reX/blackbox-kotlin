@@ -18,6 +18,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.domain.statistics.TripStatisticsAccumulator
@@ -127,9 +128,10 @@ class RecordingService : Service() {
     private fun startGps() {
         subscription = app.gps.subscribe(
             scope,
+            highRate = recorder.run.map { it.armed },
             onReading = {
                 recorder.latest.value = it
-                if (it is GpsReading.Lost || it is GpsReading.Stale) recorder.gpsUnavailable()
+                if (it !is GpsReading.Fix) recorder.gpsUnavailable()
             },
             onSample = { sample ->
                 // Main.immediate can hand the item to the consumer before trySend returns.

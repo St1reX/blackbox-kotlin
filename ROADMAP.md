@@ -73,7 +73,8 @@ Wersja 1.0 nie wysyła danych do domu.
   ma osobny rekord, ostatni wynik i historię.
   Akcelerometr i żyroskop domyślnie wyłączone, automatycznie włączane
   na czas uzbrojonej próby. Opcja stałego zapisu w Ustawienia → Rejestrowanie.
-  GPS ma stały interwał 1 s. Historia udostępnia zakończone
+  Podgląd i zwykły zapis żądają GPS 1 Hz, uzbrojona próba żąda 10 Hz.
+  Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły łączą mapę i interaktywne wykresy wspólnym wyborem czasu.
   Dalej pokazują statystyki, eksport i katalog postojów.
@@ -92,7 +93,9 @@ Wersja 1.0 nie wysyła danych do domu.
   kompilację Kotlin offline z KSP, zasoby XML, diff, importy, odwołania,
   definicje tabel v2 i v3, wygenerowany SQL 2 → 3 oraz kod odczytu ZIP v1–v4.
   Bez uruchamiania aplikacji, testów i migracji.
-  Zachowano GPS 1 Hz i ręczne START/STOP. Stoper używa prędkości GPS,
+  Dla przełączania GPS 1 ↔ 10 Hz sprawdzono kompilację Kotlin offline z KSP,
+  XML, diff, importy i odwołania. Bez uruchamiania aplikacji, testów i migracji.
+  Faktyczna częstotliwość na A56 pozostaje nieznana. Stoper używa prędkości GPS,
   a przeciążenia dotyczą telefonu. Sprawdzono kompilację Kotlin offline
   z KSP i zasobami, wygenerowany SQL migracji, zgodność definicji tabel v1,
   XML, diff, importy i odwołania. Nie uruchamiano aplikacji, testów ani migracji.
@@ -103,7 +106,14 @@ Wersja 1.0 nie wysyła danych do domu.
   Porównano ceny dla GPS 1 Hz, limity, prawa do wyników i przydatność dla
   pięciu sprintów. Sprawdzono diff i odnośniki lokalne. Odłożono własny graf.
   Bez zmian w aplikacji, wysyłania tras, kompilacji, testów i migracji.
+- **Google Play — propozycja** — [plan pierwszego dnia i priorytety](SPRINTY.md#propozycja-pierwszego-wydania-w-google-play).
+  Porównano sprinty z manifestem, Gradle i kodem map oraz sprawdzono dokumentację
+  Google i diff. Otwarte są typ konta, docelowy podpis, przeniesienie danych
+  z instalacji debug i zakres pierwszego wydania. Bez uruchamiania aplikacji,
+  testów i migracji. Zadania wydaniowe są w etapie 27.
 - **Następny krok rozwojowy** — 1I, weryfikacja na A56 po wyraźnej prośbie.
+  Na postoju porównać żądaną i zmierzoną częstotliwość GPS przed uzbrojeniem,
+  po 5–10 s oczekiwania i po anulowaniu. Sprawdzić ciągłość sesji i wykresu.
   Najpierw aktualizacja na kopiach baz v1 i v2, odczyt kopii ZIP v1–v4,
   ciągłość GPS i czujników, stabilność postoju i obsługa błędów.
   Następnie pomiar referencyjny na zamkniętym torze oraz koszt pamięci i energii.
@@ -252,7 +262,8 @@ wyłączenie GPS i powrót z ustawień baterii.
 
 Podgląd wymaga dokładnej lokalizacji i włączonego GPS. Poza rejestracją pomiary są aktywne tylko
 na pulpicie poza demo oraz w diagnostyce, gdy aplikacja jest w stanie RESUMED.
-`RecorderConfig.SAMPLE_INTERVAL_MS` ustala żądany interwał na 1 s.
+`RecorderConfig.GPS_HZ` ustala podstawowe żądanie na 1 Hz. Od sprintu 1
+`RUN_GPS_HZ` tymczasowo podnosi je do 10 Hz podczas uzbrojonej próby.
 Po 5 s od ostatniej pozycji podgląd ukrywa nieaktualne odczyty. Ostrzeżenie
 o utracie sygnału pojawia się domyślnie po 10 s. Czas świeżości jest liczony
 zegarem monotonicznym. Podgląd odrzuca spóźnione pomiary, a usługa przekazuje
@@ -416,7 +427,7 @@ na postoju, skoki pozycji, utrata GPS, zmiana zegara i odzyskane sesje na A56.
 - [x] Pokazać stan sesji, jakość GPS, zapis próbek i zasilanie. Odróżnić brak pomiaru od prędkości zero.
 - [x] Dodać diagnostykę rzeczywistej częstotliwości GPS.
 
-Podgląd i nagrywanie korzystają wyłącznie z 1 Hz. Usunięto przełącznik i odczyt
+Podgląd i nagrywanie poza próbami korzystają z 1 Hz. Usunięto przełącznik i odczyt
 poprzednich preferencji. Próg przerwy w statystykach to 5 s. Od 25A czas
 ostrzeżenia o utracie GPS można wybrać w ustawieniach rejestrowania.
 Diagnostyka pokazuje żądaną częstotliwość,
@@ -582,7 +593,7 @@ importu, eksportu ZIP ani kasowania danych na urządzeniu.
 ## v0.6 — Sprint UI/UX BLACKBOX
 
 Zatwierdzony kierunek to Satyna Motion z Ametystem i Irysem. Zachowujemy
-obsługę offline, ręczny START/STOP i pomiary GPS 1 Hz niezależne od animacji.
+obsługę offline, ręczny START/STOP i pomiary GPS niezależne od animacji.
 
 ### 18. Tożsamość wizualna i układ ekranów
 
@@ -959,7 +970,20 @@ potwierdzeniu. Decyzję o ewentualnej korekcie odstępów podjąć po odbiorze.
 - [ ] Sprawdzić rzeczywiste przejazdy offline z wygaszonym ekranem, postoje, korki i utratę GPS.
 - [ ] Sprawdzić restart, przerwanie procesu, zmiany zasilania oraz integralność sesji i próbek.
 - [ ] Zmierzyć zużycie energii i przyrost bazy podczas pomiarów oraz po zatrzymaniu zapisu. Zapisać wyniki dla docelowego telefonu.
-- [ ] Przygotować podpisany APK i sprawdzić wersję wydaniową, w tym start aplikacji i płynność interfejsu podczas rejestracji.
+- [ ] Sprawdzić aktualizację i odtworzenie ZIP na osobnej instalacji. Przed zmianą
+  podpisu zachować dane z A56. Sprawdzić [zasady aktualizacji aplikacji](https://developer.android.com/google/play/app-updates).
+- [ ] Ustalić wersję i podpis. Przygotować podpisany [Android App Bundle](https://developer.android.com/guide/app-bundle)
+  do Google Play. Sprawdzić biblioteki natywne MapLibre pod kątem [stron 16 KB](https://developer.android.com/guide/practices/page-sizes).
+- [ ] Opisać przechowywanie, usuwanie i eksport danych oraz ruch do OpenFreeMap
+  i geokodera Androida. Udostępnić [politykę prywatności](https://support.google.com/googleplay/android-developer/answer/10144311)
+  w aplikacji i Play Console. Przygotować [Bezpieczeństwo danych](https://support.google.com/googleplay/android-developer/answer/10787469)
+  na podstawie rzeczywistych przepływów w wersji wydaniowej.
+- [ ] Przygotować uzasadnienie [ciągłego dostępu do precyzyjnej lokalizacji](https://support.google.com/googleplay/android-developer/answer/17033915)
+  oraz [deklarację usługi pierwszoplanowej](https://support.google.com/googleplay/android-developer/answer/13392821)
+  z nagraniem START, działania poza ekranem aplikacji i STOP.
+- [ ] Przygotować opis, ikonę, grafikę, zrzuty na danych demo, kontakt, kategorię
+  i klasyfikację treści. Sprawdzić wersję przez test wewnętrzny, następnie
+  przeprowadzić test zamknięty i uwzględnić opinie przed publikacją.
 
 ## Sprint 1 — Pomiary osiągów i przeciążeń
 
@@ -974,6 +998,14 @@ częściach sekundy i jego zakres. Odrzucenie ma widoczną przyczynę, w histori
 zostają udane próby. Kosz i przerwane przejazdy nie wpływają na rekord.
 W szczegółach wyniku są wykresy, dystans z próbek i dokładność prędkości.
 Z poziomu przejazdu można wybrać próbę na wspólnej osi.
+
+W czterech trybach usługa zmienia interwał tego samego odbiornika GPS
+z 1000 na 100 ms od uzbrojenia do końca pomiaru, odrzucenia lub anulowania.
+Zmiana ekranu nie zmienia interwału. Pomiary i Diagnostyka pokazują osobno
+żądanie i częstotliwość z monotonicznych czasów pozycji z ostatnich 5 s.
+Zmiana interwału zeruje okno częstotliwości bez wyczyszczenia wykresu minuty.
+Pierwsze wskazanie wymaga dwóch nowych pozycji. Szczegóły wyniku podają
+średnią między skrajnymi próbkami próby i ich liczbę. Schemat Room i ZIP bez zmian.
 
 Zapis czujników trwa podczas uzbrojenia albo całego nagrywania po włączeniu
 opcji. Po zakończeniu próby wraca aktualna preferencja. Żądane 25 Hz na każdy

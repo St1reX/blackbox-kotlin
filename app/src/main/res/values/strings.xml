@@ -199,6 +199,7 @@
     <string name="speed_range">%1$d–%2$d km/h</string>
     <string name="android_version">Android %1$s · API %2$d</string>
     <string name="gps_hz">%1$.2f Hz</string>
+    <string name="gps_rate">%1$d Hz</string>
     <string name="gps_note">Bieżące pomiary GPS trafiają do bazy tylko po uruchomieniu rejestracji.</string>
     <string name="gps_waiting">Oczekiwanie na pozycję</string>
     <string name="gps_permission_required">Wymagana dokładna lokalizacja</string>
@@ -328,7 +329,8 @@
     <string name="run_history">Historia %1$d–%2$d · %3$d</string>
     <string name="run_no_results">Brak ukończonych prób w tym zakresie.</string>
     <string name="run_stats">Między skrajnymi próbkami GPS %1$.0f m · dokładność prędkości do ±%2$.1f m/s</string>
-    <string name="run_quality">GPS ±%1$.0f m · %2$.1f Hz</string>
+    <string name="run_gps_rate">GPS · żądane %1$d Hz · zmierzone %2$s</string>
+    <string name="run_gps_average">Średnia GPS w próbie · %1$.2f Hz · próbek %2$d</string>
     <string name="run_speed">Prędkość · km/h</string>
     <string name="run_hint">Próby wykonuj na zamkniętym torze. Zabezpiecz telefon i uzbrój pomiar na postoju. Stoper włączy się automatycznie.</string>
     <string name="run_uncertainty">Środek przedziału jest orientacyjny. Zakres wynika z odstępów próbek i nie obejmuje błędu odbiornika.</string>

@@ -16,10 +16,46 @@ Skala od 1 (lokalna zmiana interfejsu) do 5 (nowy algorytm, dane i weryfikacja
 w terenie). Ocena dotyczy pierwszej użytecznej wersji. Sprinty 1 i 2 można
 przyspieszyć, jeśli pozyskanie sieci dróg opóźni prace.
 
+## Propozycja pierwszego wydania w Google Play
+
+Cel wersji 1.0 to ręczny rejestrator GPS z historią, mapą, wykresami,
+eksportem i opcjonalnymi próbami na torze. Pierwszy użytkownik powinien
+umieć zapisać i ponownie otworzyć trasę bez konta, pobierania plików
+czy znajomości ustawień GPS. Poniższe priorytety są propozycją do odbioru.
+
+### Plan na najbliższy dzień
+
+1. [ ] **Rano — zabezpieczenie danych i Play Console.** Ustalić typ i datę
+   utworzenia konta, identyfikator aplikacji i sposób podpisywania. Zachować
+   kopię ZIP z A56 poza aplikacją. Nie zastępować instalacji debug bez
+   sprawdzenia podpisu i odtworzenia danych na osobnej instalacji.
+2. [ ] **Przed południem — 1I i etap 27.** Po uzgodnieniu testów sprawdzić
+   przejazd ze zgaszonym ekranem, powrót z tła, utratę GPS, STOP z powiadomienia
+   i zapis dokładnie jednej sesji. Na postoju sprawdzić 1 → 10 → 1 Hz.
+   Cztery zakresy sprawdzić na zapisanych lub syntetycznych próbkach,
+   później porównać na torze. Błąd zapisu ma pierwszeństwo przed zmianami UI.
+3. [ ] **Po południu — pierwsze uruchomienie i 0.5C.** Wyjaśnić lokalizację
+   przed prośbą o uprawnienia, obsłużyć odmowę i pokazać demo. Uprościć mapę
+   do OpenFreeMap z informacją o dostawcy. Bez sieci zachować lokalny ślad,
+   wykresy i ponowienie pobrania. Sprawdzić stare ustawienia i kopie ZIP.
+4. [ ] **Na koniec — przegląd wersji do testów.** Przejść od czystej instalacji
+   do otwarcia pierwszej trasy. Spisać błędy blokujące testy wewnętrzne,
+   zwłaszcza utratę danych, brak STOP i nieczytelne komunikaty. Przygotować
+   listę testerów, jeśli konto podlega [wymogowi testów zamkniętych](https://support.google.com/googleplay/android-developer/answer/14151465).
+
+### Zakres po pierwszym dniu
+
+| Kiedy | Co robimy | Uzasadnienie |
+| --- | --- | --- |
+| Przed betą | 1I, 0.5C, najważniejsze punkty 26–27 i przygotowanie wydania | Zapis, odczyt, kopie i pierwsza mapa muszą działać na świeżej instalacji. |
+| Po pierwszych opiniach | 2 w wersji uproszczonej — najczęstsze okolice według dni i przejazdów | Korzyść pojawia się po zebraniu historii. Zacząć bez mapy intensywności i rozdzielania dystansu. |
+| Jeśli testerzy zgłoszą problem ze śladem | 0.5B i 0.5D–H | Najpierw ocenić na prawdziwych trasach skalę problemu, koszty, licencje i prywatność. |
+| Po potwierdzeniu potrzeby | 0.7, następnie ewentualnie 3 | Porównanie jezdni i rozróżnianie korków od świateł lub parkingów wymaga wielu powtórzeń i oceny błędów. |
+
 ## Wspólne założenia
 
 - Analizować zakończone przejazdy lokalnie, poza wątkiem interfejsu. Zachować
-  ręczne START/STOP, pracę offline i dotychczasową częstotliwość rejestracji.
+  ręczne START/STOP, pracę offline i GPS 1 Hz poza uzbrojonymi próbami.
   Brak danych do analizy nie może blokować zapisu ani otwarcia przejazdu.
 - Zachować oryginalne próbki, dotychczasowe statystyki, GPX, CSV i kopie ZIP.
   Wyniki pochodne można przeliczyć. Przy buforowaniu uwzględnić wersję algorytmu
@@ -28,8 +64,8 @@ przyspieszyć, jeśli pozyskanie sieci dróg opóźni prace.
   przeniesienie do kosza, przywrócenie, import i trwałe usunięcie bez duplikatów.
   Do uzgodnienia dostawcy i zakresu danych nie wysyłać śladów poza telefon.
   Nie przesyłać całej historii, kopii ZIP ani identyfikatorów przejazdów.
-- Zachować Satynę, Atlas i wspólny kursor. Pomiary uzyskały własną zakładkę
-  w Orbicie. Pozostałe analizy otwierać z historii lub szczegółów.
+- Zachować Satynę, Atlas i wspólny kursor. Pomiary mają stałe miejsce
+  obok Pulpitu. Pozostałe analizy otwierać z historii lub szczegółów.
 
 ## 0.5 — Dopasowanie śladu do drogi · 5/5
 
@@ -104,8 +140,9 @@ Wyłącznie telefon, bez odbiornika zewnętrznego. START otwiera przejazd,
 Kolejna próba wymaga ponownego uzbrojenia. Bez automatycznego wykrywania
 prób w tle lub w archiwalnych przejazdach.
 
-- [x] **1A** — analiza możliwości Androida. GPS 1 Hz, żądane 25 Hz dla
-  akcelerometru i żyroskopu. Diagnostyka pokazuje dostępność i częstotliwości.
+- [x] **1A** — GPS 1 Hz w zwykłym zapisie, żądane 10 Hz podczas uzbrojonej
+  próby i 25 Hz dla akcelerometru i żyroskopu. Pomiary pokazują żądaną
+  i zmierzoną częstotliwość GPS oraz średnią w szczegółach wyniku.
   Rzeczywiste parametry na A56 pozostają do sprawdzenia w 1I.
 - [x] **1B** — Room v3, automatyczne migracje v1 → v2 → v3, paczki czujników,
   wyniki i kopie ZIP v4 z odczytem v1–v4. Migracji nie uruchamiano.
@@ -133,6 +170,8 @@ prób w tle lub w archiwalnych przejazdach.
   nie wchodzą do rankingu.
 - [ ] **1I** — odbiór na A56. Sprawdzić dostępność obu czujników, rzeczywiste
   częstotliwości z wygaszonym ekranem, przyrost bazy i zużycie energii.
+  Na postoju sprawdzić GPS przed uzbrojeniem i po nim, powrót do 1 Hz po
+  anulowaniu, odrzuceniu i zakończeniu próby oraz zachowanie wykresu minuty.
   Sprawdzić migracje na kopiach, ZIP v1–v4, odtworzenie i kosz. Na zamkniętym
   torze porównać cztery zakresy z referencją, zweryfikować fałszywe starty, ruch
   telefonu, utratę GPS, postój, STOP, obrót ekranu i powrót z tła.

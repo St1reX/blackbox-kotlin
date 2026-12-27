@@ -51,10 +51,12 @@ fun SpeedHistoryChart(points: List<SpeedPoint>, nowMs: Long) {
     val origin = remember(points.isEmpty()) { end }
     val target = (end - origin) / 1_000_000f
     val connected = fresh && last?.speedMps != null && !last.breakBefore && previous?.speedMps != null
-    val maxLag = RecorderConfig.SAMPLE_INTERVAL_MS * 1.5f
+    val intervalMs = previous?.let { ((latest - it.elapsedNs) / 1_000_000L).coerceIn(1L, RecorderConfig.SAMPLE_INTERVAL_MS) }
+        ?: RecorderConfig.SAMPLE_INTERVAL_MS
+    val maxLag = intervalMs * 1.5f
     val edge = animateFloatAsState(
         target,
-        if (connected) tween(RecorderConfig.SAMPLE_INTERVAL_MS.toInt(), easing = LinearEasing) else snap(),
+        if (connected) tween(intervalMs.toInt(), easing = LinearEasing) else snap(),
         label = "Live speed window",
     )
     val peak = remember(points, start) {
