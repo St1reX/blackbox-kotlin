@@ -1,5 +1,6 @@
 package pl.st1rex.blackbox.ui.pages.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,8 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +38,7 @@ import pl.st1rex.blackbox.tracking.recording.RecoveryState
 import pl.st1rex.blackbox.tracking.recording.messageId
 import pl.st1rex.blackbox.ui.components.GpsIndicator
 import pl.st1rex.blackbox.ui.components.GpsReadingLabel
+import pl.st1rex.blackbox.ui.components.GravityMeter
 import pl.st1rex.blackbox.ui.components.InstrumentIcon
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
@@ -137,9 +143,22 @@ private fun DashboardChart(reading: GpsReading?, live: DashboardUiState?, demo: 
                 is GpsReading.Lost -> reading.history
                 else -> emptyList()
             }
-            SpeedHistoryChart(points, live.nowMs)
+            val pager = rememberPagerState { 2 }
+            HorizontalPager(pager, Modifier.fillMaxWidth()) { page ->
+                if (page == 0) SpeedHistoryChart(points, live.nowMs) else GravityMeter()
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+                for (page in 0..1) PageDot(pager.currentPage == page)
+            }
         }
     }
+}
+
+/** Indicates the two horizontal instrument pages below the dial. */
+@Composable
+private fun PageDot(active: Boolean) {
+    val colors = RikkaTheme.colors
+    Box(Modifier.size(if (active) 14.dp else 5.dp, 5.dp).background(if (active) colors.primary else colors.border, CircleShape))
 }
 
 /** Lays out elapsed time and committed distance on a shared baseline. */

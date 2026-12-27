@@ -5,12 +5,16 @@ import java.io.DataOutputStream
 import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import pl.st1rex.blackbox.data.local.AccelerationRun
 import pl.st1rex.blackbox.data.local.EventEntity
 import pl.st1rex.blackbox.data.local.GpsSampleEntity
+import pl.st1rex.blackbox.data.local.MotionBlock
 import pl.st1rex.blackbox.data.local.TripDao
 import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.data.maps.MapSource
 import pl.st1rex.blackbox.data.settings.AppSettings
+import pl.st1rex.blackbox.domain.analysis.BLOCK_BYTES
+import pl.st1rex.blackbox.domain.analysis.readMotion
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 
 private const val PAGE = 512
@@ -78,6 +82,7 @@ internal suspend fun DataOutputStream.writeRecords(dao: TripDao, options: AppSet
     writeInt(options.batteryWarningPercent)
     writeInt(options.storageWarningMb)
     writeInt(options.gpsLossSeconds)
+    writeBoolean(options.recordMotion)
     val trips = dao.allTrips()
     require(trips.size <= MAX_TRIPS)
     writeInt(trips.size)
@@ -102,6 +107,7 @@ internal suspend fun DataOutputStream.writeRecords(dao: TripDao, options: AppSet
             after = page.last().sample.elapsedRealtimeNs
             remaining -= page.size
         }
+        writeMeasurements(dao, trip.id)
     }
     flush()
     return trips.size
@@ -116,6 +122,7 @@ internal suspend fun DataInputStream.readRecords(dao: TripDao, expected: Int, ve
         batteryWarningPercent = readInt().also { require(it in AppSettings.batteryOptions) },
         storageWarningMb = readInt().also { require(it in AppSettings.storageOptions) },
         gpsLossSeconds = if (version == 1) 5 else readInt().also { require(it in AppSettings.gpsLossOptions) },
+        recordMotion = version >= 3 && flag(),
     )
     val count = readInt()
     require(count in 0..MAX_TRIPS && count == expected)
@@ -151,7 +158,66 @@ internal suspend fun DataInputStream.readRecords(dao: TripDao, expected: Int, ve
             if (insert) dao.restoreSamples(rows)
             remaining -= size
         }
+        if (version >= 3) readMeasurements(dao, id, insert)
     }
     require(read() == -1)
     return ImportSummary(added, count - added, options)
+}
+
+/** Streams motion pages terminated by a zero count, then the usually short list of runs. */
+private suspend fun DataOutputStream.writeMeasurements(dao: TripDao, id: UUID) {
+    var after = -1
+    while (true) {
+        val page = dao.motionPage(id, after)
+        writeInt(page.size)
+        if (page.isEmpty()) break
+        for (block in page) {
+            writeInt(block.payload.size)
+            write(block.payload)
+        }
+        after = page.last().sequence
+    }
+    val runs = dao.runs(id)
+    writeInt(runs.size)
+    for (run in runs) {
+        writeLong(run.startedAtUtcMs)
+        writeLong(run.restNs)
+        writeLong(run.movingNs)
+        writeLong(run.belowNs)
+        writeLong(run.finishNs)
+        writeDouble(run.distanceMeters)
+        writeFloat(run.worstSpeedErrorMps)
+    }
+}
+
+/** Validates even skipped trips and prevents results referencing absent GPS boundaries. */
+private suspend fun DataInputStream.readMeasurements(dao: TripDao, id: UUID, insert: Boolean) {
+    var sequence = 0
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val count = readInt().also { require(it in 0..128) }
+        if (count == 0) break
+        val blocks = ArrayList<MotionBlock>(count)
+        repeat(count) {
+            val payload = ByteArray(readInt().also { require(it in 1..BLOCK_BYTES) })
+            readFully(payload)
+            readMotion(payload)
+            if (insert) blocks.add(MotionBlock(id, sequence++, payload))
+        }
+        if (insert) dao.insertMotion(blocks)
+    }
+    var last = -1L
+    repeat(readInt().also { require(it >= 0) }) {
+        currentCoroutineContext().ensureActive()
+        val run = AccelerationRun(id, readLong(), readLong(), readLong(), readLong(), readLong(), readDouble(), readFloat())
+        require(run.restNs > last && run.restNs < run.movingNs && run.movingNs <= run.belowNs && run.belowNs < run.finishNs)
+        require(run.distanceMeters.isFinite() && run.distanceMeters >= 0 && run.worstSpeedErrorMps in 0f..2f)
+        last = run.finishNs
+        if (insert) {
+            for (time in listOf(run.restNs, run.movingNs, run.belowNs, run.finishNs)) {
+                require(dao.sample(id, time) != null)
+            }
+            dao.insertRun(run)
+        }
+    }
 }

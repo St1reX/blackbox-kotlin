@@ -8,6 +8,7 @@ data class AppSettings(
     val mapSource: MapSource = MapSource.LOCAL,
     val confirmStop: Boolean = true,
     val keepScreenOn: Boolean = false,
+    val recordMotion: Boolean = false,
     val gpsLossSeconds: Int = 10,
     val batteryWarningPercent: Int = 15,
     val storageWarningMb: Int = 500,

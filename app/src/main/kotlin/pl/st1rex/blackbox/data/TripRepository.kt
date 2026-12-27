@@ -3,21 +3,52 @@ package pl.st1rex.blackbox.data
 import androidx.room.withTransaction
 import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
+import pl.st1rex.blackbox.data.local.AccelerationRun
 import pl.st1rex.blackbox.data.local.BlackboxDatabase
 import pl.st1rex.blackbox.data.local.CompletedTrip
 import pl.st1rex.blackbox.data.local.EventEntity
 import pl.st1rex.blackbox.data.local.GpsSampleEntity
+import pl.st1rex.blackbox.data.local.MotionBlock
 import pl.st1rex.blackbox.data.local.StorageCounts
 import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 
 private const val INTERRUPTION = "recording_interrupted"
 private const val TRASH = "trip_trashed"
+private const val MOTION_FAILURE = "motion_interrupted"
 private const val PAGE_SIZE = 512
 
 class TripRepository internal constructor(private val database: BlackboxDatabase) {
     private val dao = database.trips()
     val completedTrips = dao.observeCompletedTrips(INTERRUPTION, TRASH).distinctUntilChanged()
+    internal val runs = dao.observeRuns(TRASH, INTERRUPTION).distinctUntilChanged()
+
+    /** Commits sensor batches only while this trip is open. */
+    internal suspend fun appendMotion(block: MotionBlock) = database.withTransaction {
+        check(checkNotNull(dao.trip(block.tripId)).endedAtUtcMs == null)
+        dao.insertMotion(listOf(block))
+    }
+
+    /** Replays sensor events in bounded pages without retaining a full trip in memory. */
+    internal suspend fun forEachMotionBlock(id: UUID, consume: (ByteArray) -> Unit) {
+        var after = -1
+        while (true) {
+            val page = dao.motionPage(id, after)
+            if (page.isEmpty()) return
+            page.forEach { consume(it.payload) }
+            after = page.last().sequence
+        }
+    }
+
+    /** Loads speed points within the original timing boundaries. */
+    internal suspend fun runSamples(run: AccelerationRun) =
+        dao.runSamples(run.tripId, run.restNs, run.finishNs).map { it.sample }
+
+    /** Reads results for one trip, including when inspecting its trash entry. */
+    internal suspend fun runsForTrip(id: UUID) = dao.runs(id)
+
+    /** Separates optional sensor loss from a failed GPS session. */
+    internal suspend fun motionFailed(id: UUID) = dao.events(id).any { it.type == MOTION_FAILURE }
 
     /** Reads diagnostic counters on demand instead of counting every time a sample arrives. */
     suspend fun counts(): StorageCounts = dao.counts(INTERRUPTION, TRASH)
@@ -81,6 +112,12 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
         dao.insertTrip(TripEntity(id, startedAtUtcMs))
     }
 
+    /** Saves a timed result only after all its GPS boundaries have been committed. */
+    internal suspend fun saveRun(run: AccelerationRun) = database.withTransaction {
+        check(checkNotNull(dao.trip(run.tripId)).endedAtUtcMs == null)
+        dao.insertRun(run)
+    }
+
     /** Returns the number of newly committed fixes, excluding identical retries. */
     suspend fun append(
         id: UUID,
@@ -108,15 +145,25 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
     }
 
     /** Preserves the first end timestamp and rejects contradictory retries. */
-    suspend fun finish(id: UUID, endedAtUtcMs: Long, interrupted: Boolean) = database.withTransaction {
-        closeSession(id, endedAtUtcMs, interrupted)
+    suspend fun finish(
+        id: UUID,
+        endedAtUtcMs: Long,
+        interrupted: Boolean,
+        motionFailed: Boolean = false,
+    ) = database.withTransaction {
+        closeSession(id, endedAtUtcMs, interrupted, motionFailed)
     }
 
     /** Adds the incomplete marker exactly once in the same transaction as the first close. */
-    private suspend fun closeSession(id: UUID, endedAtUtcMs: Long, interrupted: Boolean) {
+    private suspend fun closeSession(id: UUID, endedAtUtcMs: Long, interrupted: Boolean, motionFailed: Boolean = false) {
         if (dao.closeTrip(id, endedAtUtcMs) == 0) {
             check(dao.trip(id)?.endedAtUtcMs == endedAtUtcMs) { "Unknown trip or conflicting end time" }
-        } else if (interrupted) {
+            return
+        }
+        if (motionFailed) {
+            check(dao.insertEvent(EventEntity(UUID.randomUUID(), id, endedAtUtcMs, MOTION_FAILURE)) != -1L)
+        }
+        if (interrupted) {
             val event = EventEntity(UUID.randomUUID(), id, endedAtUtcMs, INTERRUPTION)
             check(dao.insertEvent(event) != -1L)
         }

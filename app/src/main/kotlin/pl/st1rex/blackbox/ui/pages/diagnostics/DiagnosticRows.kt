@@ -1,11 +1,19 @@
 package pl.st1rex.blackbox.ui.pages.diagnostics
 
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
+import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.R
 import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.motion.MOTION_HZ
 import pl.st1rex.blackbox.tracking.resources.DeviceResources
 import pl.st1rex.blackbox.ui.components.RowDivider
 import pl.st1rex.blackbox.ui.components.SatinGroup
@@ -29,6 +37,36 @@ internal fun DeviceRows(resources: DeviceResources?) {
         SatinRow(Symbol.PHONE, Build.MODEL, stringResource(R.string.android_version, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
         RowDivider()
         SatinRow(Symbol.INFO, stringResource(R.string.app_name), versionLabel())
+    }
+    SensorRows()
+}
+
+/** Reports hardware availability and delivered event rates without starting a second listener. */
+@Composable
+private fun SensorRows() {
+    val app = LocalContext.current.applicationContext as BlackboxApplication
+    val state by app.recorder.motion.collectAsStateWithLifecycle()
+    val manager = remember(app) { app.getSystemService(SensorManager::class.java) }
+    /** Keeps unavailable hardware distinct from a disabled sensor stream. */
+    @Composable
+    fun sensor(type: Int, label: Int, hz: Double?) {
+        val name = remember(manager, type) { manager?.getDefaultSensor(type)?.name }
+        val value = when {
+            name == null -> R.string.sensor_missing
+            state.failed -> R.string.motion_failed
+            !state.enabled -> R.string.motion_off
+            else -> R.string.sensor_idle
+        }
+        SatinRow(
+            Symbol.PULSE, stringResource(label),
+            value = hz?.let { stringResource(R.string.gps_hz, it) } ?: stringResource(value),
+            note = name?.let { stringResource(R.string.sensor_rate, MOTION_HZ, it) },
+        )
+    }
+    SatinGroup {
+        sensor(Sensor.TYPE_ACCELEROMETER, R.string.sensor_accel, state.accelerationHz)
+        RowDivider()
+        sensor(Sensor.TYPE_GYROSCOPE, R.string.sensor_gyro, state.rotationHz)
     }
 }
 

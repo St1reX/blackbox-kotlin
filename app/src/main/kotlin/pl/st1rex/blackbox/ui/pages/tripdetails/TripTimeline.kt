@@ -58,6 +58,16 @@ internal class TripTimeline(private val points: List<RoutePoint>) {
         seek((start.elapsedNs - first).toDouble() / span.coerceAtLeast(1))
     }
 
+    /** Frames the measured interval with context and places the cursor on the last stationary fix. */
+    fun selectRun(restNs: Long, finishNs: Long) {
+        if (span <= 0L || restNs !in first..points.last().elapsedNs) return
+        interrupt()
+        val start = (restNs - first).toDouble() / span
+        val duration = (finishNs - restNs).toDouble() / span
+        transform(start + duration / 2, .5, duration * 1.4)
+        seek(start)
+    }
+
     /** Resolves the nearest real fix only inside a connected segment. */
     fun seek(time: Double, withinWindow: Boolean = false) {
         val target = (time.coerceIn(0.0, 1.0) * span).roundToLong() + first

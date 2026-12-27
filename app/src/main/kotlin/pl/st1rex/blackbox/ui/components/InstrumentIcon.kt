@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 enum class Symbol(data: String) {
+    MORE("M3 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M19 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0"),
+    STOPWATCH("M9 2H15M12 2V5M18 7L20 5M12 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 13L16 9M6 13H7M17 13H18M12 18V19"),
     NEXT("M9 5L16 12L9 19"),
     CHECK("M4 12L9 17L20 6"),
     SHIELD("M12 2L21 6V12Q21 19 12 22Q3 19 3 12V6ZM8 12L11 15L16 9"),

@@ -11,10 +11,10 @@ import pl.st1rex.blackbox.tracking.gps.GpsSample
 private const val EARTH_RADIUS_METERS = 6_371_008.8
 private const val NS_PER_MS = 1_000_000L
 
-private data class Segment(val meters: Double, val speedMps: Double, val peakMps: Double?)
+internal data class Segment(val meters: Double, val speedMps: Double, val peakMps: Double?)
 
 /** Rejects unreliable endpoints and jumps before classifying a single interval. */
-private fun segmentBetween(a: GpsSample, b: GpsSample, elapsedNs: Long): Segment? {
+internal fun segmentBetween(a: GpsSample, b: GpsSample, elapsedNs: Long): Segment? {
     if (elapsedNs <= 0 || elapsedNs >= Limits.GAP_NS || !a.validPosition() || !b.validPosition()) return null
     val seconds = elapsedNs / 1e9
     val meters = distanceMeters(a, b)

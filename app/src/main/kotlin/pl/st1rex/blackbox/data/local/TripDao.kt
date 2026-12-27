@@ -25,6 +25,34 @@ data class CompletedTrip(
 
 @Dao
 internal interface TripDao {
+    /** Stores a compact batch independently of the GPS queue. */
+    @Insert
+    suspend fun insertMotion(blocks: List<MotionBlock>)
+
+    /** Streams raw motion in recorded order, including for backup and replay. */
+    @Query("SELECT * FROM motion_blocks WHERE tripId = :id AND sequence > :after ORDER BY sequence LIMIT 128")
+    suspend fun motionPage(id: UUID, after: Int): List<MotionBlock>
+
+    /** Persists a single manually armed run. */
+    @Insert
+    suspend fun insertRun(run: AccelerationRun)
+
+    /** Includes runs from the current trip but never from trash or interrupted trips. */
+    @Query(
+        """SELECT r.* FROM acceleration_runs r
+           WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.tripId = r.tripId AND e.type IN (:trash, :interruption))
+           ORDER BY r.startedAtUtcMs DESC, r.restNs DESC""",
+    )
+    fun observeRuns(trash: String, interruption: String): Flow<List<AccelerationRun>>
+
+    /** Includes all results in a trip backup, regardless of history visibility. */
+    @Query("SELECT * FROM acceleration_runs WHERE tripId = :id ORDER BY restNs")
+    suspend fun runs(id: UUID): List<AccelerationRun>
+
+    /** Fetches just the timed portion of a trip for the result chart. */
+    @Query("SELECT * FROM gps_samples WHERE tripId = :id AND elapsedRealtimeNs BETWEEN :start AND :end ORDER BY elapsedRealtimeNs")
+    suspend fun runSamples(id: UUID, start: Long, end: Long): List<GpsSampleEntity>
+
     /** Reports all counters from one consistent SQLite snapshot. */
     @Query(
         """SELECT (SELECT COUNT(*) FROM trips) AS trips,

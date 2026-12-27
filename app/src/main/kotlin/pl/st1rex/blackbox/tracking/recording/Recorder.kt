@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.SystemClock
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,9 +18,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.settings.AppSettings
+import pl.st1rex.blackbox.domain.analysis.AccelerationTimer
+import pl.st1rex.blackbox.domain.analysis.RunFailure
+import pl.st1rex.blackbox.domain.analysis.RunState
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
+import pl.st1rex.blackbox.tracking.gps.GpsSample
+import pl.st1rex.blackbox.tracking.motion.MotionState
 import pl.st1rex.blackbox.tracking.resources.observeResources
 
 data class SessionProgress(
@@ -46,6 +54,10 @@ class Recorder(
     val reading = latest.asStateFlow()
     private val session = MutableStateFlow<SessionProgress?>(null)
     val progress = session.asStateFlow()
+    internal val motion = MutableStateFlow(MotionState())
+    private val timing = MutableStateFlow<RunState>(RunState.Idle)
+    internal val run = timing.asStateFlow()
+    private var timer: AccelerationTimer? = null
     private val queued = MutableStateFlow(0)
     val queueSize = queued.asStateFlow()
     private val failure = MutableStateFlow<RecorderFailure?>(null)
@@ -60,6 +72,45 @@ class Recorder(
 
     private var stopAction: (() -> Unit)? = null
     private var maintaining = false
+
+    /** Arms one attempt in the existing trip and ignores any fixes already queued at the tap. */
+    internal fun armRun() {
+        if (current.value != RecordingState.Recording || timing.value.armed || timing.value == RunState.Saving) return
+        timer = AccelerationTimer(SystemClock.elapsedRealtimeNanos())
+        timing.value = RunState.Waiting
+    }
+
+    /** Disarms without starting or ending the surrounding recording. */
+    internal fun cancelRun() {
+        if (timer == null) return
+        timer = null
+        timing.value = RunState.Idle
+    }
+
+    /** Invalidates only the attempt when the provider stops delivering fresh fixes. */
+    internal fun gpsUnavailable() {
+        if (timer == null) return
+        timer = null
+        timing.value = RunState.Rejected(RunFailure.GAP)
+    }
+
+    /** Advances the one-shot timer and withholds success until the result is durable. */
+    internal suspend fun timeFix(id: UUID, sample: GpsSample, trips: TripRepository) {
+        val next = timer?.accept(id, sample) ?: return
+        if (!next.armed) timer = null
+        if (next is RunState.Finished) {
+            timing.value = RunState.Saving
+            try {
+                trips.saveRun(next.result)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                timing.value = RunState.Rejected(RunFailure.STORAGE)
+                return
+            }
+        }
+        timing.value = next
+    }
 
     /** Reserves the idle recorder on the main thread until local maintenance finishes. */
     internal suspend fun <T> whileIdle(block: suspend () -> T): T {
@@ -108,6 +159,8 @@ class Recorder(
         if (maintaining || current.value.active) return
         if (recoveryStatus.value == RecoveryState.CHECKING || recoveryStatus.value == RecoveryState.FAILED) return
         current.value = RecordingState.Starting
+        timing.value = RunState.Idle
+        motion.value = MotionState()
         recoveryStatus.value = RecoveryState.READY
         try {
             val manager = context.getSystemService(LocationManager::class.java)
@@ -144,6 +197,7 @@ class Recorder(
     /** A notification can request shutdown even while Room is opening the trip. */
     internal fun stopping() {
         if (current.value != RecordingState.Starting && current.value != RecordingState.Recording) return
+        cancelRun()
         stopAction = null
         current.value = RecordingState.Stopping
     }
@@ -151,6 +205,9 @@ class Recorder(
     /** Completes a drained session or exposes a failure until the next manual start. */
     internal fun finished(error: RecordingError?) {
         if (!current.value.active) return
+        timer = null
+        timing.value = RunState.Idle
+        motion.value = MotionState()
         stopAction = null
         latest.value = GpsReading.Waiting
         session.value = null

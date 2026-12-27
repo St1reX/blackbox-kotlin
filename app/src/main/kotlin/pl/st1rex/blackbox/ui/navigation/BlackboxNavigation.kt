@@ -44,6 +44,7 @@ import pl.st1rex.blackbox.ui.pages.dashboard.DashboardUiState
 import pl.st1rex.blackbox.ui.pages.dashboard.RecordingControls
 import pl.st1rex.blackbox.ui.pages.diagnostics.DiagnosticsScreen
 import pl.st1rex.blackbox.ui.pages.history.HistoryScreen
+import pl.st1rex.blackbox.ui.pages.measurements.MeasurementsScreen
 import pl.st1rex.blackbox.ui.pages.settings.SettingsScreen
 import pl.st1rex.blackbox.ui.pages.setup.SetupScreen
 import pl.st1rex.blackbox.ui.pages.tripdetails.DemoTripScreen
@@ -52,6 +53,7 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 internal enum class Tab(val title: Int, val icon: Symbol) {
     DASHBOARD(R.string.dashboard, Symbol.DIAL),
+    MEASUREMENTS(R.string.measurements, Symbol.STOPWATCH),
     HISTORY(R.string.history, Symbol.HISTORY),
     DIAGNOSTICS(R.string.diagnostics, Symbol.PULSE),
     SETTINGS(R.string.settings, Symbol.SLIDERS),
@@ -126,6 +128,11 @@ fun BlackboxNavigation(
                 ).value
                 DashboardScreen(status, reading, demo, recording, live, recovery, settings)
             }
+            composable(Tab.MEASUREMENTS.name) {
+                MeasurementsScreen(recorder, app.trips, demo, settings.keepScreenOn) { id ->
+                    controller.navigate("history/trip/$id") { launchSingleTop = true }
+                }
+            }
             composable(Tab.HISTORY.name) {
                 HistoryScreen(demo, recording, recovery, app.trips) { id ->
                     val route = if (id == null) DEMO_DETAILS else "history/trip/$id"
@@ -160,7 +167,7 @@ fun BlackboxNavigation(
         val selected = Tab.entries.firstOrNull { it.name == current }
         if (selected != null) {
             val view = LocalView.current
-            OrbitBar(selected, onSelect = { tab ->
+            BottomBar(selected, onSelect = { tab ->
                 if (tab != selected && controller.currentDestination?.route == selected.name) {
                     controller.navigate(tab.name) {
                         popUpTo(Tab.DASHBOARD.name) { saveState = true }
@@ -173,7 +180,7 @@ fun BlackboxNavigation(
                         view.performHapticFeedback(tick)
                     }
                 }
-            }) {
+            }) { diameter ->
                 val needsSetup = !precise || status == GpsStatus.DISABLED || reading == GpsReading.PermissionRequired
                 val action: () -> Unit = when {
                     recording == RecordingState.Recording -> recorder.stopForCurrentSession()
@@ -182,16 +189,16 @@ fun BlackboxNavigation(
                     else -> { -> if (!demo && status == GpsStatus.ENABLED) recorder.start() }
                 }
                 RecordingControls(
-                    recording, recovery, status, needsSetup, demo, settings.confirmStop, dashboard, action,
+                    recording, recovery, status, needsSetup, demo, settings.confirmStop, dashboard, diameter, action,
                 )
             }
         }
     }
 }
 
-/** Matches the shortest orbit arc, including the boundary between Settings and Dashboard. */
+/** Follows the fixed left-to-right order, with secondary screens at the More end. */
 private fun tabDirection(from: String?, to: String?, fallback: Int): Int {
     val start = Tab.entries.indexOfFirst { it.name == from }
     val end = Tab.entries.indexOfFirst { it.name == to }
-    return if (start < 0 || end < 0) fallback else orbitDistance(end - start.toFloat()).compareTo(0f)
+    return if (start < 0 || end < 0) fallback else end.compareTo(start)
 }

@@ -22,7 +22,9 @@ import kotlinx.coroutines.launch
 import pl.st1rex.blackbox.BlackboxApplication
 import pl.st1rex.blackbox.domain.statistics.TripStatisticsAccumulator
 import pl.st1rex.blackbox.tracking.RecorderConfig
+import pl.st1rex.blackbox.tracking.gps.GpsReading
 import pl.st1rex.blackbox.tracking.gps.GpsSample
+import pl.st1rex.blackbox.tracking.motion.MotionCapture
 import pl.st1rex.blackbox.tracking.resources.ResourceWarning
 
 class RecordingService : Service() {
@@ -36,6 +38,7 @@ class RecordingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val samples = Channel<GpsSample>(capacity = RecorderConfig.QUEUE_CAPACITY)
     private var subscription: Closeable? = null
+    private var motion: MotionCapture? = null
     private var failure: RecordingError? = null
     private var resourceError: RecordingError? = null
     private var ownsSession = false
@@ -78,7 +81,7 @@ class RecordingService : Service() {
             }
             else -> return
         }
-        if (subscription == null) finishService(null) else stopReceiving()
+        if (subscription == null && stoppedAtUtcMs == null) finishService(null) else stopReceiving()
     }
 
     /** Promotes the service before opening Room or requesting the first fix. */
@@ -124,7 +127,10 @@ class RecordingService : Service() {
     private fun startGps() {
         subscription = app.gps.subscribe(
             scope,
-            onReading = { recorder.latest.value = it },
+            onReading = {
+                recorder.latest.value = it
+                if (it is GpsReading.Lost || it is GpsReading.Stale) recorder.gpsUnavailable()
+            },
             onSample = { sample ->
                 // Main.immediate can hand the item to the consumer before trySend returns.
                 queued++
@@ -152,6 +158,7 @@ class RecordingService : Service() {
         try {
             val trips = app.trips
             trips.start(id, started)
+            if (stoppedAtUtcMs == null) motion = MotionCapture(this, scope, recorder, app.settings.state, trips, id)
             recorder.report(progress)
             recorder.started(::stopReceiving)
             for (sample in samples) {
@@ -166,12 +173,17 @@ class RecordingService : Service() {
                     lastWriteElapsedMs = SystemClock.elapsedRealtime(),
                 )
                 recorder.report(progress)
+                recorder.timeFix(id, sample, trips)
             }
+            motion?.drain()
             if (failure == RecordingError.WRITE_FAILED) {
                 finishService(RecordingError.WRITE_FAILED)
                 return
             }
-            trips.finish(id, checkNotNull(stoppedAtUtcMs), interrupted = resourceError != null)
+            trips.finish(
+                id, checkNotNull(stoppedAtUtcMs), interrupted = resourceError != null,
+                motionFailed = recorder.motion.value.failed,
+            )
             finishService(resourceError)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -188,6 +200,7 @@ class RecordingService : Service() {
         confirmation?.cancel()
         confirmation = null
         recorder.stopping()
+        motion?.stop()
         subscription?.close()
         subscription = null
         samples.close()
@@ -208,6 +221,7 @@ class RecordingService : Service() {
 
     /** Releases GPS even if the system destroys the service outside the normal stop path. */
     override fun onDestroy() {
+        motion?.stop()
         subscription?.close()
         samples.close()
         scope.cancel()

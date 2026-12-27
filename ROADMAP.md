@@ -10,12 +10,16 @@ Wersja 1.0 nie wysyła danych do domu.
 
 ## Stan prac — zacznij tutaj
 
-- **Postęp** — 25/27 etapów oraz poprawki 25A–25G. Etap 26 odłożony.
+- **Postęp** — 25/27 etapów oraz poprawki 25A–25H. Etap 26 odłożony.
   W sprincie v0.6 wdrożono Satynę Motion,
-  ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację Orbita,
+  ikonografię, animację startową, adaptacyjny kokpit, dolną nawigację,
   historię i szczegóły przejazdu ze Wspólną osią i pełnoekranowym Atlasem,
   konfigurację i eksport Orbity, ustawienia, diagnostykę, wspólne przejścia,
   modale i haptykę potwierdzonych zmian stanu rejestracji.
+  Po dodaniu Pomiarów zastąpiono karuzelę stałym paskiem z centralnym START/STOP.
+- **Weryfikacja 25H** — pomyślna kompilacja Kotlin offline z KSP i zasobami.
+  Sprawdzono diff, nowy plik paska, importy, odwołania i XML. Bez uruchamiania
+  aplikacji, testów i migracji. Wygląd i obsługa na A56 pozostają do sprawdzenia.
 - **Weryfikacja 25E–25F** — kompilacja Kotlin offline z KSP i zasobami, diff,
   importy i odwołania. Bez uruchamiania aplikacji, testów i migracji.
 - **Weryfikacja 25C–25D** — kompilacja Kotlin offline z KSP i zasobami, diff i importy.
@@ -55,14 +59,19 @@ Wersja 1.0 nie wysyła danych do domu.
   Użytkownik zgłosił pierwszy przejazd z pomiarem dystansu i prędkości. Obserwacje opisano w etapie 13.
 - **Stan lokalny** — moduł `:app`, Gradle Wrapper, Kotlin i Compose z ciemnym motywem
   BLACKBOX na RikkaUI. Osobna animacja rysowania „B” przy świeżym starcie trwa 1640 ms.
-  Cztery zakładki oraz szczegóły przejazdu. Interfejs roboczo po polsku.
+  Pasek prowadzi do Pulpitu, Pomiarów i Historii. „Więcej” otwiera panel
+  z Diagnostyką i Ustawieniami. Interfejs roboczo po polsku.
   Pulpit i diagnostyka pokazują bieżące pomiary GPS. Tryb demo jest wspólny dla pulpitu i historii.
   Konfiguracja sprawdza uprawnienia, ustawienie GPS i ograniczenia pracy w tle.
   Diagnostyka pokazuje stan sesji, satelity GNSS, ładowanie, poziom i temperaturę baterii oraz wolne miejsce.
   Pokazuje też kolejkę zapisu, ostatni błąd procesu i liczniki Room. DataStore
   przechowuje preferencje, w tym domyślnie włączone potwierdzenie STOP.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
-  Pulpit pokazuje czas, dystans i wykres ostatniej minuty. Licznik próbek i zasilanie są w diagnostyce.
+  Pulpit pokazuje czas, dystans i wykres ostatniej minuty przełączany gestem
+  na G-Meter. Licznik próbek i zasilanie są w diagnostyce.
+  Zakładka Pomiary służy do ręcznych prób 0–100 km/h i przeglądania wyników.
+  Akcelerometr i żyroskop domyślnie wyłączone, automatycznie włączane
+  na czas uzbrojonej próby. Opcja stałego zapisu w Ustawienia → Rejestrowanie.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
   przejazdy według dni, filtr daty, podsumowania i kosz z przywracaniem.
   Szczegóły łączą mapę i interaktywne wykresy wspólnym wyborem czasu.
@@ -75,11 +84,25 @@ Wersja 1.0 nie wysyła danych do domu.
   Sam podgląd GPS i demo nie zapisują próbek.
 - **Repozytorium wskazane przez użytkownika** — [St1reX/blackbox-kotlin](https://github.com/St1reX/blackbox-kotlin.git).
   Przy inicjalizacji zdalne repozytorium było puste. Lokalna gałąź `main`, zdalne repozytorium `origin`.
-- **Plan rozwoju** — [pięć sprintów analizy jazdy](SPRINTY-ANALIZY.md).
+- **Plan rozwoju** — [pięć sprintów analizy jazdy](SPRINTY.md).
   To osobny plan. Licznik v1.0 pozostaje bez zmian, etap 26 nadal odłożony.
-- **Następny krok rozwojowy** — ocenić dostępność danych o sieci dróg
-  i sprawdzić dopasowanie na krótkiej trasie Kraków ↔ Wieliczka (sprint 0.5).
-  Do oceny na A56 pozostają odstęp nad START, głębia i kontrast Orbity.
+- **Sprint 1** — wdrożono 1A–1H, odbiór na A56 pozostaje otwarty w 1I.
+  Zachowano GPS 1 Hz i ręczne START/STOP. Stoper używa prędkości GPS,
+  a przeciążenia dotyczą telefonu. Sprawdzono kompilację Kotlin offline
+  z KSP i zasobami, wygenerowany SQL migracji, zgodność definicji tabel v1,
+  XML, diff, importy i odwołania. Nie uruchamiano aplikacji, testów ani migracji.
+- **Odłożone sprinty 0.5 i 0.7** — wykonano [analizę dla sześciu usług online](SPRINT-0.5A.md).
+  Uzgodniony cel to jeden podkład online z ostrzeżeniem przy błędzie, wyłącznie
+  dopasowany ślad i zapamiętywanie wyniku po pierwszym otwarciu szczegółów.
+  W obecnym kodzie nadal działają trzy tryby mapy i dotychczasowy ślad GPS.
+  Porównano ceny dla GPS 1 Hz, limity, prawa do wyników i przydatność dla
+  pięciu sprintów. Sprawdzono diff i odnośniki lokalne. Odłożono własny graf.
+  Bez zmian w aplikacji, wysyłania tras, kompilacji, testów i migracji.
+- **Następny krok rozwojowy** — 1I, weryfikacja na A56 po wyraźnej prośbie.
+  Najpierw aktualizacja na kopii bazy v1, odczyt starych i nowych kopii ZIP,
+  ciągłość GPS i czujników, stabilność postoju i obsługa błędów.
+  Następnie pomiar referencyjny na zamkniętym torze oraz koszt pamięci i energii.
+  Przy odbiorze na A56 sprawdzić też nowy pasek, panel „Więcej” i STOP poza Pulpitem.
 
 ### Urządzenie do testów
 
@@ -93,10 +116,13 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 
 ### Otwarte decyzje
 
-W planie analizy jazdy do rozstrzygnięcia pozostają źródło i rozmiar lokalnej
-sieci dróg, oczekiwana dokładność 0–100 oraz progi powtarzalności korków.
-Porównano założenia z kodem GPS, mapy, analizy i katalogu postojów.
-Sprawdzono dokumentację i diff. Bez zmian aplikacji, testów i migracji.
+W sprincie 1 zweryfikować progi jakości GPS i stabilizacji telefonu, czytelność
+przedziału czasu i rzeczywiste częstotliwości obu czujników. Luźny telefon
+nie pozwala zakładać zgodności osi z autem. Nie planujemy odbiornika zewnętrznego.
+
+Dla odłożonego 0.5 zaakceptowano kierunek TomTom i bufor ograniczony licencją.
+Przy powrocie do sprintu potwierdzić możliwość łączenia wyników z OpenFreeMap
+i dostępność klasycznego API. W sprincie 3 ustalić progi powtarzalności korków.
 
 | Do ustalenia | Wpływ na projekt |
 | --- | --- |
@@ -106,10 +132,10 @@ Sprawdzono dokumentację i diff. Bez zmian aplikacji, testów i migracji.
 | Miejsce i orientacja montażu | Układ ekranu, widoczność i warunki odbioru GPS |
 | Język interfejsu | Teksty i zasoby aplikacji |
 | Kalibracja progów ruchu, postoju i jakości GPS na trasach z A56 | Wiarygodność dystansu i czasów w korku, na postoju oraz przy słabym sygnale |
-| Szczegółowość mapy Polski do poziomu 14 na A56 | Ocenić czytelność dróg, nazw i budynków oraz płynność mapy na długiej trasie |
+| Mapa online po zmianach w 0.5C | Sprawdzić błędy kafelków, utratę i powrót sieci, ponowienie oraz odczyt starych kopii ZIP |
 | Gesty Atlasu na A56 | Ocenić strefę chwytania kursora 24 dp oraz minimalny zakres 5 s i maksymalne powiększenie 512× |
 | Układ diagnostyki na A56 | Ocenić czytelność dwóch kolumn kafelków przy dużym tekście i widoczność komunikatów o blokadach |
-| Ruch i haptyka na A56 | Ocenić rozróżnialność impulsów START i STOP, impuls zmiany zakładki i czytelność Orbity oraz tempo otwierania i zamykania okien przy różnych skalach systemowych |
+| Ruch i haptyka na A56 | Ocenić rozróżnialność impulsów START i STOP, impuls zmiany zakładki, czytelność paska i tempo otwierania panelu „Więcej” przy różnych skalach systemowych |
 
 ### Jak aktualizować ten dokument
 
@@ -161,6 +187,7 @@ W module `:app` obowiązuje następujący podział odpowiedzialności.
 | `domain/analysis` | Przygotowanie przebiegu trasy i postojów na podstawie tych samych odcinków co statystyki. |
 | `tracking/resources` | Stan baterii i miejsca na dane oraz warunki zatrzymania zapisu. |
 | `tracking/gps` | Odbiór pomiarów, model próbki i stan dostawcy GPS. |
+| `tracking/motion` | Obsługa czujników telefonu, buforowanie surowych danych i częstotliwości odczytów. |
 | `tracking/recording` | Sterowanie rejestracją, usługa pierwszoplanowa i powiadomienia. |
 | `data` (etap 07) | Repozytorium i Room odpowiadają za trwały zapis surowych próbek i odczyt przejazdów. |
 | `domain/statistics` | Wspólne obliczenia dla trwającej sesji i historii bez zależności od UI i bez nadpisywania źródeł. |
@@ -898,6 +925,21 @@ Sprawdzono kompilację Kotlin offline z KSP i zasobami, diff, importy i odwołan
 Bez uruchamiania aplikacji, testów i migracji. Na telefonie sprawdzić szczegóły
 przejazdu z pomiarami i bez nich.
 
+### 25H. Stały pasek z centralnym START/STOP
+
+- [x] Zastąpić karuzelę z 25B–25F stałymi ikonami i podpisami. Od lewej
+  Pulpit, Pomiary, START/STOP, Historia i Więcej. Aktywny ekran wyróżnia
+  kolor i kreska. Przejścia odpowiadają kolejności na pasku, bez zawijania.
+- [x] Przenieść Diagnostykę i Ustawienia do dolnego panelu „Więcej”.
+  Zachować stan ekranów oraz haptykę przy rzeczywistej zmianie zakładki.
+- [x] Pokazać stan rejestratora nad przyciskiem o średnicy 56–68 dp.
+  START ma koło, STOP kwadrat. Zachować powiązanie STOP z bieżącą sesją,
+  potwierdzenie, blokadę demo, dostęp do konfiguracji i ponowienia odzyskiwania.
+
+Na A56 ocenić pola dotykowe przy dużej czcionce, obrót z otwartym panelem,
+powrót z konfiguracji i szczegółów, STOP po utracie GPS oraz przy wyłączonym
+potwierdzeniu. Decyzję o ewentualnej korekcie odstępów podjąć po odbiorze.
+
 ### 26. Płynność, dostępność i starsze urządzenia
 
 - [ ] Zmierzyć czasy klatek na pulpicie, wykresach i mapie podczas zapisu. Cel to płynne 60/120 Hz zależnie od ekranu.
@@ -913,7 +955,34 @@ przejazdu z pomiarami i bez nich.
 - [ ] Zmierzyć zużycie energii i przyrost bazy podczas pomiarów oraz po zatrzymaniu zapisu. Zapisać wyniki dla docelowego telefonu.
 - [ ] Przygotować podpisany APK i sprawdzić wersję wydaniową, w tym start aplikacji i płynność interfejsu podczas rejestracji.
 
+## Sprint 1 — Pomiary osiągów i przeciążeń
+
+Na pasku obok Pulpitu są Pomiary. Po START i odebraniu GPS można uzbroić
+pojedynczą próbę. Po 3 s postoju stoper czeka na ruszenie. Czas wynika z czterech
+granic GPS, nigdy z odświeżania UI. Wynik pokazuje środek przedziału w dziesiątych
+częściach sekundy i jego zakres. Odrzucenie ma widoczną przyczynę, w historii
+zostają udane próby. Kosz i przerwane przejazdy nie wpływają na rekord.
+W szczegółach wyniku są wykresy, dystans z próbek i dokładność prędkości.
+Z poziomu przejazdu można wybrać próbę na wspólnej osi.
+
+Zapis czujników trwa podczas uzbrojenia albo całego nagrywania po włączeniu
+opcji. Po zakończeniu próby wraca aktualna preferencja. Żądane 25 Hz na każdy
+czujnik daje około 3,78 MB/h surowego ładunku przy równym próbkowaniu, przed
+narzutem SQLite. Diagnostyka telefonu pokazuje modele i dostarczone częstotliwości.
+Przy braku czujników pozostaje GPS. Błąd zapisu czujników jest sygnalizowany
+osobno i oznaczany zdarzeniem `motion_interrupted` przy zamknięciu sesji.
+
+Room v2 dodaje `motion_blocks` i `acceleration_runs` przez AutoMigration 1 → 2.
+W bloku jest do 50 rekordów w kolejności odbioru. Rekord ma 21 bajtów w porządku
+big-endian (typ 1 B, czas monotoniczny 8 B, XYZ jako trzy Float w jednostkach SI).
+STOP zamyka dopływ próbek i czeka na opróżnienie kolejek. Trwałe usunięcie
+przejazdu usuwa powiązane dane przez klucze obce. ZIP v3 zawiera preferencję,
+bloki i wyniki. ZIP v1/v2 są nadal odczytywane, a po przywróceniu ich ustawień
+zapis czujników jest wyłączony. GPX i CSV zachowują format GPS.
+
+Szczegóły etapów i scenariusze do sprawdzenia są w [planie sprintów](SPRINTY.md).
+
 ## Poza zakresem v1.0
 
-Synchronizacja przez Wi-Fi, backend, panel webowy, akcelerometr, żyroskop,
-analiza przeciążeń i stylu jazdy, nierówności nawierzchni, OBD-II i nagrywanie obrazu.
+Synchronizacja przez Wi-Fi, backend, panel webowy, analiza stylu jazdy,
+nierówności nawierzchni, OBD-II i nagrywanie obrazu.

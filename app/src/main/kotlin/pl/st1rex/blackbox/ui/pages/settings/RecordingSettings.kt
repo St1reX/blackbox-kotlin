@@ -37,7 +37,7 @@ import zed.rainxch.rikkaui.foundation.RikkaTheme
 /** Summarizes the advisory thresholds without changing critical stop limits. */
 internal fun warningSummary(settings: AppSettings) = "${settings.batteryWarningPercent}% · ${settings.storageWarningMb} MB"
 
-/** Keeps both manual recording preferences in a single switch group. */
+/** Keeps trip settings separate from temporary measurement overrides. */
 @Composable
 internal fun RecordingSettings(settings: AppSettings, repository: SettingsRepository) {
     SatinGroup {
@@ -48,6 +48,11 @@ internal fun RecordingSettings(settings: AppSettings, repository: SettingsReposi
         SatinRow(Symbol.PHONE, stringResource(R.string.keep_screen), checked = settings.keepScreenOn) {
             repository.keepScreenOn(!settings.keepScreenOn)
         }
+        RowDivider()
+        SatinRow(
+            Symbol.PULSE, stringResource(R.string.motion_record), note = stringResource(R.string.motion_setting),
+            checked = settings.recordMotion,
+        ) { repository.recordMotion(!settings.recordMotion) }
     }
     Caption(stringResource(R.string.recording_note))
     Threshold(stringResource(R.string.gps_loss_timeout), AppSettings.gpsLossOptions,

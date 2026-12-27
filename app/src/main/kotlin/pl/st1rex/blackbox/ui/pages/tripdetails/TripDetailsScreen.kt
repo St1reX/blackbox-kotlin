@@ -24,6 +24,7 @@ import pl.st1rex.blackbox.ui.components.SatinAction
 import pl.st1rex.blackbox.ui.components.StatusLight
 import pl.st1rex.blackbox.ui.components.Symbol
 import pl.st1rex.blackbox.ui.components.TripList
+import pl.st1rex.blackbox.ui.pages.measurements.TripMeasurements
 import zed.rainxch.rikkaui.foundation.RikkaTheme
 
 /** Shows the route, trip statistics, export action and optional stop catalogue. */
@@ -75,6 +76,12 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         }
         item(key = "summary") { TripOverview(statistics, trip.interrupted) }
         item(key = "breakdown") { TripBreakdown(statistics) }
+        item(key = "measurements") {
+            TripMeasurements(id, repository, timeline != null) { run ->
+                timeline?.selectRun(run.restNs, run.finishNs)
+                scope.launch { list.animateScrollToItem(routeIndex) }
+            }
+        }
         if (analysis.sampleCount > 0) {
             item(key = "export") {
                 SatinAction(stringResource(R.string.export_title), symbol = Symbol.EXPORT, onClick = export)
