@@ -14,6 +14,7 @@ import pl.st1rex.blackbox.data.local.TripEntity
 import pl.st1rex.blackbox.data.maps.MapSource
 import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.domain.analysis.BLOCK_BYTES
+import pl.st1rex.blackbox.domain.analysis.RunMode
 import pl.st1rex.blackbox.domain.analysis.readMotion
 import pl.st1rex.blackbox.tracking.gps.GpsSample
 
@@ -158,7 +159,7 @@ internal suspend fun DataInputStream.readRecords(dao: TripDao, expected: Int, ve
             if (insert) dao.restoreSamples(rows)
             remaining -= size
         }
-        if (version >= 3) readMeasurements(dao, id, insert)
+        if (version >= 3) readMeasurements(dao, id, insert, version)
     }
     require(read() == -1)
     return ImportSummary(added, count - added, options)
@@ -181,17 +182,18 @@ private suspend fun DataOutputStream.writeMeasurements(dao: TripDao, id: UUID) {
     writeInt(runs.size)
     for (run in runs) {
         writeLong(run.startedAtUtcMs)
-        writeLong(run.restNs)
-        writeLong(run.movingNs)
-        writeLong(run.belowNs)
+        writeLong(run.startBeforeNs)
+        writeLong(run.startAfterNs)
+        writeLong(run.finishBeforeNs)
         writeLong(run.finishNs)
         writeDouble(run.distanceMeters)
         writeFloat(run.worstSpeedErrorMps)
+        writeUTF(run.mode.name)
     }
 }
 
 /** Validates even skipped trips and prevents results referencing absent GPS boundaries. */
-private suspend fun DataInputStream.readMeasurements(dao: TripDao, id: UUID, insert: Boolean) {
+private suspend fun DataInputStream.readMeasurements(dao: TripDao, id: UUID, insert: Boolean, version: Int) {
     var sequence = 0
     while (true) {
         currentCoroutineContext().ensureActive()
@@ -209,12 +211,16 @@ private suspend fun DataInputStream.readMeasurements(dao: TripDao, id: UUID, ins
     var last = -1L
     repeat(readInt().also { require(it >= 0) }) {
         currentCoroutineContext().ensureActive()
-        val run = AccelerationRun(id, readLong(), readLong(), readLong(), readLong(), readLong(), readDouble(), readFloat())
-        require(run.restNs > last && run.restNs < run.movingNs && run.movingNs <= run.belowNs && run.belowNs < run.finishNs)
+        val run = AccelerationRun(
+            id, readLong(), readLong(), readLong(), readLong(), readLong(), readDouble(), readFloat(),
+            if (version >= 4) RunMode.valueOf(readUTF()) else RunMode.ZERO_TO_100,
+        )
+        require(run.startBeforeNs > last && run.startBeforeNs < run.startAfterNs)
+        require(run.startAfterNs <= run.finishBeforeNs && run.finishBeforeNs < run.finishNs)
         require(run.distanceMeters.isFinite() && run.distanceMeters >= 0 && run.worstSpeedErrorMps in 0f..2f)
         last = run.finishNs
         if (insert) {
-            for (time in listOf(run.restNs, run.movingNs, run.belowNs, run.finishNs)) {
+            for (time in listOf(run.startBeforeNs, run.startAfterNs, run.finishBeforeNs, run.finishNs)) {
                 require(dao.sample(id, time) != null)
             }
             dao.insertRun(run)

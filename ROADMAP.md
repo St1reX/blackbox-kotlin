@@ -69,7 +69,8 @@ Wersja 1.0 nie wysyła danych do domu.
   Ręczne włączenie rejestracji uruchamia usługę GPS z zapisem do Room w tle.
   Pulpit pokazuje czas, dystans i wykres ostatniej minuty przełączany gestem
   na G-Meter. Licznik próbek i zasilanie są w diagnostyce.
-  Zakładka Pomiary służy do ręcznych prób 0–100 km/h i przeglądania wyników.
+  Pomiary obsługują 0–100, 100–200, 60–120 i 100–0 km/h. Każdy zakres
+  ma osobny rekord, ostatni wynik i historię.
   Akcelerometr i żyroskop domyślnie wyłączone, automatycznie włączane
   na czas uzbrojonej próby. Opcja stałego zapisu w Ustawienia → Rejestrowanie.
   GPS ma stały interwał 1 s. Historia udostępnia zakończone
@@ -87,6 +88,10 @@ Wersja 1.0 nie wysyła danych do domu.
 - **Plan rozwoju** — [pięć sprintów analizy jazdy](SPRINTY.md).
   To osobny plan. Licznik v1.0 pozostaje bez zmian, etap 26 nadal odłożony.
 - **Sprint 1** — wdrożono 1A–1H, odbiór na A56 pozostaje otwarty w 1I.
+  Dodano wybór zakresu i osobne historie prób. Dla tej zmiany sprawdzono
+  kompilację Kotlin offline z KSP, zasoby XML, diff, importy, odwołania,
+  definicje tabel v2 i v3, wygenerowany SQL 2 → 3 oraz kod odczytu ZIP v1–v4.
+  Bez uruchamiania aplikacji, testów i migracji.
   Zachowano GPS 1 Hz i ręczne START/STOP. Stoper używa prędkości GPS,
   a przeciążenia dotyczą telefonu. Sprawdzono kompilację Kotlin offline
   z KSP i zasobami, wygenerowany SQL migracji, zgodność definicji tabel v1,
@@ -99,7 +104,7 @@ Wersja 1.0 nie wysyła danych do domu.
   pięciu sprintów. Sprawdzono diff i odnośniki lokalne. Odłożono własny graf.
   Bez zmian w aplikacji, wysyłania tras, kompilacji, testów i migracji.
 - **Następny krok rozwojowy** — 1I, weryfikacja na A56 po wyraźnej prośbie.
-  Najpierw aktualizacja na kopii bazy v1, odczyt starych i nowych kopii ZIP,
+  Najpierw aktualizacja na kopiach baz v1 i v2, odczyt kopii ZIP v1–v4,
   ciągłość GPS i czujników, stabilność postoju i obsługa błędów.
   Następnie pomiar referencyjny na zamkniętym torze oraz koszt pamięci i energii.
   Przy odbiorze na A56 sprawdzić też nowy pasek, panel „Więcej” i STOP poza Pulpitem.
@@ -116,7 +121,8 @@ Do kompilacji w PowerShell ustaw w bieżącej sesji
 
 ### Otwarte decyzje
 
-W sprincie 1 zweryfikować progi jakości GPS i stabilizacji telefonu, czytelność
+W sprincie 1 zweryfikować tolerancję powrotu za próg startu (3 km/h), koniec
+hamowania przy maksymalnie 1 km/h, progi jakości GPS i stabilizacji telefonu, czytelność
 przedziału czasu i rzeczywiste częstotliwości obu czujników. Luźny telefon
 nie pozwala zakładać zgodności osi z autem. Nie planujemy odbiornika zewnętrznego.
 
@@ -957,8 +963,12 @@ potwierdzeniu. Decyzję o ewentualnej korekcie odstępów podjąć po odbiorze.
 
 ## Sprint 1 — Pomiary osiągów i przeciążeń
 
-Na pasku obok Pulpitu są Pomiary. Po START i odebraniu GPS można uzbroić
-pojedynczą próbę. Po 3 s postoju stoper czeka na ruszenie. Czas wynika z czterech
+Po START i odebraniu GPS można uzbroić pojedynczą próbę w Pomiarach.
+W 0–100 stoper wymaga 3 s postoju. W 60–120 i 100–200 oczekuje na przejście
+od prędkości poniżej progu startu do co najmniej tego progu. W 100–0 wymaga
+odczytu co najmniej 100 km/h, startuje przy spadku poniżej 100 km/h i kończy
+przy odczycie do 1 km/h. Zmiana zakresu jest zablokowana do zakończenia
+lub anulowania próby i podczas zapisu. Czas wynika z czterech
 granic GPS, nigdy z odświeżania UI. Wynik pokazuje środek przedziału w dziesiątych
 częściach sekundy i jego zakres. Odrzucenie ma widoczną przyczynę, w historii
 zostają udane próby. Kosz i przerwane przejazdy nie wpływają na rekord.
@@ -976,9 +986,11 @@ Room v2 dodaje `motion_blocks` i `acceleration_runs` przez AutoMigration 1 → 2
 W bloku jest do 50 rekordów w kolejności odbioru. Rekord ma 21 bajtów w porządku
 big-endian (typ 1 B, czas monotoniczny 8 B, XYZ jako trzy Float w jednostkach SI).
 STOP zamyka dopływ próbek i czeka na opróżnienie kolejek. Trwałe usunięcie
-przejazdu usuwa powiązane dane przez klucze obce. ZIP v3 zawiera preferencję,
-bloki i wyniki. ZIP v1/v2 są nadal odczytywane, a po przywróceniu ich ustawień
-zapis czujników jest wyłączony. GPX i CSV zachowują format GPS.
+przejazdu usuwa powiązane dane przez klucze obce. Room v3 dodaje do wyników
+kolumnę `mode` z domyślną wartością `ZERO_TO_100`. ZIP v4 zapisuje rodzaj
+każdej próby. Wyniki z ZIP v3 należą do 0–100. ZIP v1/v2 są nadal odczytywane,
+a po przywróceniu ich ustawień zapis czujników jest wyłączony. GPX i CSV
+zachowują format GPS.
 
 Szczegóły etapów i scenariusze do sprawdzenia są w [planie sprintów](SPRINTY.md).
 

@@ -25,7 +25,7 @@ import pl.st1rex.blackbox.tracking.RecorderConfig
 
 private const val PAYLOAD = "blackbox.bin"
 private const val MANIFEST = "manifest.json"
-private const val VERSION = 3
+private const val VERSION = 4
 private const val MAX_BYTES = 8L * 1024 * 1024 * 1024
 
 private data class BackupHeader(val version: Int, val trips: Int)

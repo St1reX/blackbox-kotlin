@@ -22,6 +22,7 @@ import pl.st1rex.blackbox.data.TripRepository
 import pl.st1rex.blackbox.data.settings.AppSettings
 import pl.st1rex.blackbox.domain.analysis.AccelerationTimer
 import pl.st1rex.blackbox.domain.analysis.RunFailure
+import pl.st1rex.blackbox.domain.analysis.RunMode
 import pl.st1rex.blackbox.domain.analysis.RunState
 import pl.st1rex.blackbox.tracking.RecorderConfig
 import pl.st1rex.blackbox.tracking.gps.GpsReading
@@ -57,6 +58,8 @@ class Recorder(
     internal val motion = MutableStateFlow(MotionState())
     private val timing = MutableStateFlow<RunState>(RunState.Idle)
     internal val run = timing.asStateFlow()
+    private val selectedMode = MutableStateFlow(RunMode.ZERO_TO_100)
+    internal val runMode = selectedMode.asStateFlow()
     private var timer: AccelerationTimer? = null
     private val queued = MutableStateFlow(0)
     val queueSize = queued.asStateFlow()
@@ -73,10 +76,17 @@ class Recorder(
     private var stopAction: (() -> Unit)? = null
     private var maintaining = false
 
+    /** Keep the selection across navigation and never relabel an attempt in progress. */
+    internal fun selectRunMode(mode: RunMode) {
+        if (timing.value.locked || selectedMode.value == mode) return
+        timing.value = RunState.Idle
+        selectedMode.value = mode
+    }
+
     /** Arms one attempt in the existing trip and ignores any fixes already queued at the tap. */
     internal fun armRun() {
-        if (current.value != RecordingState.Recording || timing.value.armed || timing.value == RunState.Saving) return
-        timer = AccelerationTimer(SystemClock.elapsedRealtimeNanos())
+        if (current.value != RecordingState.Recording || timing.value.locked) return
+        timer = AccelerationTimer(SystemClock.elapsedRealtimeNanos(), selectedMode.value)
         timing.value = RunState.Waiting
     }
 

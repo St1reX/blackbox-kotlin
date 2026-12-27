@@ -78,7 +78,7 @@ fun TripDetailsScreen(id: UUID, repository: TripRepository, onBack: () -> Unit) 
         item(key = "breakdown") { TripBreakdown(statistics) }
         item(key = "measurements") {
             TripMeasurements(id, repository, timeline != null) { run ->
-                timeline?.selectRun(run.restNs, run.finishNs)
+                timeline?.selectRun(run.startBeforeNs, run.finishNs)
                 scope.launch { list.animateScrollToItem(routeIndex) }
             }
         }

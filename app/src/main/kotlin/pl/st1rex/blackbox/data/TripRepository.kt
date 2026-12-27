@@ -42,7 +42,7 @@ class TripRepository internal constructor(private val database: BlackboxDatabase
 
     /** Loads speed points within the original timing boundaries. */
     internal suspend fun runSamples(run: AccelerationRun) =
-        dao.runSamples(run.tripId, run.restNs, run.finishNs).map { it.sample }
+        dao.runSamples(run.tripId, run.startBeforeNs, run.finishNs).map { it.sample }
 
     /** Reads results for one trip, including when inspecting its trash entry. */
     internal suspend fun runsForTrip(id: UUID) = dao.runs(id)

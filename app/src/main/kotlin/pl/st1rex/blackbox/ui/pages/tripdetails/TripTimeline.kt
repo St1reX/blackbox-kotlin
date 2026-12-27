@@ -59,11 +59,11 @@ internal class TripTimeline(private val points: List<RoutePoint>) {
     }
 
     /** Frames the measured interval with context and places the cursor on the last stationary fix. */
-    fun selectRun(restNs: Long, finishNs: Long) {
-        if (span <= 0L || restNs !in first..points.last().elapsedNs) return
+    fun selectRun(startBeforeNs: Long, finishNs: Long) {
+        if (span <= 0L || startBeforeNs !in first..points.last().elapsedNs) return
         interrupt()
-        val start = (restNs - first).toDouble() / span
-        val duration = (finishNs - restNs).toDouble() / span
+        val start = (startBeforeNs - first).toDouble() / span
+        val duration = (finishNs - startBeforeNs).toDouble() / span
         transform(start + duration / 2, .5, duration * 1.4)
         seek(start)
     }

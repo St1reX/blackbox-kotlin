@@ -56,7 +56,8 @@ internal fun RunDetails(run: AccelerationRun, repository: TripRepository, active
         Caption(stringResource(R.string.run_stats, run.distanceMeters, run.worstSpeedErrorMps))
         MeasurementContent(run.tripId, repository, run, active) { data ->
             Caption(stringResource(R.string.run_speed))
-            SignalChart(data.speed, run.restNs, run.finishNs, 100f, 2_500_000_000L)
+            val ceiling = maxOf(run.mode.startKmh, run.mode.finishKmh).toFloat()
+            SignalChart(data.speed, run.startBeforeNs, run.finishNs, ceiling, 2_500_000_000L)
             MotionChart(data.motion, run)
             if (data.motionFailed) Caption(stringResource(R.string.motion_failed))
             if (data.closed) TripAction(stringResource(R.string.run_trip)) { openTrip(run.tripId) }
@@ -83,7 +84,8 @@ internal fun TripMeasurements(
                 for (run in data.runs) {
                     Caption(formatTripTime(run.startedAtUtcMs))
                     BasicText(
-                        stringResource(R.string.run_title) + "   " + stringResource(R.string.run_value, run.estimateSeconds),
+                        stringResource(R.string.run_title, run.mode.startKmh, run.mode.finishKmh) +
+                            "   " + stringResource(R.string.run_value, run.estimateSeconds),
                         style = RikkaTheme.typography.large.copy(color = RikkaTheme.colors.primary),
                     )
                     RunInterval(run)
@@ -112,7 +114,7 @@ private fun MeasurementContent(
         value = null
         value = try {
             withContext(Dispatchers.Default) {
-                val summary = MotionSummary(run?.let { it.restNs..it.finishNs })
+                val summary = MotionSummary(run?.let { it.startBeforeNs..it.finishNs })
                 repository.forEachMotionBlock(id, summary::add)
                 val speeds = run?.let { repository.runSamples(it) }.orEmpty().mapNotNull { fix ->
                     fix.validSpeed()?.let { Reading(fix.elapsedRealtimeNs, (it * 3.6).toFloat()) }
@@ -147,7 +149,7 @@ private fun MotionChart(summary: MotionSummary, run: AccelerationRun?) {
             stringResource(R.string.motion_peak, peak),
             style = RikkaTheme.typography.large.copy(color = RikkaTheme.colors.primary),
         )
-        SignalChart(readings, run?.restNs ?: readings.first().time, run?.finishNs ?: readings.last().time, 1f, 450_000_000L)
+        SignalChart(readings, run?.startBeforeNs ?: readings.first().time, run?.finishNs ?: readings.last().time, 1f, 450_000_000L)
     }
     Caption(stringResource(R.string.motion_note))
 }

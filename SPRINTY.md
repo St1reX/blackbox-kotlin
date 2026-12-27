@@ -8,7 +8,7 @@ Każdy sprint kończy się osobnym commitem po odbiorze.
 | --- | --- | --- | --- |
 | 0.5 | Ślad dopasowany do drogi | 5/5 | Dane o sieci dróg |
 | 0.7 | Prędkości na wspólnym odcinku w obu kierunkach | 4/5 | 0.5 |
-| 1 | Ręczny pomiar 0–100 km/h, historia i przeciążenia | 4/5 | Aktywna sesja GPS, czujniki telefonu |
+| 1 | Ręczne próby przyspieszania i hamowania, historia i przeciążenia | 4/5 | Aktywna sesja GPS, czujniki telefonu |
 | 2 | Najczęściej odwiedzane okolice | 3/5 | Historia przejazdów |
 | 3 | Powtarzające się korki | 5/5 | 0.5, 0.7 i 2 |
 
@@ -97,7 +97,7 @@ Trwałe porównania oparte na danych dostawcy wymagają praw do ich użycia.
 wspólnym fragmencie i jeden na jednostronnym objeździe. Postój nie zwiększa
 licznika. Trzeci przejazd pozostaje dostępny do wyboru.
 
-## 1 — Pomiary 0–100 km/h i przeciążenia · 4/5
+## 1 — Pomiary przyspieszania, hamowania i przeciążeń · 4/5
 
 Wyłącznie telefon, bez odbiornika zewnętrznego. START otwiera przejazd,
 „Uzbrój pomiar” włącza jedną próbę. STOP lub anulowanie kończy oczekiwanie.
@@ -107,8 +107,8 @@ prób w tle lub w archiwalnych przejazdach.
 - [x] **1A** — analiza możliwości Androida. GPS 1 Hz, żądane 25 Hz dla
   akcelerometru i żyroskopu. Diagnostyka pokazuje dostępność i częstotliwości.
   Rzeczywiste parametry na A56 pozostają do sprawdzenia w 1I.
-- [x] **1B** — Room v2, automatyczna migracja z v1, paczki czujników,
-  wyniki i kopie ZIP v3 z odczytem v1–v3. Migracji nie uruchamiano.
+- [x] **1B** — Room v3, automatyczne migracje v1 → v2 → v3, paczki czujników,
+  wyniki i kopie ZIP v4 z odczytem v1–v4. Migracji nie uruchamiano.
 - [x] **1C** — zapis czujników w trakcie przejazdu, domyślnie wyłączony.
   Uzbrojenie wymusza odczyt dostępnych czujników bez zmiany preferencji.
   Osobna kolejka i opróżnienie bufora przed zamknięciem sesji.
@@ -118,26 +118,30 @@ prób w tle lub w archiwalnych przejazdach.
   wykres i szczyt w szczegółach. Punkt przedstawia składowe X/Y telefonu,
   liczba uwzględnia wszystkie trzy osie po kompensacji grawitacji.
 - [x] **1F** — pomiar z czasu monotonicznego kolejnych zatwierdzonych próbek
-  GPS. Warunkiem gotowości jest 3 s postoju do 1 km/h. Ruch od 3 km/h.
+  GPS. W 0–100 wymagane są 3 s postoju do 1 km/h i ruch od 3 km/h.
+  W 60–120 i 100–200 start po przekroczeniu dolnego progu w górę.
+  W 100–0 start przy spadku poniżej 100 km/h i koniec do 1 km/h.
   Wymagane dokładności pozycji do 30 m i prędkości do 1,5 m/s. Przerwa
-  powyżej 2,5 s, niespójny odcinek, postój przed końcem lub przekroczenie
-  120 s jazdy odrzucają próbę. Przyczyna widoczna w Pomiarach.
+  powyżej 2,5 s, niespójny odcinek, postój podczas przyspieszania,
+  powrót za próg startu o ponad 3 km/h lub przekroczenie 120 s odrzucają
+  próbę. Przyczyna widoczna w Pomiarach.
 - [x] **1G** — zakładka Pomiary obok Pulpitu, stoper, pasek prędkości, GPS,
   stan próby i anulowanie niezależne od STOP.
-- [x] **1H** — historia ukończonych prób, rekord, różnica względem rekordu,
+- [x] **1H** — osobno dla każdego zakresu historia, rekord, różnica względem rekordu,
   czas, dystans GPS, przebieg prędkości i przeciążenia. Przejście do
   przejazdu oraz wybór fragmentu na wspólnej osi. Kosz i przerwane sesje
   nie wchodzą do rankingu.
 - [ ] **1I** — odbiór na A56. Sprawdzić dostępność obu czujników, rzeczywiste
   częstotliwości z wygaszonym ekranem, przyrost bazy i zużycie energii.
-  Sprawdzić migrację na kopii, ZIP v1–v3, odtworzenie i kosz. Na zamkniętym
-  torze porównać wyniki z referencją, zweryfikować fałszywe starty, ruch
+  Sprawdzić migracje na kopiach, ZIP v1–v4, odtworzenie i kosz. Na zamkniętym
+  torze porównać cztery zakresy z referencją, zweryfikować fałszywe starty, ruch
   telefonu, utratę GPS, postój, STOP, obrót ekranu i powrót z tła.
 
-**Kryterium odbioru** — przyspieszenie od 30 km/h bez postoju nie daje
-wyniku. Przedział czasu wyznaczają cztery rzeczywiste próbki. Minimum to
-ostatnia poniżej 100 minus pierwsza w ruchu. Maksimum to pierwsza od 100
-minus ostatnia na postoju. Rekord porównuje środki przedziałów. Pokazujemy
+**Kryterium odbioru** — przyspieszenie od 30 km/h bez postoju nie daje wyniku
+0–100. Próg startu trzeba przekroczyć we właściwym kierunku. Minimum czasu
+to ostatnia próbka przed metą minus pierwsza po starcie. Maksimum to pierwsza
+po osiągnięciu celu minus ostatnia przed startem. Rekord porównuje środki
+przedziałów wyłącznie w tym samym zakresie. Pokazujemy
 dziesiąte części sekundy. Przedział opisuje odstępy między pomiarami,
 bez gwarancji dokładności odbiornika. Ruch telefonu nie wyzwala startu.
 
